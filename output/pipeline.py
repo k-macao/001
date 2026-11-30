@@ -507,7 +507,8 @@
         采集与「策略量化」数据源审计保留（仍供三地指数页 index_checks 契约与
         数据覆盖点名），历史归档日报不改写；
       · **前置**：【行动】短线速查卡（原 24 号、原全文收尾）移到卷首
-        「⚠️ 研报 AI 风险点提示」之后（正文栏首，编号 00），其后今日预判顺延 01，
+        「⚠️ AI 风浪预警信号提示」（原「研报 AI 风险点提示」，2026-11-30 更名）之后
+        （正文栏首，编号 00），其后今日预判顺延 01，
         【收尾】今日总结回到全文末栏；速查卡缺席（--full / 无数据）时今日预判
         回到 00 号。速查卡取材、字数预算与三句话配对逻辑不变。
 
@@ -583,7 +584,7 @@ import octopus_ren as _ren  # noqa: E402
 import octopus_short as _short  # noqa: E402  # 🎯 短线速查卡（≤600 字，日报结尾）
 import sentiment_strategy as _senti_strategy  # noqa: E402  # 📐 散户情绪因子（有 Reddit / StockTwits 样本时渲染）
 import media_risk as _media_risk  # noqa: E402  # 🚨 A/H 媒体舆情风险事件提取（规则分，不是概率）
-import research_risk as _research_risk  # noqa: E402  # ⚠️ 研报 AI 风险点提示（移植自 k-macao/007，卷首）
+import research_risk as _research_risk  # noqa: E402  # ⚠️ AI 风浪预警信号提示（原「研报 AI 风险点提示」，移植自 k-macao/007，卷首）
 import octopus_lexicon as _lex  # noqa: E402  # 🦐 活鲜词库（AI帮你提鲜 / AI 研判点缀）
 import hk_seven_day as _hk7  # noqa: E402
 import jev_bridge as _jev  # noqa: E402
@@ -738,7 +739,7 @@ LITE_LIMITS = {
     "em_summary": (60, 0),           # 东财快讯摘要截断字数（0 = 不截断）
     "notes": (0, 1),                 # 方法论长注：0 = 折叠成一句，1 = 全文
     "risk_cards": (2, 0),            # 风险提示卡条数（0 = 全部）
-    # ⚠️ 研报 AI 风险点提示不设精简条数：原样复制粘贴 007 推送原文（最多 5 条），裁剪即非原文
+    # ⚠️ AI 风浪预警信号提示不设精简条数：原样复制粘贴 007 推送原文（最多 5 条），裁剪即非原文
 }
 
 
@@ -8809,7 +8810,7 @@ def _summary_pairs(ai_result, pan, policy, source_items, today_n, total, quant=N
 # ------------------------------------------------------------
 SECTION_TITLE_RETAIL_SENTIMENT = _senti_strategy.SECTION_TITLE
 # 2026-09-30 新增（用户要求「内容再精炼，适合短线操作，入门观看」）：
-# 「短线速查卡」（正文栏首，卷首研报风险点之后）——≤600 字归纳今日动作要点，卡内末尾可附【新手三句话】（从百句股票梗句库读取配对）。
+# 「短线速查卡」（正文栏首，卷首 AI 风浪预警信号之后）——≤600 字归纳今日动作要点，卡内末尾可附【新手三句话】（从百句股票梗句库读取配对）。
 # 纯规则合成（output/octopus_short.py），数字全部取自下文各栏同一批实参；
 # OCTOPUS_LITE=0 / --full 关闭，日报回到全量长版。
 SECTION_TITLE_SHORT_CARD = "【行动】短线速查卡"
@@ -8845,10 +8846,13 @@ SECTION_TITLE_NEWS_SENTIMENT = "【舆情】新闻情绪"
 # 2026-10-20 新增：A/H 成交活跃标的的媒体风险事件、来源权重、热度异常与分级处置。
 SECTION_TITLE_MEDIA_RISK = "【舆情】媒体风险"
 # 卷首块（2026-11-04 起移植 k-macao/007 的「## ⚠️ 研报 AI 风险点提示」）：
-# 标题与正文均原样取自 007 最新一篇推送/同源生成结果，排在卷首新手三句话之后。
-SECTION_TITLE_RESEARCH_RISK = "⚠️ 研报 AI 风险点提示"
+# 正文原样取自 007 最新一篇推送/同源生成结果，排在卷首新手三句话之后。
+# 2026-11-30 更名：原「⚠️ 研报 AI 风险点提示」→「⚠️ AI 风浪预警信号提示」（用户改文字描述）；
+# 环境变量 OCTOPUS_RESEARCH_RISK / OCTOPUS_007_*、内部键名 research_risk 与 007 取数口径不变，
+# 007 原文段首旧名仍认（research_risk._RISK_HEADING_RE），取回后仅段首标题行换名。
+SECTION_TITLE_RESEARCH_RISK = "⚠️ AI 风浪预警信号提示"
 RESEARCH_RISK_ENABLED = os.environ.get("OCTOPUS_RESEARCH_RISK", "1").strip().lower() not in ("0", "false", "no")
-# 分条拥挤时把卷首「研报 AI 风险点提示」压成一行摘要用的锚点：
+# 分条拥挤时把卷首「AI 风浪预警信号提示」压成一行摘要用的锚点：
 #   完整块与压缩块同时渲染在标记之间，_split_html_for_push 只在「刚好超一条」时取压缩块。
 # 逐条原文的包裹标记：版面拥挤时按标记整段摘掉（只留栏目名 + 原文第一段），
 # 页面上永远只有一份内容（不做「完整版 + 压缩版并存」那种看得见两遍的写法）。
@@ -9025,9 +9029,9 @@ REPORT_ANALYSIS_SECTIONS = (
 )
 # 正文顺序表：今日预判 → ①发生了什么 → ②传播得怎么样 → ③可能会怎样 →
 # ④我们该怎么办 → 总结。【行动】短线速查卡（原 24 号）不在此表内——
-# 2026-11-04 用户要求把它放到卷首「研报 AI 风险点提示」栏目之后，由
+# 2026-11-04 用户要求把它放到卷首「AI 风浪预警信号提示」（原「研报 AI 风险点提示」）栏目之后，由
 # _collect_report_parts 插到 sections 首位（编号 00），其后才是今日预判。
-# 2026-11-04 「研报 AI 风险点提示」（原样复制粘贴 k-macao/007 推送同样栏目文字）：
+# 2026-11-04 「研报 AI 风险点提示」（原样复制粘贴 k-macao/007 推送同样栏目文字；2026-11-30 更名「AI 风浪预警信号提示」）：
 # 按用户要求排在卷首「新手三句话」之后，因此它**不进正文顺序表**，而是卷首栏目
 # 里的一块（见 _collect_report_parts 的 research_risk_html 与 _poetry_sea_section）。
 REPORT_HEAD_SECTIONS = ("FORECAST",)
@@ -10158,7 +10162,7 @@ def _beginner_tips_block(tips, kit):
 
 
 def _short_card_section(card_ctx, kit, today_n, total, tips=None, tips_in_card=True):
-    """🎯【行动】短线速查卡（2026-09-30 新增；2026-11-04 前置到卷首研报风险点之后）。
+    """🎯【行动】短线速查卡（2026-09-30 新增；2026-11-04 前置到卷首 AI 风浪预警信号之后）。
 
     用户要求「内容再精炼，适合短线操作，入门观看」：把全天数据里**最能直接动手**的
     几件事压成 ≤600 字一张卡——今天什么风、明天怎么做（概率 / 区间 / 仓位 / 止损 / 止盈）、
@@ -10576,7 +10580,7 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
     policy_result: main 1.6 阶段单独构建的政策因子结果，缺省时兜底构建；
     news_corpus: 跨运行标题存档（output/news_history.json），缺省时因子只用
     本次抓取标题（测试 / 冷启动路径）；
-    research_risk: 研报 AI 风险点提示的结果（research_risk.build()，含 007 原文
+    research_risk: AI 风浪预警信号提示的结果（research_risk.build()，含 007 原文
     verbatim_md）。缺省时在本函数内用同一份 news_corpus 兜底构建（007 推送原文
     模板版，不触网；007 在线整段直搬由 main 阶段负责）。
     """
@@ -10960,8 +10964,9 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
             bagua_html = _bagua.render_bagua_html(day=_bagua_report_day(date_str))
         except Exception as e:  # noqa: BLE001
             print(f"⚠️ 卷首卦象渲染失败（date_str={date_str!r}）：{type(e).__name__}: {e}")
-    # 短线速查卡前置呈现（原 24 号栏，2026-11-04 用户要求「24 放研报 AI 风险点栏目后」）：
-    # 插到正文栏首（编号 00），紧接卷首「新手三句话 → ⚠️ 研报 AI 风险点提示」之后、
+    # 短线速查卡前置呈现（原 24 号栏，2026-11-04 用户要求「24 放研报 AI 风险点栏目后」，
+    # 该栏目 2026-11-30 更名「AI 风浪预警信号提示」）：
+    # 插到正文栏首（编号 00），紧接卷首「新手三句话 → ⚠️ AI 风浪预警信号提示」之后、
     # 【结论】今日预判之前，先给行动要点再展开正文。
     # 取材全部是上面渲染正文用的同一批对象，缺数据自动缺席（LITE=0 / --full 整卡不出，
     # 此时今日预判回到 00 号）。
@@ -10985,7 +10990,7 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
             sections.insert(0, card)
         if bagua_html:
             beginner_tips_html = _beginner_tips_block(tips, kit)
-    # ⚠️ 研报 AI 风险点提示（2026-11-04 用户要求）：不单独占一个编号栏目，而是紧接
+    # ⚠️ AI 风浪预警信号提示（2026-11-04 用户要求接入，2026-11-30 更名）：不单独占一个编号栏目，而是紧接
     #    「新手三句话」之后渲染在同一个卷首栏目里——用户点的是位置（三句话后），
     #    不是要再开一栏。卦象 / 三句话缺席时本块为空串，栏目编号不受影响。
     research_risk_html = ""
@@ -11006,7 +11011,7 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
                 # 栏首结论（AI帮你提鲜）同源：把研究风险结果交给卷首渲染器
                 research_risk_result = rr_result
         except Exception as _rr_exc:  # noqa: BLE001 单块失败不拖垮整份日报
-            print(f"  ⚠️ 研报 AI 风险点提示渲染异常：{_rr_exc}")
+            print(f"  ⚠️ AI 风浪预警信号提示渲染异常：{_rr_exc}")
     return {
         "sections": sections,
         "total": total,
@@ -11022,11 +11027,11 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
 
 
 def _poetry_sea_section(parts, kit):
-    """刊头后的单一卷首栏目：诗选 + 卦象 + 🐣 新手三句话 + ⚠️ 研报 AI 风险点提示。
+    """刊头后的单一卷首栏目：诗选 + 卦象 + 🐣 新手三句话 + ⚠️ AI 风浪预警信号提示。
 
     用主题自己的 section 渲染头部与 SECTION_BODY_MARK，分条时诗和卦先按一个
     栏目装箱；卷首编号「序」不占正文编号，00 栏是紧随其后的【行动】短线速查卡
-    （2026-11-04 前置到研报风险点之后；速查卡缺席时今日预判回到 00 栏）。
+    （2026-11-04 前置到 AI 风浪预警信号之后；速查卡缺席时今日预判回到 00 栏）。
     三块都不可用时不出空栏目。
 
     🐣 新手三句话（2026-10-16 用户要求「放在卦象后」）：三句话紧跟卦象之后，
@@ -11037,7 +11042,7 @@ def _poetry_sea_section(parts, kit):
         (parts or {}).get("poem"), theme=kit.theme)
     bagua_html = (parts or {}).get("bagua_html") or ""
     tips_html = (parts or {}).get("beginner_tips_html") or ""
-    # ⚠️ 研报 AI 风险点提示（2026-11-04）：排在 🐣 新手三句话之后、正文之前。
+    # ⚠️ AI 风浪预警信号提示（2026-11-04 接入，2026-11-30 更名）：排在 🐣 新手三句话之后、正文之前。
     #    卦象被关掉时三句话回落到速查卡末尾，本块仍留在卷首——用户要的是
     #    「三句话之后」，不是「跟三句话共存亡」。
     risk_html = (parts or {}).get("research_risk_html") or ""
@@ -12796,7 +12801,8 @@ def _md_inline_html(text):
 
 
 def _research_risk_block(res, kit, compact=False):
-    """⚠️ 研报 AI 风险点提示：**原样复制粘贴 007 推送的同样栏目文字**，五套主题共用。
+    """⚠️ AI 风浪预警信号提示（原「研报 AI 风险点提示」，2026-11-30 更名）：
+    **正文原样复制粘贴 007 推送的同样栏目文字**，五套主题共用；栏目名用本仓新名。
 
     只渲染 `research_risk.build()` 的 ``verbatim_md`` 一份 007 原文（在线整段直搬，
     或本地按 007 推送原文模板生成）；外部传入的结果缺原文时，用同一原文模板
@@ -12819,8 +12825,9 @@ def _research_risk_block(res, kit, compact=False):
                 + f'<div style="font-size:12px;line-height:1.7;padding-top:2px;">'
                   f'{_md_inline_html(_research_risk.first_paragraph(verbatim_md))}'
                   f'（逐条见完整日报）</div>')
-    # 卷首子块：用主题自己的小标渲染栏目名（与 🐣 新手三句话同一层级），
-    # 文字与 007 原文段首行「## ⚠️ 研报 AI 风险点提示」逐字一致，故段首行不重复渲染。
+    # 卷首子块：用主题自己的小标渲染栏目名（与 🐣 新手三句话同一层级）。
+    # 2026-11-30 更名后栏目名以 SECTION_TITLE_RESEARCH_RISK 为准：原文段首行
+    # （007 旧名「## ⚠️ 研报 AI 风险点提示」或本仓新名）一律跳过，不重复渲染。
     out = [kit.sub(_esc(SECTION_TITLE_RESEARCH_RISK))]
     for raw in verbatim_md.splitlines():
         line = raw.strip()
@@ -16509,7 +16516,7 @@ def _split_html_for_push(html, limit=None, report_name=None, max_parts=None):
     if not chunks:
         return None
 
-    # 拥挤时的第一道腾挪：整份刚好超出上限一条，且超出的原因是卷首「⚠️ 研报 AI 风险点提示」
+    # 拥挤时的第一道腾挪：整份刚好超出上限一条，且超出的原因是卷首「⚠️ AI 风浪预警信号提示」
     # 这块新增内容 → 把它压成一行摘要（保留 007 原文第一段，逐条原文仍留在完整日报页），
     # 让原本会被截掉的尾栏（【收尾】今日总结）重新装得下。压缩后仍超限才走下面的截断分支。
     if len(chunks) == max_parts + 1 and SPLIT_CONDENSE_MARK in html:
@@ -16517,7 +16524,7 @@ def _split_html_for_push(html, limit=None, report_name=None, max_parts=None):
         if condensed and len(condensed) < len(html):
             trial = _split_html_for_push(condensed, limit, report_name, max_parts)
             if trial and len(trial) <= max_parts:
-                print(f"  ℹ️ 版面接近单轮上限：卷首「研报 AI 风险点提示」已压成一行摘要，"
+                print(f"  ℹ️ 版面接近单轮上限：卷首「AI 风浪预警信号提示」已压成一行摘要，"
                       f"逐条线索见完整日报（{len(trial)} 条推送）")
                 return trial
 
@@ -17631,7 +17638,8 @@ def main():
     else:
         print(f"  📊 政策因子：近{POLICY_WINDOW_DAYS}日窗口内无显著政策新闻，栏目缺席")
 
-    # 1.7 ⚠️ 研报 AI 风险点提示（照抄 k-macao/007 最新一篇的「## ⚠️ 研报 AI 风险点提示」）：
+    # 1.7 ⚠️ AI 风浪预警信号提示（原「研报 AI 风险点提示」，2026-11-30 更名；正文照抄
+    #     k-macao/007 最新一篇的「## ⚠️ 研报 AI 风险点提示」段，段首标题行换本仓新名）：
     #     ① 优先直读 007 已发布正文 / 最新 Actions 运行日志 / OCTOPUS_007_BASE_URL；
     #     ② 取不到时拉取公开的 k-macao/007 最新代码在本地跑同款 feedscan（--dry-run）提取；
     #     ③ 断网兜底 007 原文模板 + 本地标题池；本栏失败不影响日报其它栏目。
@@ -17644,11 +17652,11 @@ def main():
             _rr_detail = (research_risk_result.get('remote') or {}).get('source_label') or ''
             if _rr_detail:
                 _rr_src = f"{_rr_src} · {_rr_detail}"
-            print(f"  ⚠️ 研报 AI 风险点提示：{len(research_risk_result.get('points') or [])} 条线索"
+            print(f"  ⚠️ AI 风浪预警信号提示：{len(research_risk_result.get('points') or [])} 条线索"
                   f"（{_rr_src}）"
                   f" → {research_risk_result.get('summary')}")
         except Exception as _rr_exc:  # noqa: BLE001 单栏失败不拖垮整份日报
-            print(f"  ⚠️ 研报 AI 风险点提示构建失败（本条栏目将按无线索渲染）：{_rr_exc}")
+            print(f"  ⚠️ AI 风浪预警信号提示构建失败（本条栏目将按无线索渲染）：{_rr_exc}")
             research_risk_result = {}
 
     # 2. 生成报告

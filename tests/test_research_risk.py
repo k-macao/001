@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""⚠️「研报 AI 风险点提示」栏目回归（2026-11-04 原样复制粘贴 k-macao/007 推送同样栏目文字）。
+"""⚠️「AI 风浪预警信号提示」栏目回归（原「研报 AI 风险点提示」，2026-11-30 用户改文字描述更名；
+2026-11-04 起原样复制粘贴 k-macao/007 推送同样栏目文字）。
 
-守五件事：
+守六件事：
   · 原文——在线取到 007 就整段一字不差直搬（不解析重组、不与本地条目合并）；
     取不到就用 007 推送原文模板逐字生成（开头句 / 条目标签 / 空样本句 / 收尾段），
     本仓不自创「定调 / 关注点」等文字、不调大模型润色；
+  · 更名——展示栏目名一律「⚠️ AI 风浪预警信号提示」；007 原文段首旧名
+    「## ⚠️ 研报 AI 风险点提示」仍能提取，取回后仅段首标题行换名，正文逐字不动；
   · 位置——每个推送主题里都排在 🐣 新手三句话之后、正文（今日预判）之前，整篇只出现一处，
     且原文不按精简版裁条数（007 原文最多 5 条）；
   · 内容——本地条目来自研报 / 快讯标题池，标题先转义；007 原文不带链接，渲染不生成 href；
@@ -96,6 +99,7 @@ class ResearchRiskModuleTests(unittest.TestCase):
 
     def test_build_remote_verbatim_not_merged_with_local(self):
         section = rr.extract_section_md(REMOTE_PAYLOAD["rule_md"])
+        # 007 段首仍是旧名，提取必须照样命中（007 未改名，取数口径不变）
         self.assertTrue(section.startswith("## ⚠️ 研报 AI 风险点提示"))
         with patch.object(rr, "fetch_remote",
                           return_value={"ok": True, "section_md": section,
@@ -104,8 +108,12 @@ class ResearchRiskModuleTests(unittest.TestCase):
                                         "env": "OCTOPUS_007_BASE_URL"}):
             res = rr.build(date_str="20261104", news_corpus=CORPUS)
         self.assertTrue(res["available"])
-        # 整段原文一字不差：不解析重组、不混进本地条目（高盛 / BMO 都不许出现）
-        self.assertEqual(res["verbatim_md"], section)
+        # 正文一字不差：不解析重组、不混进本地条目（高盛 / BMO 都不许出现）；
+        # 2026-11-30 更名：仅段首标题行换成本仓新名，其余逐字同 007 原文
+        self.assertEqual(res["verbatim_md"], rr.retitle_section_md(section))
+        self.assertTrue(res["verbatim_md"].startswith("## ⚠️ AI 风浪预警信号提示"))
+        self.assertEqual(res["verbatim_md"].splitlines()[1:], section.splitlines()[1:])
+        self.assertNotIn("研报 AI 风险点提示", res["verbatim_md"])
         self.assertEqual(res["verbatim_source"], "007在线原文")
         self.assertNotIn("高盛", res["verbatim_md"])
         self.assertNotIn("BMO", res["verbatim_md"])
@@ -119,8 +127,10 @@ class ResearchRiskModuleTests(unittest.TestCase):
                           return_value={"ok": True, "section_md": section, "points": [],
                                         "url": "http://x/api/foreign_weekly"}):
             res = rr.build(date_str="20261104", news_corpus=CORPUS)
-        self.assertEqual(res["verbatim_md"], section,
-                         "在线原文哪怕一条条目都没有，也整段直搬，不回落本地")
+        self.assertEqual(res["verbatim_md"], rr.retitle_section_md(section),
+                         "在线原文哪怕一条条目都没有，也整段直搬（仅段首换名），不回落本地")
+        self.assertIn("说起来，这周命中的外资研报表面上一团和气，没看到密集的下调评级。",
+                      res["verbatim_md"])
         self.assertEqual(res["points"], [])
         self.assertFalse(res["available"])
 
@@ -132,9 +142,10 @@ class ResearchRiskModuleTests(unittest.TestCase):
         self.assertTrue(res["available"])
         self.assertEqual(res["summary_source"], "本地规则")
         self.assertEqual(res["remote"]["reason"], "连接失败")
-        # 本地兜底 = 007 推送原文模板逐字生成（开头句 / 条目标签 / 收尾段一字不差）
+        # 本地兜底 = 007 推送原文模板逐字生成（开头句 / 条目标签 / 收尾段一字不差；
+        # 段首标题行按 2026-11-30 更名用本仓新名）
         md = res["verbatim_md"]
-        self.assertTrue(md.startswith("## ⚠️ 研报 AI 风险点提示"))
+        self.assertTrue(md.startswith("## ⚠️ AI 风浪预警信号提示"))
         self.assertIn("先把丑话说在前面。盘面上热闹归热闹，但下面这几处暗礁眼下还真不能假装看不见——"
                       "尤其是机构开始收紧口径的地方，往往藏着资金最真实的顾虑：", md)
         # 评级尾注用 007 _mk_item 正则：取标题里第一个命中的评级词（「下调」先于「减持」）
@@ -207,6 +218,30 @@ class ResearchRiskModuleTests(unittest.TestCase):
         self.assertNotIn("外部明细不该进来", section)
         pts = rr.parse_rule_md(section)
         self.assertEqual([p["institution"] for p in pts], ["高盛", "瑞银"])
+
+    def test_rename_only_retitles_heading_and_keeps_body_verbatim(self):
+        """2026-11-30 更名：只换段首标题行，正文逐字不动；新旧段首都能提取。"""
+        self.assertEqual(rr.SECTION_TITLE, "AI 风浪预警信号提示")
+        self.assertEqual(rr.SECTION_HEADING_MD, "## ⚠️ AI 风浪预警信号提示")
+        self.assertEqual(rr.SECTION_HEADING_MD_007, "## ⚠️ 研报 AI 风险点提示")
+        section = rr.extract_section_md(REMOTE_PAYLOAD["rule_md"])
+        retitled = rr.retitle_section_md(section)
+        # 段首换新名，保留 # 层级；其余每一行逐字不动
+        self.assertTrue(retitled.startswith(rr.SECTION_HEADING_MD))
+        self.assertEqual(retitled.splitlines()[1:], section.splitlines()[1:])
+        # 幂等：已是新名再换一次不变；空串与非风险段原样返回
+        self.assertEqual(rr.retitle_section_md(retitled), retitled)
+        self.assertEqual(rr.retitle_section_md(""), "")
+        self.assertEqual(rr.retitle_section_md("## 其他栏目\n- x"), "## 其他栏目\n- x")
+        # 新名段首也能被整段提取与结构化解析（007 将来若同步改名不受影响）
+        roundtrip = rr.extract_section_md(retitled + "\n\n## 🏛 国外研报\n- 明细不该进来\n")
+        self.assertEqual(roundtrip, retitled)
+        self.assertEqual([p["institution"] for p in rr.parse_rule_md(retitled)],
+                         ["摩根士丹利", "瑞银"])
+        # 本地模板直接生成新名段首，正文句式仍逐字同 007
+        local_md = rr.render_brief_risk_md([], {"n": 0})
+        self.assertTrue(local_md.startswith(rr.SECTION_HEADING_MD))
+        self.assertNotIn("研报 AI 风险点提示", local_md)
 
     def test_fetch_remote_priority_and_gh_actions_log(self):
         gh_log = (
@@ -324,7 +359,7 @@ class ResearchRiskReportTests(unittest.TestCase):
         return base
 
     def test_block_sits_after_beginner_tips_and_before_forecast_in_every_theme(self):
-        self.assertEqual(self.pipeline.SECTION_TITLE_RESEARCH_RISK, "⚠️ 研报 AI 风险点提示")
+        self.assertEqual(self.pipeline.SECTION_TITLE_RESEARCH_RISK, "⚠️ AI 风浪预警信号提示")
         data = self._data()
         for theme in self.pipeline.PUSH_THEMES:
             with self.subTest(theme=theme):
@@ -336,6 +371,8 @@ class ResearchRiskReportTests(unittest.TestCase):
                 visible = re.sub(r'<div data-rr-compact="[^"]*"[^>]*></div>', "", html)
                 self.assertEqual(visible.count(self.pipeline.SECTION_TITLE_RESEARCH_RISK), 1,
                                  f"{theme}: 整篇只能出现一处")
+                self.assertNotIn("研报 AI 风险点提示", visible,
+                                 f"{theme}: 2026-11-30 更名后旧栏目名不得再出现在可见版面")
                 self.assertLess(html.index("新手三句话"),
                                 html.index(self.pipeline.SECTION_TITLE_RESEARCH_RISK),
                                 f"{theme}: 必须排在新手三句话之后")
@@ -388,8 +425,9 @@ class ResearchRiskReportTests(unittest.TestCase):
             self._data(), self.pipeline.GUIZANG_KIT, date_str="20260802",
             research_risk=res)
         html = parts["research_risk_html"]
+        # 007 原文段首旧名 → 本仓更名后的展示标题（2026-11-30），正文逐字一致
         expected = re.sub(
-            r"\s+", "", section.replace("## ⚠️ 研报 AI 风险点提示", "⚠️ 研报 AI 风险点提示")
+            r"\s+", "", section.replace("## ⚠️ 研报 AI 风险点提示", "⚠️ AI 风浪预警信号提示")
             .replace("**", "").replace("- ", ""))
         # 去掉 data-rr-compact 隐藏摘要与主题列表符（◆ 等价于 md 的「-」）后，
         # 可见正文必须与 007 原文逐字一致

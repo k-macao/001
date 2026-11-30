@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""⚠️ 研报 AI 风险点提示 —— 移植自 k-macao/007 的独立栏目，接进本仓库日报。
+"""⚠️ AI 风浪预警信号提示 —— 移植自 k-macao/007 的独立栏目，接进本仓库日报。
+
+2026-11-30 更名：原「研报 AI 风险点提示」，用户要求改文字描述为「AI 风浪预警信号提示」。
+只改栏目名：007 原文正文仍逐字直搬；007 那边段首仍叫「## ⚠️ 研报 AI 风险点提示」，
+提取正则新旧两名都认，取回后只把段首标题行换成本仓新栏目名（retitle_section_md）。
+环境变量（OCTOPUS_RESEARCH_RISK / OCTOPUS_007_*）与内部键名 research_risk 不变。
 
 来源与定位
 ----------
@@ -60,8 +65,13 @@ TIMEOUT = 20
 REMOTE_TIMEOUT = 15
 RUN_007_TIMEOUT = 210
 USER_AGENT = "octopus-ai-daily/1.0 (+research-risk)"
-SECTION_TITLE = "研报 AI 风险点提示"
-SECTION_HEADING_MD = "## ⚠️ 研报 AI 风险点提示"   # 007 原文段首行（逐字）
+# 2026-11-30 更名：原「研报 AI 风险点提示」→「AI 风浪预警信号提示」（用户改文字描述）。
+# 本仓展示与本地模板用新名；007 原文段首仍是旧名，提取时新旧都认（见 _RISK_HEADING_RE），
+# 取回后仅段首标题行换名（retitle_section_md），正文逐字不动。
+SECTION_TITLE = "AI 风浪预警信号提示"
+SECTION_HEADING_MD = "## ⚠️ AI 风浪预警信号提示"   # 本仓段首行（2026-11-30 更名后）
+SECTION_TITLE_007 = "研报 AI 风险点提示"           # 007 原文栏目名（提取锚点，不改）
+SECTION_HEADING_MD_007 = "## ⚠️ 研报 AI 风险点提示"  # 007 原文段首行（逐字）
 
 DEFAULT_007_REPO = "k-macao/007"
 DEFAULT_007_BRANCH = "main"
@@ -277,7 +287,9 @@ def is_risk_title(title):
 
 
 # ------------------------------------------------------------ ① 在线：007 最新一篇与同源生成
-_RISK_HEADING_RE = re.compile(r"研报\s*AI\s*风险点提示")
+# 段首锚点新旧两名都认：007 现仍推送「研报 AI 风险点提示」；本仓 2026-11-30 更名
+# 「AI 风浪预警信号提示」后，本地模板产物 / 007 将来若同步改名也能原样提取。
+_RISK_HEADING_RE = re.compile(r"研报\s*AI\s*风险点提示|AI\s*风浪预警信号提示")
 _TOP_HEADING_RE = re.compile(r"^#{1,2}(?!#)\s+\S")
 _LOG_TS_RE = re.compile(r"^\ufeff?\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\s?")
 
@@ -360,12 +372,14 @@ def _extract_brief_from_007_log(log_text):
 
 
 def extract_section_md(markdown):
-    """从 007 的正文或 rule_md 里**原样**抠出「## ⚠️ 研报 AI 风险点提示」整段原文。
+    """从 007 的正文或 rule_md 里**原样**抠出风险段整段原文（007 段首仍叫
+    「## ⚠️ 研报 AI 风险点提示」；本仓更名后的「AI 风浪预警信号提示」段首同样认）。
 
     从段首标题行起、到下一个同级/一级标题（``#`` / ``##``，不含 ``###`` 小节标题）前为止，
     逐行一字不改（只去掉段首尾空行与段尾 ``---`` 分隔线）；段里没有条目、
     只有空样本段落时同样照单全收——那也是 007 推送的原文。
     找不到该段返回空串，调用方回落下一路来源。
+    段首标题行的换名不在这里做（保持提取逐字），由 retitle_section_md 单独负责。
     """
     out, inside = [], False
     for raw in str(markdown or "").splitlines():
@@ -382,6 +396,30 @@ def extract_section_md(markdown):
     while out and (not out[-1].strip() or re.match(r"^-{3,}$", out[-1].strip())):
         out.pop()
     return "\n".join(out).strip()
+
+
+def retitle_section_md(section_md):
+    """只把风险段**段首标题行**换成本仓栏目名（2026-11-30 更名），正文逐字不动。
+
+    007 原文段首是「## ⚠️ 研报 AI 风险点提示」，本仓展示名已改「AI 风浪预警信号提示」：
+    保留原标题的 ``#`` 层级，仅替换标题文字；段首已是新名时原样返回（幂等）。
+    正文（开头句 / 条目 / 空样本句 / 收尾段）一个字不改，仍是 007 原文。
+    输入为空或段首不是风险段标题时原样返回，绝不猜结构。
+    """
+    text = str(section_md or "")
+    if not text:
+        return text
+    lines = text.splitlines()
+    for idx, raw in enumerate(lines):
+        stripped = raw.strip()
+        if not stripped:
+            continue
+        m = re.match(r"^(#{1,2})(?!#)\s+", stripped)
+        if m and _RISK_HEADING_RE.search(stripped):
+            lines[idx] = f"{m.group(1)} ⚠️ {SECTION_TITLE}"
+            return "\n".join(lines)
+        break
+    return text
 
 
 def parse_rule_md(markdown):
@@ -765,7 +803,8 @@ def run_007_latest_code(timeout=None):
 
 
 def fetch_remote(hours=REMOTE_HOURS):
-    """按优先级取 007 最新一篇「⚠️ 研报 AI 风险点提示」原文，任何失败都不抛。
+    """按优先级取 007 最新一篇风险段原文（007 段首仍叫「⚠️ 研报 AI 风险点提示」，
+    本仓展示名 2026-11-30 已更名「AI 风浪预警信号提示」），任何失败都不抛。
 
     优先级：① OCTOPUS_007_BRIEF_URL / 007 公开正文 → ② OCTOPUS_007_GH_TOKEN
     读 007 最新 Scheduled Market Brief 运行日志/产物 → ③ OCTOPUS_007_BASE_URL
@@ -923,7 +962,8 @@ def feed_agg_local(items, anchor_dt, hours=WINDOW_HOURS):
 
 
 def render_brief_risk_md(points, feed_agg=None):
-    """007 推送「⚠️ 研报 AI 风险点提示」的原文模板（render_brief_risk_rule 逐字复刻）。
+    """007 推送风险段的原文模板（render_brief_risk_rule 逐字复刻；段首标题行
+    按 2026-11-30 用户更名用「⚠️ AI 风浪预警信号提示」，正文句式仍逐字同 007）。
 
     points 为已检出的风险点（字段同 collect_local / parse_rule_md）；展示顺序与
     007 一致：国外投行 → 香港券商 → 快讯风险信号（快讯按情绪分从低到高），最多 5 条。
@@ -1030,9 +1070,10 @@ def first_paragraph(section_md):
 # ------------------------------------------------------------ ⑥ 入口
 def build(data=None, date_str=None, news_corpus=None, llm_config=None,
           market=None, allow_network=True, now=None):
-    """构建「研报 AI 风险点提示」结果：展示文字只有 ``verbatim_md`` 一份 007 原文。
+    """构建「AI 风浪预警信号提示」结果：展示文字只有 ``verbatim_md`` 一份 007 原文。
 
-    原文二选一，绝不拼凑改写：在线取到 → 007 接口整段原文（不与本地条目合并）；
+    原文二选一，绝不拼凑改写：在线取到 → 007 接口整段原文（不与本地条目合并；
+    2026-11-30 更名后仅段首标题行换成本仓栏目名，正文逐字不动）；
     取不到 → 007 推送原文模板（render_brief_risk_md）+ 本地标题池条目与聚合数字。
     ``llm_config`` / ``market`` 参数仅为兼容旧调用保留——原文直搬后这一栏不再
     调用大模型、也不再合成定调（历史上的「定调 / 关注点」字段保留为空兼容）。
@@ -1067,8 +1108,9 @@ def build(data=None, date_str=None, news_corpus=None, llm_config=None,
     feed_agg = feed_agg_local(items, anchor)
     section_md = str(remote.get("section_md") or "") if remote.get("ok") else ""
     if section_md:
-        # ① 在线原文整段直搬：不解析重组、不与本地条目合并、不润色
-        verbatim_md = section_md
+        # ① 在线原文整段直搬：不解析重组、不与本地条目合并、不润色；
+        #    2026-11-30 更名：仅段首标题行换成本仓栏目名，正文逐字不动
+        verbatim_md = retitle_section_md(section_md)
         verbatim_source = "007在线原文"
         points = merge_points(remote.get("points") or [], [])
     else:
@@ -1109,7 +1151,7 @@ def build(data=None, date_str=None, news_corpus=None, llm_config=None,
 
 
 def selftest():
-    """离线自检：词表 / 机构识别 / 去重排序 / 007 整段原文提取 / 007 原文模板，全部不触网。"""
+    """离线自检：词表 / 机构识别 / 去重排序 / 007 整段原文提取 / 段首更名 / 007 原文模板，全部不触网。"""
     checks = []
 
     def check(name, ok, detail=""):
@@ -1133,12 +1175,21 @@ def selftest():
           "## 🏛 国外研报\n- 明细条目\n")
     section = extract_section_md(md)
     check("007 整段原文一字不差",
-          section.startswith(SECTION_HEADING_MD)
+          section.startswith(SECTION_HEADING_MD_007)
           and "先把防线划清楚" in section and "从样本冷暖来看" in section
           and "下调某车企评级至中性（neutral）" in section
           and "美银牛熊指标" not in section and "明细条目" not in section,
           section[:80])
     check("无该段时返回空串", extract_section_md("## 其他\n- x\n") == "")
+    retitled = retitle_section_md(section)
+    check("更名只换段首标题行（2026-11-30）",
+          retitled.startswith(SECTION_HEADING_MD)
+          and retitled.splitlines()[1:] == section.splitlines()[1:]
+          and SECTION_TITLE_007 not in retitled.splitlines()[0]
+          and retitle_section_md(retitled) == retitled,
+          retitled[:80])
+    check("新名段首也能整段提取（007 若同步改名）",
+          extract_section_md(retitled + "\n\n## 🏛 国外研报\n- 明细条目\n") == retitled)
     ai_log = ("2026-11-09T19:21:55.1234567Z 📝 生成的内容：\n"
               "2026-11-09T19:21:55.1234567Z ------------------------------------------------------------\n"
               "2026-11-09T19:21:55.1234567Z # 章鱼 AI.券商研报 007\n\n"
@@ -1150,7 +1201,7 @@ def selftest():
     brief_from_log = _extract_brief_from_007_log(ai_log)
     ai_sec = extract_section_md(brief_from_log)
     check("007 日志提取与 ### 子标题保留",
-          ai_sec.startswith(SECTION_HEADING_MD)
+          ai_sec.startswith(SECTION_HEADING_MD_007)
           and "### 1. 宏观暗礁" in ai_sec
           and not ai_sec.endswith("---")
           and "国外研报" not in ai_sec,
@@ -1206,7 +1257,8 @@ def selftest():
 
 def main(argv=None):
     import argparse
-    parser = argparse.ArgumentParser(description="研报 AI 风险点提示（移植自 k-macao/007）")
+    parser = argparse.ArgumentParser(
+        description="AI 风浪预警信号提示（原「研报 AI 风险点提示」，移植自 k-macao/007）")
     parser.add_argument("--selftest", action="store_true", help="离线自检后退出")
     parser.add_argument("--json", action="store_true", help="打印构建结果 JSON")
     parser.add_argument("--no-network", action="store_true", help="禁用 007 在线取数")
@@ -1217,7 +1269,7 @@ def main(argv=None):
         for name, ok, detail in selftest():
             print(f"  {'✅' if ok else '❌'} {name}{('：' + detail) if detail and not ok else ''}")
             failed += 0 if ok else 1
-        print(("✅ 研报 AI 风险点提示自检通过" if not failed else f"❌ {failed} 项失败"))
+        print(("✅ AI 风浪预警信号提示自检通过" if not failed else f"❌ {failed} 项失败"))
         return 0 if not failed else 1
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "news_history.json")
     corpus = {"items": []}

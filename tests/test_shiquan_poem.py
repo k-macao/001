@@ -245,8 +245,9 @@ class ShiquanPipelineIntegrationTests(unittest.TestCase):
 
     def test_both_features_off_hide_opening_without_changing_market_sections(self):
         data = self._sample_data()
-        # 2026-11-04 起卷首还挂着「⚠️ 研报 AI 风险点提示」，诗与卦象关掉后它仍要出；
-        # 这条用例守的是「诗 + 卦象」本身的开关，所以把风险点栏也一并关掉再看卷首。
+        # 2026-11-04 起卷首还挂着「⚠️ AI 风浪预警信号提示」（原「研报 AI 风险点提示」，
+        # 2026-11-30 更名），诗与卦象关掉后它仍要出；
+        # 这条用例守的是「诗 + 卦象」本身的开关，所以把风浪预警栏也一并关掉再看卷首。
         with (patch.dict(os.environ, {"OCTOPUS_SHIQUAN": "0"}),
               patch.object(pipeline._bagua, "ENABLED", False),
               patch.object(pipeline, "RESEARCH_RISK_ENABLED", False)):
@@ -257,7 +258,7 @@ class ShiquanPipelineIntegrationTests(unittest.TestCase):
         self.assertIn(pipeline.SECTION_TITLE_FORECAST, html)
 
     def test_research_risk_keeps_opening_alive_when_poem_and_bagua_off(self):
-        """诗与卦象都关掉时，卷首仍因研报风险点块而存在（栏目不能静默消失）。"""
+        """诗与卦象都关掉时，卷首仍因 AI 风浪预警信号块而存在（栏目不能静默消失）。"""
         data = self._sample_data()
         with (patch.dict(os.environ, {"OCTOPUS_SHIQUAN": "0"}),
               patch.object(pipeline._bagua, "ENABLED", False)):
