@@ -1149,14 +1149,16 @@ class GuizangOnePageTests(unittest.TestCase):
         # 三个资讯栏目在页面隐藏（保留后台抓取供 AI 分析与审计）。
         for title in (pipeline.SECTION_TITLE_RETAIL_SENTIMENT, "【结论】今日预判",
                       "【事实】时间节点",
-                      "【推演】七日走势", "【推演】资金流动性", "【事实】行情复盘",
+                      "【推演】资金流动性", "【事实】行情复盘",
                       "【事实】政策因子",
                       "【舆情】资讯跟踪",
                       pipeline.SECTION_TITLE_NEWS_SENTIMENT, pipeline.SECTION_TITLE_SUMMARY):
             self.assertIn(title, titles)
             self.assertIn(f"{title}</h2>", html)
-        self.assertIn("港股概率走势分析", html)  # 作为栏目内子块显示，不再单列 h2
-        self.assertNotIn("港股概率走势分析</h2>", html)
+        # 2026-12-01「【推演】七日走势」整栏删除：栏内「港股概率走势分析」子块随之不再渲染
+        self.assertNotIn("【推演】七日走势", titles)
+        self.assertNotIn("【推演】七日走势</h2>", html)
+        self.assertNotIn("港股概率走势分析", html)
         # 2026-10-23「量化分析总览」与 2026-11-10 五栏均已下线
         self.assertNotIn("量化分析总览", titles)
         self.assertNotIn("量化分析总览</h2>", html)
@@ -2668,9 +2670,11 @@ class SectionReadingOrderTests(unittest.TestCase):
         self.assertEqual(positions, sorted(positions),
                          "LVL 关卡编号顺序不符合阅读逻辑:\n" + "\n".join(
                              f"  {s}: {p}" for s, p in zip(order, positions)))
-        # 三个已隐藏的资讯栏目 + 2026-11-10 下线五栏：关卡名不进栏目序列也不出现在页面
+        # 三个已隐藏的资讯栏目 + 2026-11-10 下线五栏 + 2026-12-01 删除七日走势：
+        # 关卡名不进栏目序列也不出现在页面
         for hidden_kick in ("EASTMONEY WIRE", "GLOBAL HEADLINES", "HK GURU CHANNELS",
-                            *pipeline.REPORT_REMOVED_SECTIONS_20261110):
+                            *pipeline.REPORT_REMOVED_SECTIONS_20261110,
+                            *pipeline.REPORT_REMOVED_SECTIONS_20261201):
             self.assertNotIn(hidden_kick, index)
             self.assertNotIn(hidden_kick, html)
         # 速查卡前置栏首 → 正文分析 → 数据 → 结论（今日总结收尾）
@@ -3571,7 +3575,8 @@ class SectionRenameBatch2Tests(unittest.TestCase):
     }
     # 2026-10-02 起「【事实】全球头条」与「港股名家频道」在页面隐藏（数据照抓）；
     # 2026-11-10 起「【策略】MACD 趋势」（STRATEGY READ）已下线：常量仍在，不再进正文。
-    HIDDEN_KICKERS = ("GLOBAL HEADLINES", "HK GURU CHANNELS", "STRATEGY READ")
+    # 2026-12-01 起「【推演】七日走势」（WEEKLY FORECAST）整栏删除：常量仍在，不再进正文。
+    HIDDEN_KICKERS = ("GLOBAL HEADLINES", "HK GURU CHANNELS", "STRATEGY READ", "WEEKLY FORECAST")
     # 旧标题（改名前的栏目头文字）：不得再以任何主题的栏目头形式出现
     OLD_HEADS = (">策略研判</h2>", ">全球头条</h2>", ">趋势跟踪</h2>", ">政策因子</h2>",
                  ">每周量化走势预测</h2>")
@@ -3628,8 +3633,9 @@ class SectionRenameBatch2Tests(unittest.TestCase):
         self.assertLess(order.index("POLICY SHOCK"), order.index("RETAIL SENTIMENT"))
         self.assertLess(order.index("RETAIL SENTIMENT"), order.index("TREND TRACKING"))
         self.assertLess(order.index("TREND TRACKING"), order.index("NEWS SENTIMENT"))
-        self.assertLess(order.index("NEWS SENTIMENT"), order.index("WEEKLY FORECAST"))
-        self.assertLess(order.index("WEEKLY FORECAST"), order.index("SECTOR ROTATION"))
+        # 2026-12-01 七日走势删除后，③可能会怎样 组以资金流动性为参照
+        self.assertLess(order.index("NEWS SENTIMENT"), order.index("LIQUIDITY FLOW"))
+        self.assertLess(order.index("LIQUIDITY FLOW"), order.index("SECTOR ROTATION"))
         # 2026-10-13：今日预判置顶，总结仍在末尾
         self.assertEqual(order[0], "FORECAST")
         self.assertEqual(order[-1], "SUMMARY")
@@ -3639,7 +3645,7 @@ class SectionRenameBatch2Tests(unittest.TestCase):
         titles = [s[1] for s in pipeline._collect_report_parts(
             self._data(), pipeline.GUIZANG_KIT, date_str="20260802")["sections"]]
         pos = [titles.index(self.EXPECTED[k]) for k in
-               ("POLICY SHOCK", "TREND TRACKING", "WEEKLY FORECAST")]
+               ("POLICY SHOCK", "TREND TRACKING")]
         self.assertEqual(pos, sorted(pos))
 
     def test_data_line_names_and_audit_labels_unchanged(self):
@@ -3671,26 +3677,33 @@ class SectionRenameBatch2Tests(unittest.TestCase):
         """像素主题英文关卡名与图标砖短标签是关卡标识，不随中文标题改名。"""
         html = pipeline.generate_report(self._data(), "2026年8月2日 · 周日", "20260802",
                                         theme="pixel")
-        for kicker in ("TREND TRACKING", "POLICY SHOCK", "WEEKLY FORECAST"):
+        for kicker in ("TREND TRACKING", "POLICY SHOCK"):
             self.assertIn(kicker, html)
-        # 全球头条（隐藏）与策略研判（2026-11-10 下线）不再出现在页面（视觉注册表本身保持不变）
+        # 全球头条（隐藏）/ 策略研判（2026-11-10 下线）/ 七日走势（2026-12-01 删除）
+        # 不再出现在页面（视觉注册表本身保持不变）
         self.assertNotIn("GLOBAL HEADLINES", html)
         self.assertNotIn("STRATEGY READ", html)
+        self.assertNotIn("WEEKLY FORECAST", html)
         self.assertEqual(pipeline._section_visual("STRATEGY READ")[1], "STRAT")
         self.assertEqual(pipeline._section_visual("GLOBAL HEADLINES")[1], "NEWS")
         self.assertEqual(pipeline._section_visual("TREND TRACKING")[1], "TREND")
         self.assertEqual(pipeline._section_visual("POLICY SHOCK")[1], "POLICY")
         self.assertEqual(pipeline._section_visual("WEEKLY FORECAST")[1], "WEEK-FX")
 
-    def test_weekly_window_disclosure_survives_shortened_title(self):
-        """新标题不再带「每周」，七日视界口径仍须在栏目内如实披露（2026-09-29 起 5→7 个交易日）。"""
+    def test_weekly_section_removed_and_disclosure_gone(self):
+        """2026-12-01 删除「【推演】七日走势」整栏：栏目头与「先存档后结算 / 截断不变性自检」
+        等栏内口径披露不再渲染（即使带 weekly 结果）；每周走势预测数据线保留，
+        今日预判「七日预测」方向与速查卡「七日风」仍复用同一份结果。"""
         html = pipeline.generate_report(self._data(), "2026年8月2日 · 周日", "20260802")
-        self.assertIn("个交易日", html)
-        self.assertIn("P(7日涨)", html)
-        self.assertNotIn("先存档后结算", html)       # 入门版（默认）：口径披露不出
+        self.assertNotIn(pipeline.SECTION_TITLE_WEEKLY_FORECAST, html)
+        self.assertNotIn("先存档后结算", html)
+        self.assertNotIn("截断不变性自检通过", html)
         with pipeline.notes_mode():
-            html = pipeline.generate_report(self._data(), "2026年8月2日 · 周日", "20260802")
-        self.assertIn("先存档后结算", html)
+            notes_html = pipeline.generate_report(self._data(), "2026年8月2日 · 周日", "20260802")
+        self.assertNotIn("先存档后结算", notes_html)
+        # 数据线保留：今日预判七日方向仍在（视界口径随结论如实展示）
+        self.assertIn("七日预测", html)
+        self.assertIn("个交易日", html)
 
     def test_risk_reference_uses_new_headline_title(self):
         """风险提示的跨栏目引用指向正文栏目头，因此用新标题（读者按名字能找到）。"""
@@ -3775,9 +3788,10 @@ class MarketReviewMergeTests(unittest.TestCase):
         self.assertNotIn("MARKET SNAPSHOT", order)
         self.assertNotIn("GLOBAL PANORAMA", order)
         self.assertEqual(pipeline.SECTION_TITLE_MARKET_REVIEW, "【事实】行情复盘")
-        # 2026-10-14 重排：行情复盘位于 ①发生了什么 首位，政策因子随后，周度预测位于 ③
+        # 2026-10-14 重排：行情复盘位于 ①发生了什么 首位，政策因子随后；
+        # 2026-12-01 七日走势删除后，③可能会怎样 组以资金流动性为参照
         self.assertLess(order.index("MARKET REVIEW"), order.index("POLICY SHOCK"))
-        self.assertLess(order.index("POLICY SHOCK"), order.index("WEEKLY FORECAST"))
+        self.assertLess(order.index("POLICY SHOCK"), order.index("LIQUIDITY FLOW"))
 
         for kit in (pipeline.GUIZANG_KIT, pipeline.PIXEL_KIT):
             kicks = [s[0] for s in pipeline._collect_report_parts(self._data(), kit)["sections"]]
@@ -4191,13 +4205,14 @@ class DossierThemeTests(unittest.TestCase):
                                     f"文字「{text}」色 {color} 在 {background} 上仅 {ratio:.2f}:1")
 
     def test_dossier_has_no_klein_leak_in_quant_tables(self):
-        """量化表（如板块轮动 / 七日走势 / 底层 MACD 表）按 GUIZANG_KIT 槽位渲染：
-        档案色板必须连 kit 色槽一起换，否则克莱因蓝漏进浅灰页，换色后尤其扎眼。"""
+        """量化表（如板块轮动 / 资金流动性 / 底层 MACD 表）按 GUIZANG_KIT 槽位渲染：
+        档案色板必须连 kit 色槽一起换，否则克莱因蓝漏进浅灰页，换色后尤其扎眼。
+        （2026-12-01 七日走势删除后，量化表探针改用资金流动性南向/北向表。）"""
         import test_plain_mode as tpm
         data = tpm._rich_data()
         html = pipeline.generate_report(data, "2026年8月2日 · 周日", "20260802",
                                         theme="dossier")
-        self.assertIn("港股概率走势分析", html)
+        self.assertIn("南向 / 北向资金", html)
         self.assertNotIn("MACD 量化策略", html)
         self.assertNotIn("#002FA7", html)
         # 退出换色后 kit 色槽还原：guizang 依旧克莱因蓝，不带 dossier 色
@@ -4922,6 +4937,114 @@ class RemovedFiveSections20261110Tests(unittest.TestCase):
                             pipeline.INDUSTRY_ROTATION_SOURCE_NAME,
                             pipeline.LOWFREQ_SOURCE_NAME):
             self.assertNotIn(dropped_src, data)
+
+
+class RemovedWeeklyForecast20261201Tests(unittest.TestCase):
+    """2026-12-01 按用户要求删除「【推演】七日走势」（原 SECTION 12 · WEEKLY FORECAST）。
+
+    整栏不再渲染（含栏内「AI 七日港股走势分析概率」与「港股概率走势分析」两个子块）；
+    hk7 专属数据线停止接入（底层模块与 --hk7-only 研究模式保留）；每周走势预测 / 港股量化
+    两条共享数据线保留采集（今日预判「七日预测」、速查卡「明日剧本 / 七日风」P(7日涨)、
+    资金流动性与 quant_history 留痕 / 结算仍复用同一份结果）。
+    """
+
+    def _full_payload(self):
+        import test_plain_mode as tpm
+        import test_weekly as tw
+        import test_quant as tq
+        data = tpm._rich_data()
+        # 每周走势预测：可用（今日预判 / 速查卡复用）
+        data["每周走势预测"] = tw.WeeklyPipelineIntegrationTests()._source()
+        # 港股量化：用近端起始日绕过合成行情过期门禁，确保资金流动性栏在场
+        with tempfile.TemporaryDirectory() as tmp:
+            quant_res = tq.run_engine(tmpdir=tmp, n_stocks=12, first_day=(2025, 10, 1))
+        data["港股量化"] = pipeline._source_result(
+            "港股量化引擎", "success", is_today=True,
+            content_date=quant_res.get("as_of"), result=quant_res)
+        # hk7：即使外部注入且 available，也不得渲染、不得进数据覆盖审计
+        data[pipeline.HK7_SOURCE_NAME] = pipeline._source_result(
+            pipeline.HK7_SOURCE_NAME, "success", is_today=True,
+            result={"available": True})
+        return data
+
+    def test_order_and_index_page_omit_weekly_forecast(self):
+        import index_page
+        self.assertIn("WEEKLY FORECAST", pipeline.REPORT_REMOVED_SECTIONS_20261201)
+        for seq in (pipeline.REPORT_SECTION_ORDER, pipeline.REPORT_OUTLOOK_SECTIONS,
+                    pipeline.REPORT_SPREAD_SECTIONS, pipeline.REPORT_ACTION_SECTIONS,
+                    pipeline.REPORT_ANALYSIS_SECTIONS):
+            self.assertNotIn("WEEKLY FORECAST", seq)
+        self.assertNotIn("WEEKLY FORECAST", index_page.TITLES)
+        self.assertNotIn("WEEKLY FORECAST", index_page.FACTOR_LIMITS)
+        # 标题常量与分类 / 视觉注册表按 2026-11-10 先例保留（只是不再进正文）
+        self.assertEqual(pipeline.SECTION_TITLE_WEEKLY_FORECAST, "【推演】七日走势")
+        self.assertIn("WEEKLY FORECAST", pipeline.SECTION_CATEGORY_OF)
+
+    def test_section_absent_across_all_five_themes_even_with_data(self):
+        data = self._full_payload()
+        for theme, kit in (("lime", pipeline.LIME_KIT), ("guizang", pipeline.GUIZANG_KIT),
+                           ("pixel", pipeline.PIXEL_KIT), ("dossier", pipeline.DOSSIER_KIT),
+                           ("forum", pipeline.FORUM_KIT)):
+            with self.subTest(theme=theme):
+                parts = pipeline._collect_report_parts(data, kit, date_str="20260802")
+                kickers = [s[0] for s in parts["sections"]]
+                self.assertNotIn("WEEKLY FORECAST", kickers)
+                html = pipeline.generate_report(
+                    data, "2026年8月2日 · 周日", "20260802", theme=theme)
+                self.assertNotIn("WEEKLY FORECAST", html)
+                self.assertNotIn(pipeline.SECTION_TITLE_WEEKLY_FORECAST, html)
+                # 栏内两个子块随整栏删除不再渲染；hk7 不再进数据覆盖审计（即使外部注入）
+                self.assertNotIn("AI 七日港股走势分析概率", html)
+                self.assertNotIn("港股概率走势分析", html)
+                self.assertNotIn(pipeline.HK7_SOURCE_NAME, html)
+                # 共享消费者保留：今日预判「七日预测」、速查卡「七日风」P(7日涨)、资金流动性
+                self.assertIn(pipeline.SECTION_TITLE_FORECAST, html)
+                self.assertIn(pipeline.SECTION_TITLE_SHORT_CARD, html)
+                self.assertIn("七日预测", html)
+                self.assertIn("P(7日涨)", html)
+                self.assertIn("南向 / 北向资金", html)
+
+    def test_weekly_line_still_counted_in_audit_but_hk7_not(self):
+        data = self._full_payload()
+        kit = pipeline.GUIZANG_KIT
+        base = pipeline._collect_report_parts(data, kit, date_str="20260802")["total"]
+        no_weekly = dict(data)
+        no_weekly.pop("每周走势预测")
+        without_weekly = pipeline._collect_report_parts(no_weekly, kit, date_str="20260802")["total"]
+        # 每周走势预测数据线保留：仍计入数据覆盖总源数
+        self.assertEqual(base, without_weekly + 1)
+        no_hk7 = dict(data)
+        no_hk7.pop(pipeline.HK7_SOURCE_NAME)
+        without_hk7 = pipeline._collect_report_parts(no_hk7, kit, date_str="20260802")["total"]
+        # hk7 专属数据线停止接入：即使外部注入也不计入审计
+        self.assertEqual(base, without_hk7)
+
+    def test_collect_all_data_skips_hk7_but_keeps_weekly_and_quant(self):
+        stub = pipeline._source_result("x", "unavailable", error="stub")
+        skip = {"fetch_public_sites", "fetch_hk_seven_day",
+                "fetch_weekly_forecast", "fetch_hk_quant"}
+        names = [n for n in dir(pipeline) if n.startswith("fetch_") and n not in skip]
+        patches = [patch.object(pipeline, n, return_value=stub) for n in names]
+        with patch.object(pipeline, "fetch_public_sites", return_value={}), \
+                patch.object(pipeline, "fetch_hk_seven_day",
+                             side_effect=AssertionError("已删除栏目专属数据线不得采集")) as spy_hk7, \
+                patch.object(pipeline, "fetch_weekly_forecast", return_value=stub) as spy_weekly, \
+                patch.object(pipeline, "fetch_hk_quant", return_value=stub) as spy_quant, \
+                patch.object(pipeline, "_fetch_hk_index_reference", return_value={}), \
+                patch.object(pipeline.time, "sleep", return_value=None):
+            for p in patches:
+                p.start()
+            try:
+                data = pipeline.collect_all_data()
+            finally:
+                for p in reversed(patches):
+                    p.stop()
+        spy_hk7.assert_not_called()
+        spy_weekly.assert_called_once()
+        spy_quant.assert_called_once()
+        self.assertIn("每周走势预测", data)
+        self.assertIn("港股量化", data)
+        self.assertNotIn(pipeline.HK7_SOURCE_NAME, data)
 
 
 if __name__ == "__main__":

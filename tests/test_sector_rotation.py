@@ -338,8 +338,9 @@ class PipelineAndFreshnessTests(unittest.TestCase):
                 quotes={"恒生指数": {"price": 26000, "change_pct": 0.5, "as_of": "2026-09-30"}}),
         }
         self.assertIn("SECTOR ROTATION", pipeline.REPORT_SECTION_ORDER)
+        # 2026-12-01 七日走势删除后，以资金流动性（③）为参照核对板块轮动（④）顺序
         self.assertGreater(pipeline.REPORT_SECTION_ORDER.index("SECTOR ROTATION"),
-                           pipeline.REPORT_SECTION_ORDER.index("WEEKLY FORECAST"))
+                           pipeline.REPORT_SECTION_ORDER.index("LIQUIDITY FLOW"))
         # 2026-10-14 重排：板块轮动属「④我们该怎么办」，位于总结之前
         self.assertLess(pipeline.REPORT_SECTION_ORDER.index("SECTOR ROTATION"),
                         pipeline.REPORT_SECTION_ORDER.index("SUMMARY"))

@@ -304,39 +304,35 @@ class WeeklyPipelineIntegrationTests(unittest.TestCase):
         self.assertEqual(res["error"], "日线样本不足")
 
     def test_section_order_lock(self):
+        # 2026-12-01 用户要求删除「【推演】七日走势」整栏：kicker 退出正文顺序表、
+        # 登记进删除清单；资金流动性仍在「③可能会怎样」组，行情复盘（①）先于它。
         order = pipeline.REPORT_SECTION_ORDER
-        self.assertIn("WEEKLY FORECAST", order)
-        self.assertLess(order.index("LIQUIDITY FLOW"), order.index("WEEKLY FORECAST"))
-        # 2026-09-30 起「行情速览」+「全球大盘全景复盘」合并为 MARKET REVIEW 一栏
-        # 2026-10-14 重排：MARKET REVIEW 属「①发生了什么」，先于「③可能会怎样」的 WEEKLY FORECAST
-        self.assertLess(order.index("MARKET REVIEW"), order.index("WEEKLY FORECAST"))
-        self.assertLess(order.index("WEEKLY FORECAST"), order.index("SUMMARY"))
+        self.assertIn("WEEKLY FORECAST", pipeline.REPORT_REMOVED_SECTIONS_20261201)
+        self.assertNotIn("WEEKLY FORECAST", order)
+        self.assertIn("LIQUIDITY FLOW", order)
+        self.assertLess(order.index("MARKET REVIEW"), order.index("LIQUIDITY FLOW"))
+        self.assertLess(order.index("LIQUIDITY FLOW"), order.index("SUMMARY"))
 
-    def test_render_section_in_both_themes(self):
+    def test_section_removed_but_weekly_line_still_feeds_forecast(self):
+        # 2026-12-01 删除整栏：即使带 weekly 结果，栏目头 / 逐日表格 / P(7日涨) 都不再出现；
+        # 但每周走势预测数据线保留采集，今日预判「七日预测」方向与数据覆盖审计照旧
+        # （同 MACD 日线 2026-11-10 保留口径）。
         source = self._source()
         data = {"每周走势预测": source}
         date_display = "2026年4月10日 · 周五"
         for theme in ("guizang", "pixel"):
-            plain_html = pipeline.generate_report(data, date_display, "20260410", theme=theme)
-            self.assertIn(pipeline.SECTION_TITLE_WEEKLY_FORECAST, plain_html, theme)
-            self.assertIn("P(7日涨)", plain_html, theme)
-            self.assertNotIn("无未来函数口径", plain_html, theme)   # 入门版：口径披露不出
-            with pipeline.notes_mode():
-                html = pipeline.generate_report(data, date_display, "20260410", theme=theme)
-            self.assertIn(pipeline.SECTION_TITLE_WEEKLY_FORECAST, html, theme)
-            self.assertIn("无未来函数口径", html, theme)
-            self.assertIn("截断不变性自检通过", html, theme)
-            self.assertIn("先存档后结算", html, theme)
-            # 审计口径：元数据总源数含每周预测（9 个基础源 + 每周走势预测 = 10）
-            self.assertIn('octopus-total-sources" content="9"', html, theme)
-            # 栏目副标题 = 来源名（_short_source）：数据源名不随栏目标题改名（2026-09-29）
-            self.assertIn("每周量化走势预测", html, theme)
-            self.assertGreaterEqual(
-                html.count(pipeline.SECTION_TITLE_WEEKLY_FORECAST), 1, theme)
-            # 最终今日预判包含七日方向结论（2026-09-29 起视界 5→7）
-            self.assertIn("七日预测", html, theme)
+            html = pipeline.generate_report(data, date_display, "20260410", theme=theme)
+            self.assertNotIn(pipeline.SECTION_TITLE_WEEKLY_FORECAST, html, theme)
+            self.assertNotIn("逐日表格", html, theme)
             if theme == "pixel":
-                self.assertIn("WEEKLY FORECAST", html)
+                self.assertNotIn("WEEKLY FORECAST", html)
+            # 数据线仍供今日预判「七日预测」方向（2026-09-29 起视界 5→7）
+            self.assertIn("七日预测", html, theme)
+            # 短线速查卡「七日风」仍复用 weekly 整段概率（P(7日涨) 在速查卡里，不在已删栏目）
+            self.assertIn("七日风", html, theme)
+            self.assertIn("P(7日涨)", html, theme)
+            # 审计口径：元数据总源数仍含每周预测（9 个基础源 + 每周走势预测 = 10）
+            self.assertIn('octopus-total-sources" content="9"', html, theme)
 
     def test_render_absent_when_unavailable(self):
         data = {"每周走势预测": {"source": "每周量化走势预测", "status": "unavailable",
@@ -348,37 +344,28 @@ class WeeklyPipelineIntegrationTests(unittest.TestCase):
         self.assertNotIn("七日预测", html)          # 栏目缺席时最终结论也不出现
         self.assertNotIn("逐日表格", html)
 
-    def test_market_snapshot_before_weekly_section_in_html(self):
+    def test_weekly_section_absent_even_with_market_snapshot(self):
+        # 2026-12-01 删除整栏：带行情 + weekly 结果也不渲染 WEEKLY FORECAST 栏目头；
+        # 行情复盘（①）仍在，资金流动性（③）顺序不变。
         data = {"每周走势预测": self._source(),
                 "实时行情": {"source": "行情", "status": "success", "is_today": True,
                              "content_date": "2026-04-10",
                              "quotes": {"恒生指数": {"price": 24600, "change_pct": 0.38}}}}
         html = pipeline.generate_report(data, "2026年4月10日 · 周五", "20260410",
                                         theme="guizang")
-        # 用栏目 kicker（只在正文栏目头出现）定位顺序，避免命中正文中的跨栏目引用。
-        # 本回归显式选 Guizang，核对栏目头，不依赖默认主题。
-        def _kicker_at(text, kicker):
-            for anchor in (f"· {kicker}<", f"{kicker}</span>"):
-                at = text.find(anchor)
-                if at > -1:
-                    return at
-            return -1
-
-        i_wk = _kicker_at(html, "WEEKLY FORECAST")
-        i_mk = _kicker_at(html, "MARKET REVIEW")
-        self.assertGreater(i_wk, -1)
-        self.assertGreater(i_mk, -1)
-        # 2026-10-14 重排：行情复盘（①）先于周度预测（③）
-        self.assertLess(i_mk, i_wk)
+        self.assertNotIn("WEEKLY FORECAST", html)
+        self.assertNotIn(pipeline.SECTION_TITLE_WEEKLY_FORECAST, html)
+        self.assertIn("MARKET REVIEW", html)
 
     def test_collect_report_parts_counts_weekly_source(self):
         parts = pipeline._collect_report_parts({"每周走势预测": self._source()},
                                                pipeline.GUIZANG_KIT, date_str="20260410")
         # 8 个基础数据源 + 每周走势预测 = 9（财经日历 / Reddit / 新闻源头本次缺席）
+        # 2026-12-01 栏目删除后数据线仍计入审计（total 不变），只是不再建 WEEKLY FORECAST 块。
         self.assertEqual(parts["total"], 9)
         self.assertEqual(parts["today_n"], 1)
         kickers = [s[0] for s in parts["sections"]]
-        self.assertIn("WEEKLY FORECAST", kickers)
+        self.assertNotIn("WEEKLY FORECAST", kickers)
         # 审计状态表渲染出每周预测的审计标签（与港股量化引擎并列）
         footer = pipeline._status_footer([
             ("港股量化引擎", {"status": "success", "is_today": True,
