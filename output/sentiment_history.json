@@ -344,10 +344,10 @@
     },
     "20261201": {
      "pos": 0,
-     "neu": 0,
+     "neu": 3,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 3,
+     "score": 0.0
     }
    }
   },
@@ -518,6 +518,13 @@
      "score": null
     },
     "20261125": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
+    },
+    "20261201": {
      "pos": 0,
      "neu": 0,
      "neg": 0,
@@ -1045,9 +1052,9 @@
     "20261201": {
      "pos": 0,
      "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neg": 1,
+     "total": 1,
+     "score": -1.0
     }
    }
   },
@@ -1352,10 +1359,10 @@
     },
     "20261201": {
      "pos": 0,
-     "neu": 0,
+     "neu": 3,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 3,
+     "score": 0.0
     }
    }
   },
@@ -1660,10 +1667,10 @@
     },
     "20261201": {
      "pos": 0,
-     "neu": 0,
+     "neu": 3,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 3,
+     "score": 0.0
     }
    }
   },
@@ -1967,11 +1974,11 @@
      "score": null
     },
     "20261201": {
-     "pos": 0,
+     "pos": 1,
      "neu": 0,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 1,
+     "score": 1.0
     }
    }
   },
@@ -2276,10 +2283,10 @@
     },
     "20261201": {
      "pos": 0,
-     "neu": 0,
+     "neu": 2,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 2,
+     "score": 0.0
     }
    }
   },
@@ -2870,11 +2877,11 @@
      "score": 0.6
     },
     "20261201": {
-     "pos": 0,
+     "pos": 1,
      "neu": 0,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 1,
+     "score": 1.0
     }
    }
   },
@@ -3164,11 +3171,11 @@
      "score": 0.3846
     },
     "20261201": {
-     "pos": 0,
-     "neu": 1,
+     "pos": 2,
+     "neu": 5,
      "neg": 0,
-     "total": 1,
-     "score": 0.0
+     "total": 7,
+     "score": 0.2857
     }
    }
   },
@@ -3862,6 +3869,13 @@
      "neg": 0,
      "total": 0,
      "score": null
+    },
+    "20261201": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
     }
    }
   },
@@ -3997,6 +4011,13 @@
      "score": 0.0
     },
     "20261112": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
+    },
+    "20261201": {
      "pos": 0,
      "neu": 0,
      "neg": 0,
@@ -5348,11 +5369,11 @@
      "score": null
     },
     "20261201": {
-     "pos": 0,
+     "pos": 1,
      "neu": 0,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 1,
+     "score": 1.0
     }
    }
   },
@@ -5397,7 +5418,21 @@
      "score": null
     }
    }
+  },
+  "港股:09926": {
+   "market": "港股",
+   "code": "09926",
+   "name": "康方生物",
+   "days": {
+    "20261201": {
+     "pos": 1,
+     "neu": 0,
+     "neg": 0,
+     "total": 1,
+     "score": 1.0
+    }
+   }
   }
  },
- "updated_cst": "2026-12-01 06:57:25"
+ "updated_cst": "2026-12-01 11:52:42"
 }
