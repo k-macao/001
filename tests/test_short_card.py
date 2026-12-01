@@ -471,8 +471,9 @@ class CardRenderingTests(unittest.TestCase):
             self.assertLess(titles.index(self.pipeline.SECTION_TITLE_MARKET_REVIEW),
                             titles.index(self.pipeline.SECTION_TITLE_SUMMARY))
             # 2026-11-04：速查卡前置到今日预判之前，总结回到全文最末
+            # （2026-12-01 七日走势删除后，以总结为参照核对今日预判位置）
             self.assertLess(titles.index(self.pipeline.SECTION_TITLE_FORECAST),
-                            titles.index(self.pipeline.SECTION_TITLE_WEEKLY_FORECAST))
+                            titles.index(self.pipeline.SECTION_TITLE_SUMMARY))
             self.assertLess(titles.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
                             titles.index(self.pipeline.SECTION_TITLE_SUMMARY))
         for theme in ("guizang", "pixel"):
@@ -516,9 +517,10 @@ class CardRenderingTests(unittest.TestCase):
         self.assertNotIn("SHORT CARD", [s[0] for s in sections])
         self.assertNotIn(self.pipeline.SECTION_TITLE_SHORT_CARD, html)
         self.assertNotEqual(sections[0][0], "AI DIGEST")
-        # 全量长版：日程逐日表与逐日走势表回来（校准曲线随量化分析总览于 2026-10-23 下线）
+        # 全量长版：日程逐日表回来（校准曲线随量化分析总览于 2026-10-23 下线；
+        # 七日走势逐日表格随「【推演】七日走势」整栏于 2026-12-01 删除，不再渲染）
         self.assertIn("逐日时间点（北京时间）", html)
-        self.assertIn("逐日表格", html)
+        self.assertNotIn("逐日表格", html)
 
     def test_lite_mode_collapses_long_form_and_discloses(self):
         data = self._data()
@@ -526,10 +528,11 @@ class CardRenderingTests(unittest.TestCase):
             html = self.pipeline.generate_report(
                 data, "2026年8月2日 · 周日", "20260802", theme="guizang")
         # 方法论长注折叠成一句，但结论与概率数字仍在
-        # （「模型自检」随量化分析总览于 2026-10-23 下线，概率仍在逐日推演里）
+        # （「模型自检」随量化分析总览于 2026-10-23 下线；「无未来函数口径 / 先存档后结算」
+        #  随「【推演】七日走势」整栏于 2026-12-01 删除；P(7日涨) 仍在速查卡「七日风」里）
         self.assertIn("P(7日涨)", html)
-        self.assertIn("无未来函数口径", html)
-        self.assertIn("先存档后结算", html)
+        self.assertNotIn("无未来函数口径", html)
+        self.assertNotIn("先存档后结算", html)
         # 日程只列近端，并如实披露折叠条数
         self.assertIn("今明 + 近端 ★★★ 时间点（北京时间）", html)
         self.assertIn("精简版面", html)

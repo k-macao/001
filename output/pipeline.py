@@ -119,8 +119,9 @@
       思维重构成六个可独立测试的层——providers(数据) → features(五因子特征) →
       probability(分桶+保序+逻辑回归校准 / 推进式回测) → liquidity(资金流动性) →
       engine(编排) → render(呈现)，外加「预测留痕 → 次日按真实收盘结算」的反馈闭环
-      （output/quant_history.json）。核心栏目两个（2026-10-23 起；原第三个「量化分析总览」已按用户要求整栏下线，见第 32 条）：**【推演】七日走势**（逐日走势预测 +
-      恒指/恒科/国企指数 + 个股池逐只概率 + 市场宽度 + 五因子拆解）、
+      （output/quant_history.json）。核心栏目一个（2026-12-01 起；原「量化分析总览」2026-10-23
+      整栏下线见第 32 条，原「【推演】七日走势」2026-12-01 整栏删除见第 38 条，港股概率走势分析
+      子块随之不再渲染，render_hk_probability / render_forecast 作为可复用函数保留）：
       **【推演】资金流动性**（南向/北向成交总额
       与 z 值分位、恒指量能、Amihud 非流动性、CR5 集中度、主力资金流、流动性综合分
       0~100 与对概率的有界修正）。概率全部由「同一套因子在自身历史上滚动重算 →
@@ -176,7 +177,8 @@
       概率行（宽松 / 缓和记多头，紧缩 / 升温记空头）。规则合成、非投资建议。
   17. 「每周量化走势预测」栏目（output/octopus_weekly.py，2026-09-28 起；2026-09-29 起
       视界由 5 个交易日升级为 **未来 7 个交易日逐日表格**，2026-09-30 起合并原「AI 七日
-      港股走势分析概率」为栏内子块）：恒生指数未来 7 个交易日（T+1…T+7，按交易日计数、
+      港股走势分析概率」为栏内子块；**2026-12-01「【推演】七日走势」整栏删除见第 38 条，
+      数据线保留供今日预判 / 速查卡复用**）：恒生指数未来 7 个交易日（T+1…T+7，按交易日计数、
       假期顺延）逐日给出 ① 预测（累计上涨概率 P(7日涨) + 当日环比 + 80% 预期区间）
       ② 理由（因子证据）③ 分析 ④ AI 操作建议（操作倾向 / 建议仓位 / 止损止盈，规则合成、
       非投资建议），外加七日整段结论。方法来自 GitHub 无未来函数（look-ahead）量化工程
@@ -193,7 +195,8 @@
       非投资建议。
 
   18. 「AI 七日港股走势分析概率」子块（output/hk_seven_day.py，2026-09-29 起，取代原
-      「每日量化策略（行业轮动）」栏目：该栏目从上线到 09-28 的 58 份日报出现率 0/58，
+      「每日量化策略（行业轮动）」栏目；**2026-12-01 随「【推演】七日走势」整栏删除而停止
+      接入主采集流程，见第 38 条，底层模块与 --hk7-only 研究模式保留**：该栏目从上线到 09-28 的 58 份日报出现率 0/58，
       东财行业板块两步取数在真实环境未跑通；2026-09-30 起由独立栏目并入第 17 节
       【推演】七日走势与港股概率走势分析合并为「【推演】七日走势」，逐日表格 / 港股概率 / AI七日任一路可用即出栏目，数据源键名 /
       审计标签 / 留痕文件各自保留）：恒生指数 / 恒生科技 / 国企指数三只标的、未来 7 个
@@ -511,6 +514,28 @@
         （正文栏首，编号 00），其后今日预判顺延 01，
         【收尾】今日总结回到全文末栏；速查卡缺席（--full / 无数据）时今日预判
         回到 00 号。速查卡取材、字数预算与三句话配对逻辑不变。
+
+  38. 删除「【推演】七日走势」整栏（原 SECTION 12 · WEEKLY FORECAST，2026-12-01 按用户要求）：
+      · **取消栏目**：正文顺序表 REPORT_OUTLOOK_SECTIONS 摘除 "WEEKLY FORECAST"
+        （本组只剩 LIQUIDITY FLOW），新增 REPORT_REMOVED_SECTIONS_20261201 登记；
+        _collect_report_parts 不再建 blocks["WEEKLY FORECAST"]——即使 data 带每周走势预测 /
+        港股量化 / AI 七日结果也不渲染该栏；栏内「AI 七日港股走势分析概率」与
+        「港股概率走势分析」两个子块随之不再出现。五套主题与默认关闭的三地指数全页
+        index_page（TITLES / TREND TRACKING 分支）同步移除映射；
+      · **只删栏目，共享数据线保留**：每周走势预测（octopus_weekly）与港股量化
+        （octopus_quant）照常采集——今日预判「七日预测」方向、短线速查卡「明日剧本 / 七日风」
+        （P(7日涨)）、逐栏解读 ctx、【推演】资金流动性与 quant_history 留痕 / 结算仍复用
+        同一份结果，数据覆盖审计口径不变（同 32 条 QUANT FORECAST / 37 条策略量化先例）；
+      · **专属数据线停止接入**：AI 七日港股（hk7，output/hk_seven_day.py）是该栏专属数据线，
+        唯一正文出口消失，collect_all_data 不再调用 fetch_hk_seven_day、不再进数据覆盖审计
+        （同 2026-11-10 行业轮动 / UZI / 低频五因子下线口径）；底层模块、fetch_hk_seven_day
+        与 --hk7-only 研究模式保留供单测 / 排障；
+      · **常量 / 图标 / 渲染函数保留**：SECTION_TITLE_WEEKLY_FORECAST 标题常量、
+        SECTION_CATEGORY_OF 分类、五主题图标注册表、_weekly_forecast_block /
+        render_hk_probability 等可复用渲染函数一律保留（便于日后恢复），只是不再进正文；
+      · 历史归档日报（output/daily_report_*.html）按惯例不改写；latest.html 重新生成、
+        栏目重新编号。回归见 tests/test_pipeline.py::RemovedWeeklyForecast20261201Tests
+        与 tests/test_weekly.py / tests/test_hk_seven_day.py。
 
 退出码约定：
   0 = 正常完成（含 --no-push / --dry-run 等有意的跳过，或检验未通过但告警已送达）；
@@ -6312,6 +6337,9 @@ def collect_all_data():
         data["财经日历"] = fetch_econ_calendar()
         time.sleep(0.5)
 
+    # 每周走势预测继续采集：「【推演】七日走势」栏目虽已于 2026-12-01 删除，
+    # 但今日预判「七日预测」方向与短线速查卡「明日剧本 / 七日风」仍复用这份结果
+    # （同 MACD 日线 2026-11-10 保留口径）；数据覆盖审计照旧点名。
     data["每周走势预测"] = fetch_weekly_forecast(data.get("财经日历"))
     time.sleep(0.5)
 
@@ -6327,12 +6355,10 @@ def collect_all_data():
         data[MAINLAND_NEWS_SOURCE_NAME] = fetch_mainland_news_sources()
         time.sleep(0.5)
 
-    # AI 七日港股走势分析概率：等当日证据（行情 / 日程 / 港股标题）齐了再研判。
-    # 未配置 Key（且未开启降级）或本次关闭 → None：不写 data 键，栏目与审计都不出现。
-    hk7_src = fetch_hk_seven_day(data)
-    if hk7_src is not None:
-        data[HK7_SOURCE_NAME] = hk7_src
-    time.sleep(0.5)
+    # AI 七日港股走势分析概率：2026-12-01 用户要求删除「【推演】七日走势」整栏，
+    # 该数据线唯一的正文出口随之消失，主采集流程不再接入（同 2026-11-10 多流派研判 /
+    # 行业轮动 / 低频五因子下线口径）。底层模块 fetch_hk_seven_day 与 --hk7-only 研究模式
+    # 保留供单测 / 排障；不写 data 键，栏目与数据覆盖审计都不再出现这一路。
 
     # A股全量概念库 → 明确关键词映射到港股观察篮子；失败 / 无映射不伪造信号。
     data[SECTOR_ROTATION_SOURCE_NAME] = fetch_sector_rotation(data)
@@ -8790,12 +8816,8 @@ def _summary_pairs(ai_result, pan, policy, source_items, today_n, total, quant=N
     cover = f"当天 {today_n}/{total} 源"
     if missing:
         cover += " · 暂缺：" + "、".join(missing)
-    # Jev 端点名点（Jev 文档落地清单 P1）：栏内渲染时，端点是未配置 / 探活失败 /
-    # 调用失败 / 使用中，读者在数据覆盖里一眼可见（与「AI 七日港股暂缺」并列口径）。
-    _hk7_item = next((s for n, s in source_items if n == HK7_SOURCE_NAME), None)
-    _jev_note = (_hk7_item or {}).get("jev_note") if isinstance(_hk7_item, dict) else ""
-    if _jev_note:
-        cover += f" · Jev：{_jev_note}"
+    # 2026-12-01「【推演】七日走势」整栏删除：原栏内 AI 七日港股（hk7）的 Jev 端点名点
+    # 随数据线停止接入而移除（hk7 不再进 source_items，数据覆盖不再点名这一路）。
     pairs.append(("数据覆盖", _esc(cover)))
     # 每条数据线 1 主源 + 2 备用源：本次哪几路由备用源顶上，读者需要知道数据来自哪一路。
     # 入门版也保留：只在备用源真被启用时出现一行，属于「数据从哪来」的底线披露，不算过程文字。
@@ -8998,9 +9020,17 @@ REPORT_SPREAD_SECTIONS = (                     # ② 传播得怎么样
     "NEWS SENTIMENT",
 )
 REPORT_OUTLOOK_SECTIONS = (                    # ③ 可能会怎样
-    # 2026-10-23 起「QUANT FORECAST」下线（量化分析总览整栏取消），
-    # 资金流动性与【推演】七日走势两栏保留。
-    "LIQUIDITY FLOW", "WEEKLY FORECAST",
+    # 2026-10-23 起「QUANT FORECAST」下线（量化分析总览整栏取消）；
+    # 2026-12-01 起「WEEKLY FORECAST」（【推演】七日走势）整栏删除，本组只剩资金流动性。
+    "LIQUIDITY FLOW",
+)
+# 2026-12-01 用户要求删除「【推演】七日走势」（原 SECTION 12 · WEEKLY FORECAST）：
+# kicker 不再进正文顺序表、正文也不再建块（见 _collect_report_parts），即使数据里带
+# 每周走势预测 / 港股量化 / AI 七日结果也不渲染该栏。同 2026-11-10 五栏下线口径：
+# 每周走势预测与港股量化两条数据线保留采集（仍供今日预判 / 短线速查卡 / 资金流动性 /
+# 留痕结算与数据覆盖审计）；AI 七日港股（hk7）为该栏专属数据线，停止接入，底层模块保留。
+REPORT_REMOVED_SECTIONS_20261201 = (
+    "WEEKLY FORECAST",
 )
 # 策略量化五栏（原 18–22 号：全景对照 / 权益 / 债券 / CTA / 套利）：
 # 2026-11-04 用户要求「18-22 栏目删除」——整组下线，kicker 不再进正文顺序表、
@@ -10645,11 +10675,11 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
     for _tk in (FED_TREND_KEY, GEO_TREND_KEY):
         if isinstance(data.get(_tk), dict):
             source_items.append((_tk, data[_tk]))
-    # 每周量化走势预测 / AI 七日港股走势分析概率：独立栏目，存在即按需进审计。
+    # 每周量化走势预测：栏目虽于 2026-12-01 删除，数据线保留（今日预判 / 速查卡复用），
+    # 存在即按需进审计。AI 七日港股（hk7）为该栏专属数据线，已停止接入，不再进数据覆盖审计
+    # （同 2026-11-10 行业轮动 / UZI / 低频五因子下线口径）。
     if isinstance(data.get("每周走势预测"), dict):
         source_items.append(("每周量化走势预测（恒指·7交易日）", data["每周走势预测"]))
-    if isinstance(data.get(HK7_SOURCE_NAME), dict):
-        source_items.append((HK7_SOURCE_NAME, data[HK7_SOURCE_NAME]))
     # 全网 36 个新闻源头（港股挖掘）：与社区平台同为趋势跟踪，按需加入审计；
     # 外部旧调用若无该键仍维持原来的基础数据源数量。
     if isinstance(data.get(HK_NEWS_SOURCE_NAME), dict):
@@ -10686,54 +10716,32 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
         ai_result = build_ai_analysis(data)
 
 
-    # ---- 量化栏目：预测总览 → 资金流动性；港股概率分析并入每日趋势推演 ----
+    # ---- 量化栏目：资金流动性单独成栏 ----
+    # 2026-10-23 下线「量化分析总览」；2026-12-01 用户要求删除「【推演】七日走势」整栏，
+    # 港股概率走势分析原是该栏子块，随之不再渲染（render_hk_probability 作为可复用
+    # 渲染函数保留）。港股量化引擎照常采集：资金流动性、短线速查卡、今日预判与
+    # quant_history 留痕 / 结算仍复用同一份结果，数据审计口径不变。
     quant = {}
     quant_src = data.get("港股量化") or {}
-    hk_probability_html = ""
     if isinstance(quant_src, dict):
         quant = quant_src.get("result") or {}
     lq_html = ""          # 资金流动性正文（同子栏合并要用它判断 05 栏是否真的在场）
     if quant.get("available"):
-        # 2026-10-23 按用户要求下线「量化分析总览」整栏：
-        # 只去掉这一栏的正文，概率模型本身不改——港股概率走势分析仍并入
-        # 「【推演】七日走势」，【推演】资金流动性仍单独成栏；数据审计口径不变。
-        hk_probability_html = _quant.render.render_hk_probability(quant, kit) or ""
         lq_html = _quant.render.render_liquidity(quant, kit)
         if lq_html:
             blocks["LIQUIDITY FLOW"] = (
                 "LIQUIDITY FLOW", SECTION_TITLE_LIQUIDITY, lq_html,
                 kit.source_badge(quant_src), _short_source(quant_src))
 
-    # ---- 【推演】七日走势（2026-09-29 起：未来 7 个交易日逐日表格）----
-    #      2026-09-30 合并原「AI 七日港股走势分析概率」为栏内子块：两路数据任一可用即出栏目，
-    #      数据源键名 / 审计标签 / 留痕文件各自保留（与「行情速览 + 全景复盘」合并同一先例）。
+    # ---- 【推演】七日走势：2026-12-01 用户要求删除整栏（原 SECTION 12 · WEEKLY FORECAST）----
+    # 栏目不再建块、顺序表也不再登记，即使 data 带结果也不进日报（同 2026-11-10 五栏下线口径）。
+    # 每周走势预测数据线**保留采集**：今日预判「七日预测」方向、短线速查卡「明日剧本 / 七日风」
+    # 与逐栏解读 ctx 仍复用同一份结果（同 MACD 日线 2026-11-10 保留口径）。
+    # AI 七日港股（hk7）是该栏专属数据线，已停止接入（见 collect_all_data），此处不再读取。
     weekly_res = {}
     weekly_src = data.get("每周走势预测") or {}
     if isinstance(weekly_src, dict):
         weekly_res = weekly_src.get("result") or {}
-    hk7_src = data.get(HK7_SOURCE_NAME) or {}
-    hk7_res = hk7_src.get("result") or {}
-
-    wk_html = ""
-    if weekly_res.get("available") and isinstance(weekly_res.get("entry"), dict):
-        wk_html = _weekly_forecast_block(weekly_res, kit) or ""
-    hk7_html = _hk_seven_day_block(hk7_res, kit) if hk7_res.get("available") else ""
-    if wk_html or hk7_html or hk_probability_html:
-        merged_html = wk_html
-        if hk7_html:
-            merged_html += kit.item_row(
-                "◧", "<b>AI 七日港股走势分析概率</b> · 恒指 / 恒科 / 国企",
-                "" if PLAIN() else
-                "三指数未来 7 个交易日概率、依据、风险与三道防线"
-                "（大模型研判，失败降级量化基准；各自留痕，规则合成参考，非投资建议）。") + hk7_html
-        if hk_probability_html:
-            merged_html += kit.sub("港股概率走势分析") + hk_probability_html
-        wk_badge, wk_caption = _weekly_merged_meta(
-            kit, weekly_src if wk_html else None, hk7_src if hk7_html else None,
-            quant_src if hk_probability_html else None)
-        blocks["WEEKLY FORECAST"] = (
-            "WEEKLY FORECAST", SECTION_TITLE_WEEKLY_FORECAST, merged_html,
-            wk_badge, wk_caption)
 
     # ⑦ 【策略】A股概念库 → 港股观察篮子：权重分与三策略投票分别呈现。
     rotation_src = data.get(SECTOR_ROTATION_SOURCE_NAME) or {}
@@ -10917,7 +10925,7 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
             "date_str": date_str or _today_str(),
             "notes": judge_notes,
             "market": market, "pan": pan, "policy": policy, "ai": ai_result,
-            "quant": quant, "weekly": weekly_res, "hk7": hk7_res,
+            "quant": quant, "weekly": weekly_res, "hk7": {},
             "fed": fed_res, "geo": geo_res, "senti": senti_result,
             "retail_sentiment": retail_sentiment_result,
             "media_risk": {},

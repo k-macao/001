@@ -18,6 +18,7 @@ def _disclosure(kit, text):
 # 2026-10-23「量化分析总览」（QUANT FORECAST）整栏下线，映射同步移除。
 # 2026-11-04 策略量化五栏（日报原 18–22 号）整栏下线，映射同步移除。
 # 2026-11-10 媒体风险 / MACD 趋势 / 多流派研判 / 行业轮动（申万） / 低频五因子选股整栏下线，映射同步移除。
+# 2026-12-01 七日走势（WEEKLY FORECAST）整栏删除，映射同步移除。
 TITLES = {
     'FORECAST': '今日预判 · 三地指数',
     'MARKET REVIEW': '【事实】三地指数行情复盘',
@@ -30,7 +31,6 @@ TITLES = {
     'MAINLAND HOTLIST': '【舆情】三地指数热点因子',
     'NEWS SENTIMENT': '【舆情】三地指数新闻情绪',
     'LIQUIDITY FLOW': '资金流动性 · 三地指数',
-    'WEEKLY FORECAST': '【推演】七日走势 · 三地指数',
     'SECTOR ROTATION': '【策略】三地指数相对强弱',
     'SUMMARY': '总结 · 三地指数',
 }
@@ -123,10 +123,10 @@ def build_parts(rows, kit, order, *, calendar=None, date_str=None):
             body = _kit_table(kit, ['市场', '交易日', '排名', '指数', '20日收益', '相对组内末位差(百分点)'], ranks) if ranks else _disclosure(kit, '同市场、同截止日、有效20日收益的指数不足两个，暂停比较。')
             note = ('仅市场内部指数相对强弱；不代表行业轮动持仓、市场中性组合或可执行套利。'
                     '指数成分可能重叠，收益差不等于无风险价差；不生成买卖配对。')
-        elif key in ('TREND TRACKING', 'WEEKLY FORECAST'):
+        elif key == 'TREND TRACKING':
             body = _table(rows, kit, [('ma20', 'MA20'), ('ma60', 'MA60'), ('trend', '均线状态'), ('trend_signal', '规则观察')])
             note = ('收盘>MA20>MA60为多头排列，反之为空头排列，其余震荡。样本不足60根不判排列。'
-                    '原港股七日预测不外推到其他指数；这里展示当前条件信号，不编造未来逐日点位或概率。')
+                    '这里展示当前条件信号，不编造未来逐日点位或概率。')
         else:  # 其余栏目使用一致的指数级收益与风险口径
             body = _table(rows, kit, [('ret_1d', '日收益'), ('ret_20d', '20日收益'), ('ret_60d', '60日收益'), ('vol_20', '年化波动'), ('max_dd_60', '最大回撤')])
             note = ('收益需N+1根收盘；波动需20个日收益，样本标准差×√252；回撤需完整60根收盘。'

@@ -561,7 +561,8 @@ class PipelineWiringTests(unittest.TestCase):
         self.assertIn("大模型不可用", src["error"])
 
     def test_key_configured_llm_success_renders_ai_column(self):
-        """配了 Key 且大模型给出合法 JSON → engine=llm，栏目带引擎/数字溯源标注。"""
+        """配了 Key 且大模型给出合法 JSON → engine=llm；渲染函数保留带溯源标注，
+        但「【推演】七日走势」整栏已于 2026-12-01 删除，日报不再渲染该子块。"""
         bars = synthetic_bars()
         config = {"enabled": True, "fallback": "auto", "key": "k",
                   "base": "https://example.invalid/v1", "model": "m", "timeout": 10}
@@ -582,16 +583,19 @@ class PipelineWiringTests(unittest.TestCase):
             src = pipeline.fetch_hk_seven_day({})
         self.assertEqual(src["status"], "success")
         self.assertEqual(src["result"]["engine"], "llm")
+        # 渲染函数保留（可复用）：直接调用仍产出引擎 / 数字溯源标注
         with pipeline.notes_mode():                  # 溯源条数是过程说明：--notes 下可见
-            html = pipeline.generate_report_guizang(
-                {pipeline.HK7_SOURCE_NAME: src, "_backup_info": {"events": []}},
-                "2026年9月29日", "20260929")
-        self.assertIn("文案数字溯源", html)
-        plain_html = pipeline.generate_report_guizang(
+            block = pipeline._hk_seven_day_block(src["result"], pipeline.GUIZANG_KIT)
+        self.assertIn("文案数字溯源", block)
+        plain_block = pipeline._hk_seven_day_block(src["result"], pipeline.GUIZANG_KIT)
+        self.assertIn("P(7日涨)", plain_block)       # 入门版：结论在，溯源过程不出
+        self.assertNotIn("文案数字溯源", plain_block)
+        # 2026-12-01 整栏删除：日报不再渲染 hk7 子块 / 栏目头（即使 data 带结果）
+        html = pipeline.generate_report_guizang(
             {pipeline.HK7_SOURCE_NAME: src, "_backup_info": {"events": []}},
             "2026年9月29日", "20260929")
-        self.assertIn("P(7日涨)", plain_html)       # 入门版：结论在，溯源过程不出
-        self.assertNotIn("文案数字溯源", plain_html)
+        self.assertNotIn("AI 七日港股走势分析概率", html)
+        self.assertNotIn(pipeline.SECTION_TITLE_WEEKLY_FORECAST, html)
 
     def test_block_renders_both_themes_and_hides_when_unavailable(self):
         bars = synthetic_bars()
@@ -617,8 +621,9 @@ class PipelineWiringTests(unittest.TestCase):
         self.assertEqual(pipeline._hk_seven_day_block({"available": True, "targets": []},
                                                       pipeline.GUIZANG_KIT), "")
 
-    def test_report_contains_section_and_coverage_line(self):
-        """2026-09-30 合并：hk7 由独立栏目并入【推演】七日走势的栏内子块。"""
+    def test_report_no_longer_contains_hk7_section(self):
+        """2026-12-01 删除「【推演】七日走势」整栏：hk7 子块与栏目头都不再渲染，
+        即使 data 带 hk7 结果也不进日报（hk7 专属数据线已在主采集流程停止接入）。"""
         bars = synthetic_bars()
         with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(pipeline, "REPORT_DIR", tmp), \
@@ -629,15 +634,10 @@ class PipelineWiringTests(unittest.TestCase):
         html = pipeline.generate_report_guizang(
             {pipeline.HK7_SOURCE_NAME: src, "_backup_info": {"events": []}},
             "2026年9月29日", "20260929")
-        # 子块标题与三指数内容仍在（并入 WEEKLY FORECAST 栏目，栏目头用合并后的标题）
-        self.assertIn("AI 七日港股走势分析概率", html)
-        self.assertIn("恒生科技", html)
-        self.assertIn(pipeline.SECTION_TITLE_WEEKLY_FORECAST, html)
-        # 独立栏目已取消：英文 kicker 不再单列
+        self.assertNotIn("AI 七日港股走势分析概率", html)
+        self.assertNotIn(pipeline.SECTION_TITLE_WEEKLY_FORECAST, html)
         self.assertNotIn("HK 7D PROB", html)
-        # 顺序：合并后随 WEEKLY FORECAST，仍在趋势跟踪之前
-        self.assertLess(html.index(pipeline.SECTION_TITLE_WEEKLY_FORECAST),
-                        html.index("TREND TRACKING") if "TREND TRACKING" in html else len(html))
+        self.assertNotIn("WEEKLY FORECAST", html)
 
     def test_hk7_column_merged_into_weekly_section(self):
         """独立栏目取消：kicker 退出顺序表与图标砖；抓取 / 渲染 / 数据源键名 / 审计全保留。"""
@@ -661,7 +661,8 @@ class PipelineWiringTests(unittest.TestCase):
                          "【策略】板块轮动")
         self.assertIn("SECTOR ROTATION", pipeline.REPORT_SECTION_ORDER)
         self.assertIn("SECTOR ROTATION", pipeline._SECTION_ICON_META)
-        self.assertLess(pipeline.REPORT_SECTION_ORDER.index("WEEKLY FORECAST"),
+        # 2026-12-01 七日走势删除后，以资金流动性（③）为参照核对板块轮动（④）顺序
+        self.assertLess(pipeline.REPORT_SECTION_ORDER.index("LIQUIDITY FLOW"),
                         pipeline.REPORT_SECTION_ORDER.index("SECTOR ROTATION"))
         # 2026-10-14 重排：板块轮动属「④我们该怎么办」，位于总结之前、①发生了什么之后
         self.assertLess(pipeline.REPORT_SECTION_ORDER.index("SECTOR ROTATION"),
@@ -769,8 +770,10 @@ class JevPipelineWiringTests(unittest.TestCase):
         self.assertEqual(src["result"]["engine"], "quant")
         self.assertIn("回退量化基准", src["jev_note"])
 
-    def test_report_data_coverage_names_jev(self):
-        """「数据覆盖」审计行点名 Jev 端点状态（落地清单 P1）。"""
+    def test_report_data_coverage_no_longer_names_jev(self):
+        """2026-12-01「【推演】七日走势」整栏删除：hk7 专属数据线停止接入，
+        即使外部注入 hk7 结果，「数据覆盖」审计也不再点名 Jev 端点状态。
+        底层 fetch_hk_seven_day 仍产出 jev_note（研究 / 排障用），只是不再进审计。"""
         bars = synthetic_bars()
         with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(pipeline, "REPORT_DIR", tmp), \
@@ -782,14 +785,16 @@ class JevPipelineWiringTests(unittest.TestCase):
                              side_effect=self._fake_jev_echo()), \
                 patch.object(pipeline, "safe_request", self._fake_request(bars)):
             src = pipeline.fetch_hk_seven_day({})
+        self.assertIn("使用中", src["jev_note"])      # 底层留痕仍在
         html = pipeline.generate_report_guizang(
             {pipeline.HK7_SOURCE_NAME: src, "_backup_info": {"events": []}},
             "2026年9月29日", "20260929")
         self.assertIn("数据覆盖", html)
-        self.assertIn("Jev：使用中", html)
+        self.assertNotIn("Jev：", html)               # 审计不再点名 Jev
+        self.assertNotIn(pipeline.HK7_SOURCE_NAME, html)
 
-    def test_report_data_coverage_names_jev_absent_when_endpoint_unset(self):
-        """端点未配置时也点名（读者知道 Jev 这条路为什么没走）。"""
+    def test_report_data_coverage_no_longer_names_jev_when_endpoint_unset(self):
+        """端点未配置时底层 fetch 仍记 jev_note，但 hk7 已停止接入，数据覆盖不再点名。"""
         bars = synthetic_bars()
         with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(pipeline, "REPORT_DIR", tmp), \
@@ -803,11 +808,12 @@ class JevPipelineWiringTests(unittest.TestCase):
                 patch.object(pipeline, "safe_request", self._fake_request(bars)):
             src = pipeline.fetch_hk_seven_day({})
         self.assertEqual(src["result"]["engine"], "quant")
-        self.assertIn("端点未配置", src["jev_note"])
+        self.assertIn("端点未配置", src["jev_note"])   # 底层留痕仍在
         html = pipeline.generate_report_guizang(
             {pipeline.HK7_SOURCE_NAME: src, "_backup_info": {"events": []}},
             "2026年9月29日", "20260929")
-        self.assertIn("Jev：端点未配置", html)
+        self.assertNotIn("Jev：", html)               # 审计不再点名 Jev
+        self.assertNotIn(pipeline.HK7_SOURCE_NAME, html)
 
 
 # ======================================================================
