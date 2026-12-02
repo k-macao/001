@@ -279,6 +279,12 @@
       }
     },
     "2026-12-02": {
+      "evening": {
+        "at_cst": "2026-12-02 19:50:17+0800",
+        "pushed": true,
+        "run_id": "46874529285",
+        "workflow": "octopus-evening.yml"
+      },
       "morning": {
         "at_cst": "2026-12-02 12:51:04+0800",
         "pushed": true,
@@ -287,6 +293,6 @@
       }
     }
   },
-  "updated_cst": "2026-12-02 12:51:04+0800",
+  "updated_cst": "2026-12-02 19:50:17+0800",
   "version": 1
 }
