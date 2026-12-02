@@ -350,11 +350,11 @@
      "score": 0.0
     },
     "20261202": {
-     "pos": 0,
-     "neu": 0,
+     "pos": 1,
+     "neu": 3,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 4,
+     "score": 0.25
     }
    }
   },
@@ -761,6 +761,13 @@
      "neg": 0,
      "total": 0,
      "score": null
+    },
+    "20261202": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
     }
    }
   },
@@ -1065,10 +1072,10 @@
     },
     "20261202": {
      "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neu": 1,
+     "neg": 3,
+     "total": 4,
+     "score": -0.75
     }
    }
   },
@@ -1372,11 +1379,11 @@
      "score": 0.0
     },
     "20261202": {
-     "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "pos": 1,
+     "neu": 4,
+     "neg": 1,
+     "total": 6,
+     "score": 0.0
     }
    }
   },
@@ -1680,11 +1687,11 @@
      "score": 0.0
     },
     "20261202": {
-     "pos": 0,
-     "neu": 0,
+     "pos": 1,
+     "neu": 3,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 4,
+     "score": 0.25
     }
    }
   },
@@ -2585,9 +2592,9 @@
     "20261202": {
      "pos": 0,
      "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neg": 1,
+     "total": 1,
+     "score": -1.0
     }
    }
   },
@@ -2893,9 +2900,9 @@
     "20261202": {
      "pos": 0,
      "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neg": 1,
+     "total": 1,
+     "score": -1.0
     }
    }
   },
@@ -3185,11 +3192,11 @@
      "score": 0.2857
     },
     "20261202": {
-     "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "pos": 1,
+     "neu": 4,
+     "neg": 1,
+     "total": 6,
+     "score": 0.0
     }
    }
   },
@@ -3428,6 +3435,13 @@
      "neg": 0,
      "total": 0,
      "score": null
+    },
+    "20261202": {
+     "pos": 0,
+     "neu": 1,
+     "neg": 3,
+     "total": 4,
+     "score": -0.75
     }
    }
   },
@@ -3890,6 +3904,13 @@
      "neg": 0,
      "total": 0,
      "score": null
+    },
+    "20261202": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
     }
    }
   },
@@ -4179,6 +4200,13 @@
      "score": null
     },
     "20261201": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
+    },
+    "20261202": {
      "pos": 0,
      "neu": 0,
      "neg": 0,
@@ -5432,7 +5460,21 @@
      "score": 1.0
     }
    }
+  },
+  "A股:002261": {
+   "market": "A股",
+   "code": "002261",
+   "name": "拓维信息",
+   "days": {
+    "20261202": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
+    }
+   }
   }
  },
- "updated_cst": "2026-12-02 06:01:41"
+ "updated_cst": "2026-12-02 12:50:56"
 }
