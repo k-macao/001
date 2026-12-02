@@ -28265,9 +28265,337 @@
    "ts": "2026-12-01 19:02",
    "date": "2026-12-01",
    "url": "https://finance.ifeng.com/c/8yWOmLCf8Ox"
+  },
+  {
+   "title": "港股早报 | 巴菲特去世享年96岁 DeepSeek开源生产级昇腾推理代码",
+   "source": "财联社",
+   "section": "全球头条",
+   "ts": "2026-12-02 08:43",
+   "date": "2026-12-02",
+   "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE9fc3B4NXdwX0VQMWdiOWRsS2NoMTF3bVhZdGE0QllQdUxUSFpXam5NM3FDb3RKSHk3RWpRbXRuYzZLeHF6SDBTdw?oc=5"
+  },
+  {
+   "title": "美股三大股指全线上扬：半导体、芯片股齐涨，油价飙升金价下挫",
+   "source": "ThePaper.cn",
+   "section": "全球头条",
+   "ts": "2026-12-02 08:34",
+   "date": "2026-12-02",
+   "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9rY012VzZGQ0RzenZiZEtQWXE2SWhoQVRLaDBNUUFmY0xIQzQwMS1iRlZDb0lMaGlKX0dkRVVQNkdDOXBHVVFONVI0YVdMekg2V3RlYkg0ZVRkWmlGbnJPRw?oc=5"
+  },
+  {
+   "title": "韩国KOSPI指数涨幅扩大至3%",
+   "source": "www.caiwennews.com",
+   "section": "全球头条",
+   "ts": "2026-12-02 08:43",
+   "date": "2026-12-02",
+   "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1BVzRUOGhJc1A5bmN6THVnakNRQkZNb19zOE1lbkhIN2pOU1BjQlB0eVdORkRQQ2NfcEFoYnZpSW9jVDE4bDBucE1CR2ZJWnZVOGhaV1hxTTdfRFhH?oc=5"
+  },
+  {
+   "title": "黄仁勋告诉国会，他不认为自己向所谓的中国间谍泄露了敏感资讯。",
+   "source": "BBC",
+   "section": "全球头条",
+   "ts": "2026-12-02 12:59",
+   "date": "2026-12-02",
+   "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE44a0I1Z3JSSmY1TmVHSW1EZWRVR1F6VGN6bUt2Q1R4NmlfTGQ3SjJWM1FlV21GY0F5TEgwb1Vob3liTnZ3WmdoOXVaU2FyNXVzUVRuSXJDcFlWSFVDYVgtaDdjRW1PbnPSAWxBVV95cUxQenI3YVFibHZLLWxGbi1jWGxISFBPWUVkQlVrcDNpYUNYeU5IQ0pvNDdVUGR2M0pJajRxcVRkcGVMZWFuZ1I0REkwWEIyTC1FUWdDTXU3Z0VnOW12WHdDUll0MDNKNjl2TFlGOVc?oc=5"
+  },
+  {
+   "title": "华为算力概念盘中持续走高，恒为科技、深圳华强4天3板",
+   "source": "钛媒体",
+   "section": "全球头条",
+   "ts": "2026-12-02 10:41",
+   "date": "2026-12-02",
+   "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1Sck80NVRKMjZxWDRKNTNlaXFHNmY0aWdSUGp4ZUdwV2M4SDU0OGJ4bE5DYXp6YnVJeEVZVTNOOGdrRFF1RGdQZm91TE8xLVM4LWM5NzNjdTlLUQ?oc=5"
+  },
+  {
+   "title": "【红豆股份等成立新材料科技公司 含集成电路芯片业务】企查查APP显示，近日，无锡红曜新材料科技有限公司成立，经营范围包含：半导体分立器件制造；半导体分立器件销售；电子元器件制造；电子元器件批发；集成电路芯片及产品制造等",
+   "source": "东方财富",
+   "section": "东财快讯",
+   "ts": "2026-12-02 15:16",
+   "date": "2026-12-02",
+   "url": "https://finance.sina.cn/7x24/2026-12-02/detail-inkatrph9329206.d.html"
+  },
+  {
+   "title": "英国：正寻求填补全球人工智能政策领域的“独特空白”。",
+   "source": "东方财富",
+   "section": "东财快讯",
+   "ts": "2026-12-02 15:16",
+   "date": "2026-12-02",
+   "url": "https://finance.sina.cn/7x24/2026-12-02/detail-inkatrpf2552062.d.html"
+  },
+  {
+   "title": "【国债期货收盘】 30年期主力合约涨0.19%， 10年期主力合约跌0.02%， 5年期主力合约跌0.02%， 2年期主力合约基本持平。",
+   "source": "东方财富",
+   "section": "东财快讯",
+   "ts": "2026-12-02 15:15",
+   "date": "2026-12-02",
+   "url": "https://finance.sina.cn/7x24/2026-12-02/detail-inkatrph9327663.d.html"
+  },
+  {
+   "title": "【欧菲光：微小压电风扇、水冷板散热新技术主要面向智能手机等高性能消费电子终端需求】12月2日，公司回答表示，公司微小压电风扇、水冷板散热新技术主要面向智能手机等高性能消费电子终端需求",
+   "source": "东方财富",
+   "section": "东财快讯",
+   "ts": "2026-12-02 15:14",
+   "date": "2026-12-02",
+   "url": "https://finance.sina.cn/7x24/2026-12-02/detail-inkatrph9327535.d.html"
+  },
+  {
+   "title": "伊朗媒体：一艘来自俄罗斯的运粮船在伊朗里海港口沉没，15名船员失踪。",
+   "source": "东方财富",
+   "section": "东财快讯",
+   "ts": "2026-12-02 15:14",
+   "date": "2026-12-02",
+   "url": "https://finance.sina.cn/7x24/2026-12-02/detail-inkatrph9327015.d.html"
+  },
+  {
+   "title": "【郭Sir財經 直播】2026-12-02 ︱收市直播︱郭思治︱廣東話",
+   "source": "郭思治（郭Sir）",
+   "section": "港股名家频道",
+   "ts": "2026-12-02 14:36",
+   "date": "2026-12-02",
+   "url": "https://www.youtube.com/watch?v=M0JR7LCxrdQ"
+  },
+  {
+   "title": "【郭Sir財經 直播】2026-12-02 大市反覆於10天線左近︱午間TURBO時段︱郭思治︱廣東話",
+   "source": "郭思治（郭Sir）",
+   "section": "港股名家频道",
+   "ts": "2026-12-02 14:34",
+   "date": "2026-12-02",
+   "url": "https://www.youtube.com/watch?v=uMsQLwOFQKA"
+  },
+  {
+   "title": "As customers become rivals, Hong Kong-listed Insilico pivots to bigger AI drug deals",
+   "source": "南华早报 SCMP·Business",
+   "section": "港股新闻源头",
+   "ts": "2026-12-02 14:00",
+   "date": "2026-12-02",
+   "url": "https://www.scmp.com/business/companies/article/3376524/customers-become-rivals-hong-kong-listed-insilico-pivots-bigger-ai-drug-deals"
+  },
+  {
+   "title": "许正宇：香港新资本投资者入境计划接获超5100宗申请 预计带来逾1500 ...",
+   "source": "智通财经·推荐",
+   "section": "港股新闻源头",
+   "ts": "2026-12-01 23:51",
+   "date": "2026-12-01",
+   "url": "https://www.zhitongcaijing.com/content/detail/1532163.html"
+  },
+  {
+   "title": "12月2日港股午盘：恒指跌1.1% 比亚迪股份领跌成分股 - 中金在线",
+   "source": "Google 新闻·中文港股聚合",
+   "section": "港股新闻源头",
+   "ts": "2026-12-02 13:01",
+   "date": "2026-12-02",
+   "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFAyUTQxRGVaZ0owSGVieENpVkdfbHpMa2xYczNMWmVHZ3hTaXdWSFVJQm5PakhDWGViQlREMzFNZExycjJ1UTM2RHlwSXRmTWNpc3J1a1MxdGpYT2R4ZHFIaXdPU1NZNGtIU1E?oc=5"
+  },
+  {
+   "title": "光电混合算力商业化驶入深水区 曦智科技配售新H股提前扩大布局",
+   "source": "中证网",
+   "section": "港股新闻源头",
+   "ts": "2026-12-02 00:27",
+   "date": "2026-12-02",
+   "url": "https://www.cs.com.cn/gppd/ggzx/2026/12/02/detail_2026120210056151.html"
+  },
+  {
+   "title": "港股通汽车ETF富国12月1日净申购-50万份，近一年跌44.35%份额持续缩减",
+   "source": "经济观察网",
+   "section": "港股新闻源头",
+   "ts": "2026-12-02 00:45",
+   "date": "2026-12-02",
+   "url": "https://www.eeo.com.cn/2026/1202/1110371.shtml"
+  },
+  {
+   "title": "上海奕金帆企业管理中心（有限合伙）成立",
+   "source": "证券日报网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 00:31",
+   "date": "2026-12-02",
+   "url": "https://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b0fc637cafb4d74ac51d4493153ec8e&url=http%3a%2f%2fwww.zqrb.cn%2fgscy%2fqiyexinxi%2f2026-12-02%2fA1796192203682.html&c=16699167954795304523&mkt=en-us"
+  },
+  {
+   "title": "淮安市金融发展集团有限公司发生工商变更",
+   "source": "证券日报网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 00:35",
+   "date": "2026-12-02",
+   "url": "https://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b0fc637cafb4d74ac51d4493153ec8e&url=http%3a%2f%2fwww.zqrb.cn%2fgscy%2fqiyexinxi%2f2026-12-02%2fA1796192203684.html&c=12778654039848395978&mkt=en-us"
+  },
+  {
+   "title": "北京北汽星环生态科技有限公司成立",
+   "source": "证券日报网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 00:35",
+   "date": "2026-12-02",
+   "url": "https://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b0fc637cafb4d74ac51d4493153ec8e&url=http%3a%2f%2fwww.zqrb.cn%2fgscy%2fqiyexinxi%2f2026-12-02%2fA1796192203686.html&c=8470245302396123915&mkt=en-us"
+  },
+  {
+   "title": "PCB概念股午后走强，千亿市值股深南电路涨停",
+   "source": "中国基金报",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 00:16",
+   "date": "2026-12-02",
+   "url": "https://www.chnfund.com/article/AR250ede0e-a2d5-3538-b070-3a25477e7918"
+  },
+  {
+   "title": "A股算力板块火热，拓维信息5连板；消费股回暖，稀土永磁板块回调",
+   "source": "中国基金报",
+   "section": "内地财经媒体",
+   "ts": "2026-12-01 22:36",
+   "date": "2026-12-01",
+   "url": "https://www.chnfund.com/article/ARb0f206fe-2da4-e7d0-70bb-3a25471079a7"
+  },
+  {
+   "title": "千里科技董事长印奇：智驾下半场，关键在于基座模型",
+   "source": "中国基金报",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 00:16",
+   "date": "2026-12-02",
+   "url": "https://www.chnfund.com/article/ARd47c3088-3a4f-c3b8-2a4e-3a25474e36b2"
+  },
+  {
+   "title": "亚盛集团全资子公司甘肃亚盛薯业集团有限责任公司法定代表人变更 ...",
+   "source": "财闻",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 00:53",
+   "date": "2026-12-02",
+   "url": "https://www.caiwennews.com/article/1730087.shtml"
+  },
+  {
+   "title": "威领股份全资子公司宜春领好科技有限公司法定代表人变更为罗永胜",
+   "source": "财闻",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 00:51",
+   "date": "2026-12-02",
+   "url": "https://www.caiwennews.com/article/1730083.shtml"
+  },
+  {
+   "title": "氧化镨钕连续五年供不应求，稀土永磁拉升，北矿科技2连板",
+   "source": "财闻",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 00:13",
+   "date": "2026-12-02",
+   "url": "https://www.caiwennews.com/article/1729893.shtml"
+  },
+  {
+   "title": "砍掉昂贵雷达硬件！英伟达推出 Aerial Sense，用现有 5G 信号就能实现空间感知",
+   "source": "IT之家",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 14:59",
+   "date": "2026-12-02",
+   "url": "https://www.ithome.com/1/035/208.htm"
+  },
+  {
+   "title": "比亚迪获时速 120 公里 L3 测试牌照，L3 自动驾驶车辆批量上路实测",
+   "source": "IT之家",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 14:57",
+   "date": "2026-12-02",
+   "url": "https://www.ithome.com/1/035/656.htm"
+  },
+  {
+   "title": "Anthropic 发布 Apple Watch 版 Claude 应用，支持语音交互",
+   "source": "IT之家",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 14:56",
+   "date": "2026-12-02",
+   "url": "https://www.ithome.com/1/035/655.htm"
+  },
+  {
+   "title": "“世界名产 老乡产”，鸣鸣很忙携手吴克群溯源云南临沧夏威夷果",
+   "source": "每日经济新闻",
+   "section": "内地财经媒体",
+   "ts": "2026-12-01 20:37",
+   "date": "2026-12-01",
+   "url": "https://m.nbd.com.cn/articles/2026-12-02/4665371.html"
+  },
+  {
+   "title": "三大指数小幅上涨，沪指半日收涨0.25%",
+   "source": "每日经济新闻",
+   "section": "内地财经媒体",
+   "ts": "2026-12-01 23:06",
+   "date": "2026-12-01",
+   "url": "https://m.nbd.com.cn/articles/2026-12-02/4665485.html"
+  },
+  {
+   "title": "证券业年会暨第六届21世纪金牌分析师发布典礼",
+   "source": "21世纪经济报道",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 07:06",
+   "date": "2026-12-02",
+   "url": "https://m.21jingji.com/live/show/5843.html"
+  },
+  {
+   "title": "南方财经论坛2026年会",
+   "source": "21世纪经济报道",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 07:06",
+   "date": "2026-12-02",
+   "url": "https://m.21jingji.com/live/show/5838.html"
+  },
+  {
+   "title": "雷克萨斯门店数降至250家，ES裸车价降至20万元上下",
+   "source": "21世纪经济报道",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 00:00",
+   "date": "2026-12-02",
+   "url": "https://m.21jingji.com/article/20261202/herald/c8331dfe039e4fd97721223786bfb0d3.html"
+  },
+  {
+   "title": "长城汽车法务部就网络不实言论发布严正声明",
+   "source": "和讯网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-01 23:01",
+   "date": "2026-12-01",
+   "url": "https://auto.hexun.com/2026-12-01/225364935.html"
+  },
+  {
+   "title": "巴菲特的21顿午餐：4位中国客人，段永平带黄峥吃出一个拼多多，有 ...",
+   "source": "时代财经",
+   "section": "内地财经媒体",
+   "ts": "2026-12-01 23:26",
+   "date": "2026-12-01",
+   "url": "https://www.tfcaijing.com/article/page/6736626d3062462f6f7a3659316e6e325538385757413d3d"
+  },
+  {
+   "title": "低风险不等于稳赚！股债双杀波及银行理财，11月规模或缩水近万亿 ...",
+   "source": "时代财经",
+   "section": "内地财经媒体",
+   "ts": "2026-12-01 23:30",
+   "date": "2026-12-01",
+   "url": "https://www.tfcaijing.com/article/page/42717976483037556d47317a6a4677704e54676f2b413d3d"
+  },
+  {
+   "title": "上海一馄饨店被曝“抹布擦完狗屁股擦台面”，公司发布声明",
+   "source": "经济观察网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 07:18",
+   "date": "2026-12-02",
+   "url": "https://www.eeo.com.cn/2026/1202/1110363.shtml"
+  },
+  {
+   "title": "马丁·雅克答21：世界格局变幻莫测，其他国家应适应中国的发展",
+   "source": "经济观察网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-02 07:18",
+   "date": "2026-12-02",
+   "url": "https://www.eeo.com.cn/2026/1202/1110364.shtml"
+  },
+  {
+   "title": "巴菲特去世，个人财富约1600亿美元，94岁时曾公布后事安排",
+   "source": "凤凰网财经",
+   "section": "内地财经媒体",
+   "ts": "2026-12-01 19:05",
+   "date": "2026-12-01",
+   "url": "https://finance.ifeng.com/c/8yWPdcspFla"
+  },
+  {
+   "title": "顺鑫农业急拉涨停，白酒板块异动",
+   "source": "凤凰网财经",
+   "section": "内地财经媒体",
+   "ts": "2026-12-01 21:38",
+   "date": "2026-12-01",
+   "url": "https://finance.ifeng.com/c/8yWaXXpbUSa"
   }
  ],
- "updated_cst": "2026-12-02 12:50:56",
+ "updated_cst": "2026-12-02 15:19:52",
  "industry_rotation_diag": {
   "ran_at": "2026-11-10 16:31:05",
   "cutoff": "2026-11-10",
