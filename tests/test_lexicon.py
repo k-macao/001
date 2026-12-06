@@ -16,6 +16,7 @@ import re
 import sys
 import types
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.modules.setdefault("requests", types.SimpleNamespace())
@@ -209,7 +210,12 @@ class RenIntegrationTests(unittest.TestCase):
 
 
 class AiJudgeRowIntegrationTests(unittest.TestCase):
-    """⌁AI研判行：点缀后多空概率数字与标记一字不动。"""
+    """⌁AI研判行：点缀后多空概率数字与标记一字不动。
+
+    2026-12-06 用户要求「判断涨跌的内容不要」后，默认版面（ODDS_METER_ENABLED=False）
+    的研判行只留「数据依据」，这些旧版面的断言统一在 recovery 上下文里跑——
+    旧能力仍可复现，页面默认不再输出方向 / 概率。
+    """
 
     @classmethod
     def setUpClass(cls):
@@ -218,10 +224,15 @@ class AiJudgeRowIntegrationTests(unittest.TestCase):
         cls.pipeline = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.pipeline)
 
+    def _legacy(self):
+        """恢复 2026-12-06 之前的完整研判行渲染（ODDS_METER_ENABLED=1）。"""
+        return unittest.mock.patch.object(self.pipeline, "ODDS_METER_ENABLED", True)
+
     def test_judgment_row_keeps_numbers_and_adds_garnish(self):
         pl = self.pipeline
         note = pl._judge_note(72, "多头占优 → 预测：偏多震荡")
-        row = pl._ai_judge_row(note, pl.GUIZANG_KIT, "", seed="20260930|X|X|")
+        with self._legacy():
+            row = pl._ai_judge_row(note, pl.GUIZANG_KIT, "", seed="20260930|X|X|")
         text = pl._strip_html_text(row)
         self.assertIn("⌁ AI 研判", text)
         self.assertIn("多头 72%", text)
@@ -233,17 +244,34 @@ class AiJudgeRowIntegrationTests(unittest.TestCase):
         pl = self.pipeline
         for prob in (72, 50, 28):
             note = pl._judge_note(prob, "判断预测")
-            row = pl._strip_html_text(pl._ai_judge_row(note, pl.GUIZANG_KIT, "", seed=f"s{prob}"))
+            with self._legacy():
+                row = pl._strip_html_text(
+                    pl._ai_judge_row(note, pl.GUIZANG_KIT, "", seed=f"s{prob}"))
             garnish = row.split("判断预测", 1)[1]
             self.assertIsNone(_DIGIT_RE.search(garnish), garnish)
 
     def test_neutral_and_bear_get_distinct_garnish(self):
         pl = self.pipeline
-        bull = pl._strip_html_text(pl._ai_judge_row(pl._judge_note(72, "x"), pl.GUIZANG_KIT, seed="s"))
-        bear = pl._strip_html_text(pl._ai_judge_row(pl._judge_note(28, "x"), pl.GUIZANG_KIT, seed="s"))
-        flat = pl._strip_html_text(pl._ai_judge_row(pl._judge_note(50, "x"), pl.GUIZANG_KIT, seed="s"))
+        with self._legacy():
+            bull = pl._strip_html_text(pl._ai_judge_row(pl._judge_note(72, "x"), pl.GUIZANG_KIT, seed="s"))
+            bear = pl._strip_html_text(pl._ai_judge_row(pl._judge_note(28, "x"), pl.GUIZANG_KIT, seed="s"))
+            flat = pl._strip_html_text(pl._ai_judge_row(pl._judge_note(50, "x"), pl.GUIZANG_KIT, seed="s"))
         self.assertNotEqual(bull.split("（")[-1], bear.split("（")[-1])
         self.assertNotEqual(bull.split("（")[-1], flat.split("（")[-1])
+
+    def test_default_row_drops_direction_and_probability(self):
+        """2026-12-06 默认版面：不写方向标签、多空概率与「→ 预测」结论，只留数据依据。"""
+        pl = self.pipeline
+        note = pl._judge_note(72, "多头占优 → 预测：偏多震荡")
+        text = pl._strip_html_text(pl._ai_judge_row(note, pl.GUIZANG_KIT, ""))
+        self.assertIn("⌁ AI 研判", text)
+        self.assertIn("数据依据", text)
+        self.assertIn("多头占优", text)            # 数字／证据仍保留
+        self.assertNotIn("偏多", text)             # 方向标签不再出现
+        self.assertNotIn("多头 72%", text)
+        self.assertNotIn("空头 28%", text)
+        self.assertNotIn("→ 预测", text)
+        self.assertNotIn("（", text)               # 活鲜点评按方向给，随之缺席
 
 
 if __name__ == "__main__":

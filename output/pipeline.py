@@ -537,6 +537,25 @@
         栏目重新编号。回归见 tests/test_pipeline.py::RemovedWeeklyForecast20261201Tests
         与 tests/test_weekly.py / tests/test_hk_seven_day.py。
 
+  39. 全部栏目删除「涨跌概率 / 几率 ODDS METER」（2026-12-06 按用户要求「判断涨跌的内容不要」）：
+      · **只删这一层判断**：逐栏「🦑 AI帮你提鲜」块里那一行「涨跌概率 / 几率 ODDS METER」
+        （▲▼■ 上涨概率 + ▓▓▓▓▓░░░░░ 几率条 + 「几率 涨 x ： y 跌」）整条不再渲染；
+        同源的「⌁ AI 研判」行也不再写方向标签（偏多 / 偏空 / 中性）、多头 / 空头概率、
+        「→ 预测：…」结论句与随之而来的方向系活鲜点评，只保留箭头前的同源数字（「数据依据」）；
+      · **保留什么**：字符图头（█▓▒░ … ░▒▓█）、大白话正文与活鲜度点缀、正文里的概率表格 /
+        逐日推演 / 信号分 / 流动性分 / PSI 等原始数字一律不动（这次删的是「判断」那一行，
+        不是数据本身），数据覆盖与留痕口径不变；
+      · **实现**：新增模块级开关 `ODDS_METER_ENABLED`（默认 **关**，`OCTOPUS_ODDS_METER=1`
+        可找回旧版面）：`_ren_judgment_row` 关闭时 meter 恒为 None（几率条缺席）、
+        `_ai_judge_row` / `_section_notes_html` 关闭时强制走 `evidence_only`
+        （2026-10-23「【结论】今日预判不显示涨跌概率」的口径继续成立，两者叠加无冲突）；
+      · 历史归档日报（output/daily_report_*.html）按惯例不改写；
+      · 回归见 tests/test_ren.py::PipelineIntegrationTests.test_ren_block_char_art_and_odds_meter、
+        tests/test_lexicon.py::AiJudgeRowIntegrationTests、
+        tests/test_table_typography.py::GzTableRendererTests、
+        tests/test_pipeline.py::SectionAiJudgeTests；逐条口径见
+        《栏目涨跌几率条-删除说明.md》。
+
 退出码约定：
   0 = 正常完成（含 --no-push / --dry-run 等有意的跳过，或检验未通过但告警已送达）；
   1 = 应当推送却失败，或用法错误。
@@ -671,6 +690,12 @@ WEEKLY_HISTORY_FILENAME = _weekly.JOURNAL_FILENAME
 # （条件驱动、点缀不含数字、认不出方向就不点缀；随 OCTOPUS_REN 一并开关）。
 # OCTOPUS_REN=0 / --no-ren 整体关闭。
 REN_ENABLED = _ren.ENABLED
+# 逐栏「涨跌概率 / 几率 ODDS METER」一行（2026-12-06 按用户要求「判断涨跌的内容不要」）：
+# 默认关闭——栏首「🦑 AI帮你提鲜」块只留大白话结论与正文，不再画 ▲▼■ 上涨概率 +
+# ▓▓▓▓▓░░░░░ 几率条；「⌁ AI 研判」行同样不写方向标签、多头 / 空头概率与「→ 预测」结论，
+# 只保留同源数字依据（正文的概率表格、逐日推演文字本身不受影响）。
+# 需要恢复旧版面时设 OCTOPUS_ODDS_METER=1（仅供排障 / 历史版面复核）。
+ODDS_METER_ENABLED = str(os.environ.get("OCTOPUS_ODDS_METER", "0")).strip().lower() in ("1", "true", "yes", "on", "y")
 # ------------------------------------------------------------
 # 🎯 精简模式（2026-09-30 按用户要求：「内容再精炼，适合短线操作，入门观看」）
 # 两件事，一个开关：
@@ -9591,7 +9616,13 @@ def _section_note_for_evidence(note):
 
 
 def _section_notes_html(kicker, notes, kit, *, evidence_only=False, date_str=""):
-    """渲染某栏的同源量化研判；合并栏可保留多套互不相同的证据。"""
+    """渲染某栏的同源量化研判；合并栏可保留多套互不相同的证据。
+
+    2026-12-06 按用户要求（「判断涨跌的内容不要」）：ODDS_METER_ENABLED 关闭时，
+    即使调用方要完整研判，也统一降级成「数据依据」——方向标签、多空概率与
+    「→ 预测」结论句都不再上页，只留同源数字。
+    """
+    evidence_only = evidence_only or not ODDS_METER_ENABLED
     rows = []
     for note_label, note_key in _section_note_keys(kicker):
         note = (notes or {}).get(note_key)
@@ -9640,7 +9671,14 @@ def _ai_judge_row(note, kit, aspect="", seed="", evidence_only=False):
     lc = (bull_c if note["label"] == "偏多"
           else bear_c if note["label"] == "偏空" else flat_c)
     title = f"⌁ AI 研判（{aspect}）" if aspect else "⌁ AI 研判"
+    # 2026-12-06 按用户要求（「判断涨跌的内容不要」）：默认不再写方向标签（偏多 / 偏空 /
+    # 中性）、多头 / 空头概率与「→ 预测」结论句，只保留同源数字依据——方向判断本身
+    # 从页面上撤掉；ODDS_METER_ENABLED=1 时恢复旧版面。
+    evidence_only = evidence_only or not ODDS_METER_ENABLED
     if evidence_only:
+        # 「数据依据」只留箭头前的同源数字：方向 / 预测句在调用方已剥过一次，
+        # 这里再剥一次保证直接调用的路径口径一致（幂等，不多写一个字）。
+        note = _section_note_for_evidence(note)
         if _is_guizang_like(kit):
             head = (f'<b style="color:{GZ_KLEIN}">{title}</b>'
                     f' · <b style="color:{GZ_FAINT}">数据依据</b>')
@@ -9674,10 +9712,11 @@ def _ren_judgment_row(text, kit, meta=None):
     更鲜明突出的版式（2026-10-06 改版）：
       · 整块独立描边成区（pixel：青色硬边框 + 实色阴影；guizang 系：克莱因蓝粗左线），
         在栏目里一眼可辨，是一块自己的内容区域；
-      · 字符图：头部 █▓▒░ 渐变条 + 概率几率条 ▓▓▓▓▓░░░░░（每格 10%，双段上色）；
-      · 概率 / 几率：meta.p_pct 与「⌁ AI 研判」行同源（_garnish_dir 同一套取数），
-        这里只画图不算数；几率「涨 52 ： 48 跌」只是同一概率的另一种写法，不造新数字；
-        栏目没有概率 → 几率条整条缺席，只出字符图头 + 大白话正文（缺数据不装样子）。
+      · 字符图：头部 █▓▒░ 渐变条；
+      · 概率 / 几率：**2026-12-06 起按用户要求整条删除**（「判断涨跌的内容不要」）——
+        「涨跌概率 / 几率 ODDS METER」一行（▲▼■ 上涨概率 + ▓▓▓▓▓░░░░░ 几率条）不再渲染，
+        块内只留字符图头 + 大白话正文；旧版面可用 OCTOPUS_ODDS_METER=1 找回
+        （meta.p_pct 原本与「⌁ AI 研判」行同源，_garnish_dir 同一套取数，只画图不算数）。
     text 由 octopus_ren 规则合成（纯文本，这里统一转义）；
     🦑 直接写进文字头（guizang 主题的行函数不渲染图标格，两主题都要能看到）；
     副行固定小字口径「规则合成 · 大白话翻译，非投资建议」，与整仓诚实文化一致
@@ -9688,7 +9727,9 @@ def _ren_judgment_row(text, kit, meta=None):
     text = str(text or "")
     label = str(meta.get("label") or "")
     p_pct = meta.get("p_pct")
-    meter = _ren.fresh_meter(p_pct)          # None（无概率 / 非法）→ 几率条整条缺席
+    # 2026-12-06 按用户要求（「判断涨跌的内容不要」）默认不画这一行：
+    # ODDS_METER_ENABLED 关闭时 meter 恒为 None → 几率条整条不出（同「无概率」口径）。
+    meter = _ren.fresh_meter(p_pct) if ODDS_METER_ENABLED else None
     if gz:
         ink, muted = GZ_INK, GZ_FAINT
         up_c, dn_c, mid_c = kit.ok_color, kit.bad_color, kit.warn_color
