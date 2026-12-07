@@ -565,21 +565,30 @@ class PipelineIntegrationTests(unittest.TestCase):
         self.assertNotIn("→ 预测：", market)
 
     def test_ren_block_char_art_and_odds_meter(self):
-        """2026-10-06 改版：独立内容区 + 字符图头 + 概率 / 几率条（两主题都出）。"""
+        """2026-12-06 起默认版面只留字符图头 + 大白话，几率条整条不再上页。
+
+        旧版面（2026-10-06 改版：概率 / 几率条 ▓▓▓░░）仍可用 OCTOPUS_ODDS_METER=1
+        找回，这里两条口径都断言，防止开关一端失效。
+        """
         for theme in ("guizang", "pixel"):
             html = self.pipeline.generate_report(
                 self._data(), "2026年9月29日 · 周二", "20260929", theme=theme)
             self.assertIn("AI帮你提鲜", html, theme)
-            # 字符图：头部渐变条 + 几率条（▓ 涨 / ░ 跌）都真实上页
+            # 字符图头与大白话正文照旧
             self.assertIn("█▓▒░", html, theme)
             self.assertIn("░▒▓█", html, theme)
-            self.assertIn("▓", html, theme)
-            self.assertIn("░", html, theme)
-            # 概率 / 几率口径（报价面 note 同源，绝不另算一套数字）
-            self.assertIn("上涨概率", html, theme)
-            self.assertRegex(html, r"几率 涨 \d+ ： \d+ 跌", theme)
-            # 独立内容区域：块标题与大白话正文同块出现
             self.assertIn("大白话", html, theme)
+            # 2026-12-06 用户要求「判断涨跌的内容不要」：几率条 / 上涨概率不上页
+            self.assertNotIn("ODDS METER", html, theme)
+            self.assertNotIn("上涨概率", html, theme)
+            self.assertNotRegex(html, r"几率 涨 \d+ ： \d+ 跌", theme)
+        with unittest.mock.patch.object(self.pipeline, "ODDS_METER_ENABLED", True):
+            html = self.pipeline.generate_report(
+                self._data(), "2026年9月29日 · 周二", "20260929", theme="guizang")
+        # 旧版面找回：概率 / 几率口径与报价面 note 同源（绝不另算一套数字）
+        self.assertIn("上涨概率", html)
+        self.assertIn("ODDS METER", html)
+        self.assertRegex(html, r"几率 涨 \d+ ： \d+ 跌")
 
     def test_uzi_column_carries_its_own_ren_block(self):
         """2026-11-10 下线【策略】多流派研判：独立块生成器仍同源可用，整份日报不再渲染本栏。"""

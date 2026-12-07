@@ -10,6 +10,7 @@ import importlib.util
 import re
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -140,10 +141,24 @@ class GzTableRendererTests(unittest.TestCase):
         self.assertIn("本栏结论", html)
         self.assertIn(f"font-weight:{pipeline.GZ_W_TABLE}", html)
         self.assertNotRegex(html, BOLD_RE)
-        self.assertIn("font-size:16px", html)     # 上涨概率大数字 17 → 16
         self.assertIn("font-size:11px", html)     # 结论文字 12 → 11
         self.assertNotIn("font-size:17px", html)
         self.assertNotIn("font-size:13px", html)
+
+    def test_ai_conclusion_table_drops_odds_meter_by_default(self):
+        """2026-12-06 用户要求「判断涨跌的内容不要」：几率条与上涨概率不再上页。"""
+        html = pipeline._ren_judgment_row("恒指偏多，证据为南向资金与均线排列。", pipeline.LIME_KIT,
+                                          meta={"label": "偏多", "p_pct": 62})
+        self.assertNotIn("ODDS METER", html)
+        self.assertNotIn("上涨概率", html)
+        self.assertNotIn("几率", html)
+        self.assertNotIn("font-size:16px", html)  # 原上涨概率大数字
+        # 旧版面可用 OCTOPUS_ODDS_METER=1 找回（仅供排障 / 版面复核）
+        with unittest.mock.patch.object(pipeline, "ODDS_METER_ENABLED", True):
+            legacy = pipeline._ren_judgment_row("恒指偏多，证据为南向资金与均线排列。",
+                                                pipeline.LIME_KIT, meta={"label": "偏多", "p_pct": 62})
+        self.assertIn("ODDS METER", legacy)
+        self.assertIn("font-size:16px", legacy)
 
 
 class PixelTableRendererTests(unittest.TestCase):
@@ -231,7 +246,6 @@ class FullPageTests(unittest.TestCase):
 
     def test_pixel_theme_tables_are_regular_weight(self):
         html = self._html("pixel")
-        self.assertIn(f"font-size:{pipeline.PIXEL_FS_GRID_HEAD}px;font-weight:400", html)
         self.assertIn(f"font-size:{pipeline.PIXEL_FS_LEDGER}px", html)
         self.assertIn(f"font-size:{pipeline.PIXEL_FS_LEDGER_NUM}px", html)
         self.assertNotIn(f'<b style="color:{pipeline.GZ_KLEIN}">', html)

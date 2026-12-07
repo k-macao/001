@@ -1115,11 +1115,53 @@ class GuizangOnePageTests(unittest.TestCase):
                       "hk_n": 3, "items": per_source} for i in range(1, 21)])
         return data
 
+    def _with_market_linkage(self, data):
+        """2026-12-07 新增【事实】五地股市联动：重日夹具也要把这栏灌满（合成日线，离线）。"""
+        import test_market_linkage as tml
+        import market_linkage as ml
+        res = ml.fetch_all(fetch=tml.linkage_fetch(tml.full_barset()), today=tml.TODAY)
+        data[pipeline.MARKET_LINKAGE_SOURCE_NAME] = pipeline._source_result(
+            pipeline.MARKET_LINKAGE_SOURCE_NAME, "success", is_today=False,
+            content_date=res["as_of"], result=res)
+        return data
+
+    def test_heavy_day_budget_with_market_linkage(self):
+        """2026-12-07：多一栏后重日仍要守住「一页推」预算。
+
+        这份重日夹具在新栏加入后已略超单条上限（about 102.7k > 100k），按既有的
+        「确会超限」口径用显式上限验证：多出来的部分只按栏目边界全量分条，
+        既不截断内容，也不为了少发一条去换无主题的纯文字版（同 2026-12-06 几率条删除后的口径）。
+        """
+        data = self._with_market_linkage(self._heavy_data())
+        html = pipeline.generate_report(data, "2026年9月29日 · 周二", "20260929",
+                                        theme="guizang")
+        self.assertIn(pipeline.SECTION_TITLE_MARKET_LINKAGE, html)
+        limit = max(1000, min(len(html) // 4, pipeline.PUSHPLUS_MAX_CONTENT_CHARS))
+        with (
+            patch.object(pipeline, "PUSHPLUS_MAX_CONTENT_CHARS", limit),
+            patch.object(pipeline, "_push_html_parts", return_value=True) as multipart,
+            patch.object(pipeline, "_push_one_message", return_value=True) as single,
+            patch.object(pipeline, "_compact_html_for_push", side_effect=AssertionError("丢失风格")),
+        ):
+            self.assertTrue(pipeline.push_to_wechat("重日报测试", html, token="test-token"))
+        self.assertFalse(single.called)
+        delivered = multipart.call_args.args[1]
+        self.assertGreaterEqual(len(delivered), 2)
+        for part in delivered:
+            self.assertLessEqual(len(part), pipeline.PUSHPLUS_MAX_CONTENT_CHARS)
+            self.assertIn('name="octopus-theme" content="guizang"', part)
+        joined = "".join(delivered)
+        self.assertIn(pipeline.SECTION_TITLE_MARKET_LINKAGE, joined)
+
     def test_heavy_day_report_keeps_original_theme_when_split(self):
         html = pipeline.generate_report(self._heavy_data(), "2026年9月29日 · 周二", "20260929",
                                         theme="guizang")
         # 真实重日会超过平台上限；不允许为了少发一条而改成无主题的文字版。
+        # 2026-12-06 起逐栏几率条删除后，这份重日夹具已能一页装下（95313 < 100000），
+        # 分条路径改用「确会超限」的上限显式验证，不依赖夹具体量的偶然值。
+        limit = max(1000, min(len(html) // 6, pipeline.PUSHPLUS_MAX_CONTENT_CHARS))
         with (
+            patch.object(pipeline, "PUSHPLUS_MAX_CONTENT_CHARS", limit),
             patch.object(pipeline, "_push_html_parts", return_value=True) as multipart,
             patch.object(pipeline, "_push_one_message", return_value=True) as single,
             patch.object(pipeline, "_compact_html_for_push", side_effect=AssertionError("丢失风格")),
@@ -1170,6 +1212,75 @@ class GuizangOnePageTests(unittest.TestCase):
         for hidden in ("东方财富快讯", "【事实】全球头条", "港股名家频道"):
             self.assertNotIn(hidden, titles)
             self.assertNotIn(f"{hidden}</h2>", html)
+
+
+class RemovedOddsMeter20261206Tests(unittest.TestCase):
+    """2026-12-06 用户要求「判断涨跌的内容不要」：全部栏目删除几率条与方向判断。
+
+    页面口径：逐栏「🦑 AI帮你提鲜」块不再有「涨跌概率 / 几率 ODDS METER」一行，
+    「⌁ AI 研判」行只留「数据依据」；字符图头、大白话正文与正文数字一个不少。
+    旧版面（OCTOPUS_ODDS_METER=1）仍可逐字找回，防止开关一端失效。
+    """
+
+    def _html(self, theme="guizang"):
+        data = NewsSentimentFactorTests()._senti_data()
+        data["实时行情"] = pipeline._source_result(
+            "Yahoo Finance Chart", "success", is_today=True, content_date="2026-09-29",
+            quotes={
+                "道琼斯指数": {"price": 46312.0, "change_pct": -0.67, "as_of": "2026-09-29"},
+                "标普500": {"price": 6691.2, "change_pct": -0.77, "as_of": "2026-09-29"},
+                "恒生指数": {"price": 26881.4, "change_pct": -0.43, "as_of": "2026-09-29"},
+            })
+        data["A股大盘全景"] = MarketPanoramaTests()._panorama_payload()
+        data[pipeline.FED_TREND_KEY] = AiTrendAnalysisTests()._fed_data()[pipeline.FED_TREND_KEY]
+        data[pipeline.GEO_TREND_KEY] = \
+            AiTrendAnalysisTests()._both_topics_data()[pipeline.GEO_TREND_KEY]
+        return pipeline.generate_report(data, "2026年9月29日 · 周二", "20260929", theme=theme)
+
+    def test_flag_is_off_by_default(self):
+        self.assertFalse(pipeline.ODDS_METER_ENABLED)
+
+    def test_no_odds_meter_or_direction_anywhere(self):
+        for theme in ("guizang", "pixel"):
+            with self.subTest(theme=theme):
+                html = self._html(theme)
+                self.assertIn(pipeline.SECTION_AI_CONCLUSION_MARKER, html)
+                # 栏首结论块仍在（字符图头 + 本栏结论 + 大白话）
+                self.assertIn("AI帮你提鲜", html)
+                self.assertIn("本栏结论", html)
+                self.assertIn("大白话", html)
+                # 判断层整行撤下
+                self.assertNotIn("ODDS METER", html)
+                self.assertNotIn("涨跌概率 / 几率", html)
+                self.assertNotIn("上涨概率", html)
+                self.assertNotRegex(html, r"几率 涨 \d+ ： \d+ 跌")
+                # 研判行只剩数据依据
+                self.assertIn("数据依据", html)
+                self.assertNotRegex(html, r"多头 \d+%")
+                self.assertNotRegex(html, r"空头 \d+%")
+                self.assertNotIn("→ 预测：", html)
+
+    def test_body_numbers_are_kept(self):
+        """删的是判断那一行，不是数据：正文报价 / 涨跌家数 / 成交额照旧上页。"""
+        html = self._html("guizang")
+        self.assertIn("26,881", html)          # 恒指报价
+        self.assertIn("成交", html)
+
+    def test_legacy_layout_restorable_by_env_flag(self):
+        with patch.object(pipeline, "ODDS_METER_ENABLED", True):
+            html = self._html("guizang")
+        self.assertIn("ODDS METER", html)
+        self.assertIn("上涨概率", html)
+
+    def test_section_notes_html_forces_evidence_only(self):
+        notes = {"MARKET SNAPSHOT": pipeline._judge_note(72, "涨 2 / 跌 1 → 预测：结构分化")}
+        html = pipeline._strip_html_text(
+            pipeline._section_notes_html("MARKET SNAPSHOT", notes, pipeline.GUIZANG_KIT))
+        self.assertIn("数据依据", html)
+        self.assertIn("涨 2 / 跌 1", html)
+        self.assertNotIn("偏多", html)
+        self.assertNotIn("72%", html)
+        self.assertNotIn("→ 预测", html)
 
 
 class CleanOldReportsTests(unittest.TestCase):
@@ -3122,10 +3233,12 @@ class SectionAiJudgeTests(unittest.TestCase):
                     self.assertEqual(report.count("⌁ AI 研判"), 2)
                     self.assertIn("GLOBAL HEADLINES", notes)
                     self.assertNotIn("条头条", report)
-                    # 栏首大白话块统一展示一次上涨概率；后接的「AI 研判」只列数据依据，
-                    # 不再重复一遍多头 / 空头概率与同方向预测。
-                    self.assertIn("上涨概率", report)
-                    self.assertRegex(report, r"上涨概率 \d{2}%")
+                    # 2026-12-06 按用户要求「判断涨跌的内容不要」：栏首大白话块不再画
+                    # 「涨跌概率 / 几率 ODDS METER」，研判行也只列数据依据——
+                    # 上涨概率、多头 / 空头概率一个都不上页（方向判断整体撤出页面）。
+                    self.assertNotIn("上涨概率", report)
+                    self.assertNotIn("ODDS METER", report)
+                    self.assertNotIn("几率", report)
                     self.assertNotRegex(report, r"多头 \d{2}%")
                     self.assertNotRegex(report, r"空头 \d{2}%")
                     # 研判行位于所属栏目内：首条研判在趋势跟踪栏目之前
@@ -4650,6 +4763,7 @@ class SectionCategoryRenameTests(unittest.TestCase):
         "MEDIA RISK": "【舆情】媒体风险",
         "NEWS SENTIMENT": "【舆情】新闻情绪",
         "LIQUIDITY FLOW": "【推演】资金流动性",
+        "MARKET LINKAGE": "【事实】五地股市联动",
         "WEEKLY FORECAST": "【推演】七日走势",
         "STRATEGY READ": "【策略】MACD 趋势",
         "UZI TREND": "【策略】多流派研判",
@@ -4680,6 +4794,7 @@ class SectionCategoryRenameTests(unittest.TestCase):
         "MEDIA RISK": "SECTION_TITLE_MEDIA_RISK",
         "NEWS SENTIMENT": "SECTION_TITLE_NEWS_SENTIMENT",
         "LIQUIDITY FLOW": "SECTION_TITLE_LIQUIDITY",
+        "MARKET LINKAGE": "SECTION_TITLE_MARKET_LINKAGE",
         "WEEKLY FORECAST": "SECTION_TITLE_WEEKLY_FORECAST",
         "STRATEGY READ": "SECTION_TITLE_STRATEGY",
         "UZI TREND": "SECTION_TITLE_UZI_TREND",

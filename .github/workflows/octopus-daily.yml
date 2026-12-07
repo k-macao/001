@@ -78,6 +78,10 @@ jobs:
           # 策略研判内的 MACD（无需密钥）：优先库 / 本次日线，缺项才取免费源。
           OCTOPUS_MACD: ${{ vars.OCTOPUS_MACD || '1' }}
           OCTOPUS_MACD_SYMBOLS: ${{ vars.OCTOPUS_MACD_SYMBOLS }}
+          # 🌏 五地股市联动（2026-12-07 新增栏目）：A股 / 港股走 01-kindle 的同花顺金融数据接口，
+          #   美股 / 韩国 / 日本走 Yahoo Finance 免费源（无需 Key）。同花顺 Key 按官方名透传；
+          #   没配 Key 时 A股自动落到东方财富日K，栏目照常出，只在「数据覆盖」点名走了备用源。
+          HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
           # ◧ AI 七日港股走势分析概率的大模型（默认 DeepSeek：https://api.deepseek.com）
           # Key 按原名透传，由 output/hk_seven_day.py 按「本仓专用名 → 厂商通用名」回落取用：
           # 仓库里既有的 DEEPSEEK_API_KEY 不必改名换值，配好就能被这一栏用上。
