@@ -1115,6 +1115,44 @@ class GuizangOnePageTests(unittest.TestCase):
                       "hk_n": 3, "items": per_source} for i in range(1, 21)])
         return data
 
+    def _with_market_linkage(self, data):
+        """2026-12-07 新增【事实】五地股市联动：重日夹具也要把这栏灌满（合成日线，离线）。"""
+        import test_market_linkage as tml
+        import market_linkage as ml
+        res = ml.fetch_all(fetch=tml.linkage_fetch(tml.full_barset()), today=tml.TODAY)
+        data[pipeline.MARKET_LINKAGE_SOURCE_NAME] = pipeline._source_result(
+            pipeline.MARKET_LINKAGE_SOURCE_NAME, "success", is_today=False,
+            content_date=res["as_of"], result=res)
+        return data
+
+    def test_heavy_day_budget_with_market_linkage(self):
+        """2026-12-07：多一栏后重日仍要守住「一页推」预算。
+
+        这份重日夹具在新栏加入后已略超单条上限（about 102.7k > 100k），按既有的
+        「确会超限」口径用显式上限验证：多出来的部分只按栏目边界全量分条，
+        既不截断内容，也不为了少发一条去换无主题的纯文字版（同 2026-12-06 几率条删除后的口径）。
+        """
+        data = self._with_market_linkage(self._heavy_data())
+        html = pipeline.generate_report(data, "2026年9月29日 · 周二", "20260929",
+                                        theme="guizang")
+        self.assertIn(pipeline.SECTION_TITLE_MARKET_LINKAGE, html)
+        limit = max(1000, min(len(html) // 4, pipeline.PUSHPLUS_MAX_CONTENT_CHARS))
+        with (
+            patch.object(pipeline, "PUSHPLUS_MAX_CONTENT_CHARS", limit),
+            patch.object(pipeline, "_push_html_parts", return_value=True) as multipart,
+            patch.object(pipeline, "_push_one_message", return_value=True) as single,
+            patch.object(pipeline, "_compact_html_for_push", side_effect=AssertionError("丢失风格")),
+        ):
+            self.assertTrue(pipeline.push_to_wechat("重日报测试", html, token="test-token"))
+        self.assertFalse(single.called)
+        delivered = multipart.call_args.args[1]
+        self.assertGreaterEqual(len(delivered), 2)
+        for part in delivered:
+            self.assertLessEqual(len(part), pipeline.PUSHPLUS_MAX_CONTENT_CHARS)
+            self.assertIn('name="octopus-theme" content="guizang"', part)
+        joined = "".join(delivered)
+        self.assertIn(pipeline.SECTION_TITLE_MARKET_LINKAGE, joined)
+
     def test_heavy_day_report_keeps_original_theme_when_split(self):
         html = pipeline.generate_report(self._heavy_data(), "2026年9月29日 · 周二", "20260929",
                                         theme="guizang")
@@ -4725,6 +4763,7 @@ class SectionCategoryRenameTests(unittest.TestCase):
         "MEDIA RISK": "【舆情】媒体风险",
         "NEWS SENTIMENT": "【舆情】新闻情绪",
         "LIQUIDITY FLOW": "【推演】资金流动性",
+        "MARKET LINKAGE": "【事实】五地股市联动",
         "WEEKLY FORECAST": "【推演】七日走势",
         "STRATEGY READ": "【策略】MACD 趋势",
         "UZI TREND": "【策略】多流派研判",
@@ -4755,6 +4794,7 @@ class SectionCategoryRenameTests(unittest.TestCase):
         "MEDIA RISK": "SECTION_TITLE_MEDIA_RISK",
         "NEWS SENTIMENT": "SECTION_TITLE_NEWS_SENTIMENT",
         "LIQUIDITY FLOW": "SECTION_TITLE_LIQUIDITY",
+        "MARKET LINKAGE": "SECTION_TITLE_MARKET_LINKAGE",
         "WEEKLY FORECAST": "SECTION_TITLE_WEEKLY_FORECAST",
         "STRATEGY READ": "SECTION_TITLE_STRATEGY",
         "UZI TREND": "SECTION_TITLE_UZI_TREND",

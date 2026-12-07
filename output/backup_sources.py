@@ -254,6 +254,25 @@ DATA_LINES: Dict[str, Dict[str, Any]] = {
         ),
         "note": "",
     },
+    # 2026-12-07 新增：五地股市联动（A股 / 港股 / 美股 / 韩国 / 日本）
+    # 主源按用户要求走 01-kindle 的同花顺金融数据接口（A股指数历史批 + 快照）；
+    # 同花顺不提供港股行情（实测 code=1002），港股在这一条数据线里走腾讯公开行情，
+    # 美股 / 韩国 / 日本走 Yahoo Finance 免费源。任一路取不到就继续下一路，全失败该市场标暂缺。
+    "market_linkage": {
+        "name": "五地股市联动 · A股/港股/美股/韩国/日本指数日线",
+        "used_by": ("【事实】五地股市联动",),
+        "primary": ("同花顺金融数据服务（A股指数历史批；港股实测无行情转腾讯）",
+                    "https://fuyao.aicubes.cn/api/a-share-index/prices/historical-batch"),
+        "backups": (
+            ("腾讯公开行情 hkfqkline（港股日线）+ qt.gtimg.cn（快照）",
+             "https://web.ifzq.gtimg.cn/appstock/app/hkfqkline/get", False),
+            ("Yahoo Finance Chart（美股/韩国/日本主源）→ 东方财富 日K",
+             "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}", True),
+        ),
+        "note": ("适配器 output/market_linkage.py（fetch_all）；同花顺 Key 只从环境变量读"
+                 "（HITHINK_FINANCE_API_KEY > THS_API_KEY > THS_KEY > API_KEY），没配 Key 时"
+                 "A股自动落到东财日K；五路全缺该栏整栏缺席，不补零、不用旧值顶替。"),
+    },
     "sw_industry_index": {
         "name": "申万一级行业指数日线（31 个 · 东财板块指数 / 申万官方）",
         "used_by": ("【策略】行业轮动（申万）",),

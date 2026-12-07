@@ -556,6 +556,30 @@
         tests/test_pipeline.py::SectionAiJudgeTests；逐条口径见
         《栏目涨跌几率条-删除说明.md》。
 
+  40. 新增【事实】五地股市联动（2026-12-07 按用户要求「A股/港股/美股/韩国/日本，股票市场的
+      互动关系，量价流动；A股港股接 01-kindle 的同花顺数据接口，其他数据接免费」）：
+      · **新栏目**：kicker "MARKET LINKAGE"、标题常量 SECTION_TITLE_MARKET_LINKAGE、
+        分类「事实」，进 REPORT_FACT_SECTIONS（紧跟行情复盘 / 时间节点）；
+        五套主题图标（_SECTION_ICON_META / DOSSIER_ICONS / FORUM_ICONS）同步登记；
+      · **取数**：新模块 output/market_linkage.py（同花顺 ThsClient + 五市场规格 + 同步率 /
+        相关系数 / 隔夜传导 / 量比定档 + 正文渲染）。A股 / 港股先走同花顺金融数据接口
+        （Key 只从 HITHINK_FINANCE_API_KEY / THS_API_KEY / THS_KEY / API_KEY 读，三个 workflow
+        已透传该 Secret）；同花顺没有港股行情（code=1002），港股自动落到腾讯 hkfqkline +
+        qt.gtimg.cn 快照；美股 / 韩国 / 日本接 Yahoo Finance 免费源，东财日K 兜底；
+        数据线注册进 backup_sources.DATA_LINES["market_linkage"]（1 主 2 备），
+        新鲜度阈值登记「五地股市联动」（交易日类，允许 4 天）；
+      · **口径**：五路任一失败 → 该市场标「暂缺」并点名原因（不补零、不拿别市场顶替），
+        五路全缺 → 整栏缺席；同步率 / 相关 / 传导共同样本 < 8 不给结论；量比样本 < 5 根
+        不给量比；成交额与成交量两个口径不混用；当日未收盘最后一根 K 线标「盘中」且不参与
+        放量 / 缩量定档；
+      · **不出涨跌概率**：只做描述统计（同步率 / 相关 / β / 量比），无几率条、无偏多偏空
+        （同第 39 条口径）；逐栏「⌁ AI 研判」由 octopus_ren._ren_market_linkage 只引用本栏
+        已有数字，数据不足返回空串；
+      · **数据覆盖**：五地股市联动进数据覆盖审计（仅在真的采集过时），is_today 只在数据日
+        就是今天时为真，不单独把日报推过当天检验闸门；OCTOPUS_MARKET_LINKAGE=0 关闭；
+      · 三地指数页（默认关闭）只登记「本页不重复五地联动」的口径说明，不另算一套数字；
+        回归 tests/test_market_linkage.py（42 条）+ tests/test_pipeline.py 重日预算用例。
+
 退出码约定：
   0 = 正常完成（含 --no-push / --dry-run 等有意的跳过，或检验未通过但告警已送达）；
   1 = 应当推送却失败，或用法错误。
@@ -636,6 +660,7 @@ import freshness_checker as _freshness  # noqa: E402
 import backup_sources as _backup  # noqa: E402
 import dedup as _dedup  # noqa: E402
 import shiquan_poem as _shiquan  # noqa: E402  # 📜 诗泉（palemoky/chinese-poetry-api）卷首随机一首古诗词
+import market_linkage as _linkage  # noqa: E402  # 🌏 五地股市联动（A股/港股同花顺 + 美股/韩国/日本免费源）
 import finance_analysis as _finance  # noqa: E402  # 🧩 本地 jieba 财经标题分析（情绪热点因子量化分析增强：词汇 + 情绪 + 风险词表）
 import octopus_bagua as _bagua  # noqa: E402  # ☯ 今日八卦运程与利忌（「【卷首】诗与卦象」卷首栏）
 try:
@@ -658,6 +683,13 @@ HK_QUANT_STOCKS = str(os.environ.get("OCTOPUS_QUANT_STOCKS", "1")).strip().lower
 # A股概念 → 港股观察篮子轮动：独立于港股量化开关；OCTOPUS_SECTOR_ROTATION=0 可关闭。
 SECTOR_ROTATION_ENABLED = str(os.environ.get("OCTOPUS_SECTOR_ROTATION", "1")).strip().lower() not in ("0", "false", "no")
 SECTOR_ROTATION_SOURCE_NAME = "板块轮动量化策略"
+# 🌏【事实】五地股市联动（2026-12-07 按用户要求新增）：A股 → 港股 → 美股 → 韩国 → 日本
+# 放进同一张表看「互动关系 + 量价流动」。A股 / 港股走 01-kindle 的同花顺金融数据接口
+# （Key 从 HITHINK_FINANCE_API_KEY / THS_API_KEY / THS_KEY / API_KEY 读；同花顺没有港股
+# 行情，港股自动落到腾讯公开行情），美股 / 韩国 / 日本接 Yahoo Finance 免费源 + 东财兜底。
+# OCTOPUS_MARKET_LINKAGE=0 可整栏关闭；全市场取不到时整栏缺席（不补零、不用旧值）。
+MARKET_LINKAGE_ENABLED = str(os.environ.get("OCTOPUS_MARKET_LINKAGE", "1")).strip().lower() not in ("0", "false", "no")
+MARKET_LINKAGE_SOURCE_NAME = "五地股市联动"
 # 申万一级行业轮动（A股 31 个行业 · 周度评分 + 月度纯多头组合）：与港股「板块轮动」
 # 完全独立（不同股票池、不同数据线、不同存档键），OCTOPUS_INDUSTRY_ROTATION=0 可关闭。
 INDUSTRY_ROTATION_ENABLED = str(os.environ.get("OCTOPUS_INDUSTRY_ROTATION", "1")).strip().lower() not in ("0", "false", "no")
@@ -5220,6 +5252,53 @@ def _sector_rotation_market_inputs(mapped_codes, data):
     return stock_data, benchmark_bars
 
 
+def _linkage_safe_fetch(url, headers=None, timeout=20):
+    """给 market_linkage 注入的抓取器：返回原始 bytes，失败抛异常（由它自己降级）。
+
+    与仓库其它数据线共用同一份 requests 会话 / 请求头；不在这里吞异常，
+    这样 market_linkage 能把「哪一路失败、为什么」如实写进栏目的数据缺口说明。
+    """
+    resp = requests.get(url, headers={**DEFAULT_HEADERS, **(headers or {})}, timeout=timeout)
+    resp.raise_for_status()
+    return resp.content
+
+
+def fetch_market_linkage():
+    """🌏 五地股市联动：A股 / 港股（同花顺，港股回落腾讯）+ 美股 / 韩国 / 日本（Yahoo 免费源）。
+
+    2026-12-07 按用户要求新增栏目「股票市场的互动关系，量价流动」：
+      · **取数**全部在 output/market_linkage.py（A股 / 港股先走 01-kindle 的同花顺数据接口，
+        美股 / 韩国 / 日本接 Yahoo Finance 免费源，东财日K 兜底）；
+      · 本函数只负责开关、异常隔离与数据覆盖审计（同 fetch_sector_rotation 的分工）；
+      · 五路全缺 → 返回 unavailable，正文不建块（不补零、不用旧值顶替）；
+      · 该数据线抓的是「交易日收盘日线」，is_today 只在数据日本身就是今天时为真，
+        因此它和行情类栏目一样，不会单独把日报推过当天检验闸门。
+    OCTOPUS_MARKET_LINKAGE=0 关闭本栏。
+    """
+    if not MARKET_LINKAGE_ENABLED:
+        return _source_result(MARKET_LINKAGE_SOURCE_NAME, "unavailable", result=None,
+                              error="五地股市联动已关闭（OCTOPUS_MARKET_LINKAGE=0）")
+    print("📡 正在抓取五地股市联动（A股/港股 → 同花顺，美股/韩国/日本 → Yahoo 免费源）...")
+    try:
+        result = _linkage.fetch_all(fetch=_linkage_safe_fetch)
+    except Exception as exc:          # noqa: BLE001 整栏失败不拖垮日报
+        print(f"  ⚠️ 五地股市联动异常：{type(exc).__name__}")
+        return _source_result(MARKET_LINKAGE_SOURCE_NAME, "unavailable", result=None,
+                              error=f"五地股市联动异常（{type(exc).__name__}）")
+    if not result.get("available"):
+        reason = "；".join((result.get("notes") or [])[:2]) or "五地日线全部未取到"
+        print(f"  ⚠️ 五地股市联动暂不可用：{reason}")
+        return _source_result(MARKET_LINKAGE_SOURCE_NAME, "unavailable", result=result,
+                              error=reason)
+    ok_rows = [r for r in result.get("markets") or [] if r.get("status") == "success"]
+    today = (result.get("as_of") or "")
+    is_today = today == datetime.now(CST).strftime("%Y-%m-%d")
+    print(f"  ✅ 五地股市联动：{len(ok_rows)}/5 个市场 · 数据日 {today or '—'}"
+          + ("（含备用源）" if any(r.get("source_role") not in ("", "主源") for r in ok_rows) else ""))
+    return _source_result(MARKET_LINKAGE_SOURCE_NAME, "success", is_today=is_today,
+                          content_date=today or None, result=result)
+
+
 def fetch_sector_rotation(data=None):
     """采集 A 股概念库与映射港股输入，运行五维评分和三策略投票。
 
@@ -6385,6 +6464,11 @@ def collect_all_data():
     # 行业轮动 / 低频五因子下线口径）。底层模块 fetch_hk_seven_day 与 --hk7-only 研究模式
     # 保留供单测 / 排障；不写 data 键，栏目与数据覆盖审计都不再出现这一路。
 
+    # 🌏 五地股市联动（2026-12-07 新增）：A股 / 港股走同花顺，美股 / 韩国 / 日本走免费源；
+    # 独立数据线，失败只让本栏缺席并在数据覆盖点名，不影响其它栏目。
+    data[MARKET_LINKAGE_SOURCE_NAME] = fetch_market_linkage()
+    time.sleep(0.5)
+
     # A股全量概念库 → 明确关键词映射到港股观察篮子；失败 / 无映射不伪造信号。
     data[SECTOR_ROTATION_SOURCE_NAME] = fetch_sector_rotation(data)
     time.sleep(0.5)
@@ -6730,6 +6814,8 @@ _SECTION_ICON_META = {
     "TREND TRACKING": ("◉", "TREND", C_MAGENTA, "#301226"),
     "HK PROBABILITY": ("◈", "HK-PROB", C_MAGENTA, "#301226"),
     "LIQUIDITY FLOW": ("≈", "FLOW", C_CYAN, "#092836"),
+    # 五地股市联动（2026-12-07）：五地轮动 = 环形箭头，成交额流动 = 青色（与资金流动性同族）
+    "MARKET LINKAGE": ("⟳", "5-MKT", C_CYAN, "#092836"),
     "WEEKLY FORECAST": ("◆", "WEEK-FX", C_LEMON, C_AI_BG),
     "SECTOR ROTATION": ("↻", "ROTATE", C_CYAN, "#092836"),
     # 申万一级行业轮动（2026-10-04 移植）：与港股板块轮动的 ↻/ROTATE 区分开
@@ -8862,6 +8948,11 @@ SECTION_TITLE_RETAIL_SENTIMENT = _senti_strategy.SECTION_TITLE
 # OCTOPUS_LITE=0 / --full 关闭，日报回到全量长版。
 SECTION_TITLE_SHORT_CARD = "【行动】短线速查卡"
 SECTION_TITLE_LIQUIDITY = "【推演】资金流动性"
+# 2026-12-07 新增（用户要求：「A股 港股 美股 韩国 日本，股票市场的互动关系，量价流动」）：
+# 五地放进同一张表看跨市场互动（同步率 / 隔夜传导 / 收益相关）与量价流动（量比 → 放量承接 / 放量派发）。
+# A股 / 港股走 01-kindle 的同花顺金融数据接口，美股 / 韩国 / 日本接 Yahoo Finance 免费源。
+# 本栏只做描述统计，不出涨跌概率、不下多空结论（与 2026-12-06 全篇删除几率条口径一致）。
+SECTION_TITLE_MARKET_LINKAGE = "【事实】五地股市联动"
 SECTION_TITLE_SUMMARY = "【收尾】今日总结"
 SECTION_TITLE_STRATEGY = "【策略】MACD 趋势"
 SECTION_TITLE_STRATEGY_READ = SECTION_TITLE_STRATEGY
@@ -8944,6 +9035,7 @@ SECTION_CATEGORY_OF = {
     "RETAIL SENTIMENT": "舆情", "TREND TRACKING": "舆情", "MAINLAND HOTLIST": "舆情",
     "MEDIA RISK": "舆情", "NEWS SENTIMENT": "舆情",
     "LIQUIDITY FLOW": "推演", "WEEKLY FORECAST": "推演", "HK PROBABILITY": "推演",
+    "MARKET LINKAGE": "事实",
     "STRATEGY READ": "策略", "UZI TREND": "策略", "SECTOR ROTATION": "策略",
     "INDUSTRY ROTATION": "策略", "LOWFREQ FACTORS": "策略",
     "STRATEGY OVERVIEW": "策略", "STRATEGY EQUITY": "策略", "STRATEGY BOND": "策略",
@@ -9035,6 +9127,9 @@ SECTION_AI_CONCLUSION_MARKER = 'data-octopus-section-ai-conclusion="1"'
 # 没有可用样本时该栏缺席。
 REPORT_FACT_SECTIONS = (                       # ① 发生了什么
     "MARKET REVIEW", "ECON CALENDAR",
+    # 五地股市联动（2026-12-07 新增）：紧接行情复盘与时间节点——先看本地行情，
+    # 再看五地横向比价与量价流动（A股/港股/美股/韩国/日本同一张表）。
+    "MARKET LINKAGE",
     "POLICY SHOCK", "FED TREND", "GEO TREND",  # 政策 / 美联储 / 地缘为背景脉络，置于行情与日程之后
 )
 REPORT_SPREAD_SECTIONS = (                     # ② 传播得怎么样
@@ -9642,6 +9737,7 @@ def _rendered_section_fallback_conclusion(kicker):
     noun = {
         "FORECAST": "预判", "ECON CALENDAR": "日程",
         "HK PROBABILITY": "概率结果", "LIQUIDITY FLOW": "资金结果",
+        "MARKET LINKAGE": "五地联动结果",
         "WEEKLY FORECAST": "逐日推演", "MARKET REVIEW": "行情复盘",
         "RETAIL SENTIMENT": "社区情绪", "MEDIA RISK": "媒体风险证据",
         "POLICY SHOCK": "政策信号", "FED TREND": "美联储信号", "GEO TREND": "地缘信号",
@@ -10698,6 +10794,9 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
         ("热门榜单", hot),
         ("港股量化引擎（概率/流动性）", data.get("港股量化") or {}),
     ]
+    # 五地股市联动（2026-12-07）：独立数据线（同花顺 + 免费源），仅在实际采集过时进审计。
+    if isinstance(data.get(MARKET_LINKAGE_SOURCE_NAME), dict):
+        source_items.append((MARKET_LINKAGE_SOURCE_NAME, data[MARKET_LINKAGE_SOURCE_NAME]))
     # 板块轮动是独立的 A股概念库 + 港股观察篮子来源；仅外部调用确实传入时计入审计。
     if isinstance(data.get(SECTOR_ROTATION_SOURCE_NAME), dict):
         source_items.append((SECTOR_ROTATION_SOURCE_NAME, data[SECTOR_ROTATION_SOURCE_NAME]))
@@ -10766,6 +10865,17 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
     quant_src = data.get("港股量化") or {}
     if isinstance(quant_src, dict):
         quant = quant_src.get("result") or {}
+    # ---- 🌏 五地股市联动（2026-12-07 新增·「发生了什么」组）----
+    # 结构化结果与正文严格同一份（同 _trend_section_stats 的「不另算一套」口径）；
+    # 取不到任何一个市场时 result.available=False → 不建块、栏目自动缺席。
+    linkage_src = data.get(MARKET_LINKAGE_SOURCE_NAME) or {}
+    if isinstance(linkage_src, dict) and linkage_src.get("status") == "success":
+        linkage_html = _linkage.render_section(linkage_src.get("result") or {}, kit)
+        if linkage_html:
+            blocks["MARKET LINKAGE"] = (
+                "MARKET LINKAGE", SECTION_TITLE_MARKET_LINKAGE, linkage_html,
+                kit.source_badge(linkage_src), _short_source(linkage_src))
+
     lq_html = ""          # 资金流动性正文（同子栏合并要用它判断 05 栏是否真的在场）
     if quant.get("available"):
         lq_html = _quant.render.render_liquidity(quant, kit)
@@ -10971,6 +11081,8 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
             "retail_sentiment": retail_sentiment_result,
             "media_risk": {},
             "sector_rotation": (rotation_src.get("result") or {}) if isinstance(rotation_src, dict) else {},
+            # 五地股市联动：与正文 blocks["MARKET LINKAGE"] 同一份结构化结果
+            "market_linkage": (linkage_src.get("result") or {}) if isinstance(linkage_src, dict) else {},
             "industry_rotation": {},
             "lowfreq": {},
             "macd": ai_result.get("macd") if isinstance(ai_result, dict) else {},
@@ -14468,6 +14580,7 @@ DOSSIER_ICONS = {
     "WEEKLY FORECAST": ("■", D_GREEN_INK, "▲", D_RED_INK),
     "HK PROBABILITY": ("◍", D_GREEN_INK, "●", D_RED_INK),
     "LIQUIDITY FLOW": ("≈", D_GREEN_INK, "●", D_BLACK),
+    "MARKET LINKAGE": ("◍", D_GREEN_INK, "◐", D_RED_INK),
     "SECTOR ROTATION": ("◐", D_GREEN_INK, "▲", D_RED_INK),
     "INDUSTRY ROTATION": ("◆", D_RED_INK, "■", D_BLACK),
     "LOWFREQ FACTORS": ("⧗", D_GREEN_INK, "5", D_RED_INK),
@@ -14876,6 +14989,7 @@ FORUM_ICONS = {
     "WEEKLY FORECAST": ("🗓", F_CYAN),
     "HK PROBABILITY": ("🎲", F_PURPLE),
     "LIQUIDITY FLOW": ("💧", F_CYAN),
+    "MARKET LINKAGE": ("🌏", F_CYAN),     # 五地联动 = 地球；青色＝资金流动
     "SECTOR ROTATION": ("🌀", F_ORANGE),
     "INDUSTRY ROTATION": ("🧭", F_ORANGE),
     "LOWFREQ FACTORS": ("⏳", F_CYAN),   # 低频 = 慢；五个小因子 = 细水长流

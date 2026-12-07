@@ -386,6 +386,46 @@ def _ren_market_review(ctx):
     return text
 
 
+def _ren_market_linkage(ctx):
+    """【事实】五地股市联动：把「谁在带节奏、谁在放量」讲成一句大白话。
+
+    只引用本栏结构化结果里已有的数字（强弱极差 / 同步率 / 隔夜传导 / 量价定档），
+    不新造读数、不给涨跌概率、不下多空结论（与 2026-12-06 全站口径一致）。
+    数据不足（或本栏缺席）时返回空串，栏目自动不加解读。
+    """
+    res = ctx.get("market_linkage") or {}
+    if not res.get("available"):
+        return ""
+    seed = f"{ctx.get('date_str') or ''}|LINKAGE"
+    rows = [r for r in (res.get("markets") or []) if r.get("status") == "success"]
+    bits = []
+    lead = (res.get("interaction") or {}).get("lead") or {}
+    if lead.get("available"):
+        bits.append(f"五地里 {lead['strong'][0]} {lead['strong'][1]:+.2f}% 最强、"
+                    f"{lead['weak'][0]} {lead['weak'][1]:+.2f}% 最弱，"
+                    f"极差 {lead['spread']:.2f} 个百分点")
+    strongest = (res.get("interaction") or {}).get("strongest") or {}
+    if strongest.get("pair"):
+        bits.append(f"近 60 日收益最同频的是{strongest['pair']}（相关系数 {strongest['corr']:+.2f}）")
+    transmit = (res.get("interaction") or {}).get("transmission") or {}
+    for label, item in list(transmit.items())[:2]:
+        bits.append(f"{label}：美股涨跌方向同向 {item['rate']:.0f}%（{item['n']} 个配对）")
+    volume = res.get("volume") or {}
+    buckets = volume.get("buckets") or {}
+    if buckets.get("真承接") or buckets.get("派发"):
+        bits.append("放量承接的是" + ("、".join(buckets.get("真承接") or []) or "无")
+                    + "，放量派发的是" + ("、".join(buckets.get("派发") or []) or "无"))
+    if not bits:
+        return ""
+    text = "；".join(bits) + "。"
+    missing = [r["name"] for r in (res.get("markets") or []) if r.get("status") != "success"]
+    if missing:
+        text += f"（{'、'.join(missing)}今天没取到数据，不拿别的市场顶替。）"
+    text += (f"翻译：五地只是同一锅汤里的几块料，这边滚了那边未必马上热；"
+             f"今天看盘姿势是{_tip(seed)}。")
+    return text
+
+
 def _ren_policy(ctx):
     """政策因子：把 PSI 讲成「政策温度计」。"""
     policy = ctx.get("policy") or {}
@@ -958,6 +998,7 @@ _GENERATORS = {
     "ECON CALENDAR": _ren_econ_calendar,
     "HK PROBABILITY": _ren_hk_probability,
     "LIQUIDITY FLOW": _ren_liquidity,
+    "MARKET LINKAGE": _ren_market_linkage,
     "WEEKLY FORECAST": _ren_weekly,
     "MARKET REVIEW": _ren_market_review,
     "RETAIL SENTIMENT": _ren_retail_sentiment,
@@ -1025,6 +1066,7 @@ def _garnish_obj(kicker, ctx):
         "ECON CALENDAR": ctx.get("cal"),
         "HK PROBABILITY": quant,
         "LIQUIDITY FLOW": quant.get("liquidity"),
+        "MARKET LINKAGE": ctx.get("market_linkage"),
         "WEEKLY FORECAST": ctx.get("weekly"),
         "MARKET REVIEW": ctx.get("market") or ctx.get("pan"),
         "RETAIL SENTIMENT": ctx.get("retail_sentiment"),

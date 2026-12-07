@@ -54,6 +54,10 @@ jobs:
           PUSHPLUS_MODE: ${{ vars.PUSHPLUS_MODE || 'one2many' }}
           OCTOPUS_MACD: ${{ vars.OCTOPUS_MACD || '1' }}
           OCTOPUS_MACD_SYMBOLS: ${{ vars.OCTOPUS_MACD_SYMBOLS }}
+          # 🌏 五地股市联动（2026-12-07 新增栏目）：A股 / 港股走 01-kindle 的同花顺金融数据接口，
+          #   美股 / 韩国 / 日本走 Yahoo Finance 免费源（无需 Key）。同花顺 Key 按官方名透传；
+          #   没配 Key 时 A股自动落到东方财富日K，栏目照常出，只在「数据覆盖」点名走了备用源。
+          HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
           # ◧ AI 七日港股走势分析概率的大模型 Key：与「每日自动推送」同一套口径
           # （本仓专用名 → 厂商通用名回落，既有的 DEEPSEEK_API_KEY 直接可用）。
           # 手动抓取推送此前完全不传 Key，导致「手动跑出来的日报这一栏永远是缺的」。
