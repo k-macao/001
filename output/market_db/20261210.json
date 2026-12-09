@@ -9,7 +9,7 @@
    "slot": "0800",
    "label": "盘前 08:00",
    "date": "2026-12-10",
-   "pulled_at": "2026-12-10 02:10:31",
+   "pulled_at": "2026-12-10 07:52:57",
    "scheduled_at": "2026-12-10 08:00:00",
    "trading_day": true,
    "sources": {
@@ -20,8 +20,8 @@
      "role": "primary",
      "host": "query1.finance.yahoo.com",
      "error": null,
-     "elapsed_ms": 580,
-     "quote_time": "2026-12-10 02:10:31",
+     "elapsed_ms": 1000,
+     "quote_time": "2026-12-10 06:15:59",
      "symbols": 37
     },
     "eastmoney": {
@@ -210,15 +210,15 @@
     "^DJI": {
      "name": "道琼斯",
      "market": "US",
-     "price": 50638.46,
+     "price": 50735.17,
      "prev_close": 50738.8,
-     "change_pct": -0.1978,
+     "change_pct": -0.0072,
      "open": null,
      "high": 50979.72,
-     "low": 50575.17,
-     "volume": 252803457.0,
+     "low": 50151.32,
+     "volume": 559434414.0,
      "amount": null,
-     "quote_time": "2026-12-10 02:10:30",
+     "quote_time": "2026-12-10 05:52:59",
      "source": "yahoo",
      "source_label": "Yahoo Finance chart（主源）",
      "source_role": "主源",
@@ -231,15 +231,15 @@
     "^GSPC": {
      "name": "标普500",
      "market": "US",
-     "price": 7240.81,
+     "price": 7258.07,
      "prev_close": 7257.08,
-     "change_pct": -0.2242,
+     "change_pct": 0.0136,
      "open": null,
      "high": 7287.51,
-     "low": 7230.92,
-     "volume": 1217538000.0,
+     "low": 7157.31,
+     "volume": 3087131000.0,
      "amount": null,
-     "quote_time": "2026-12-10 02:10:31",
+     "quote_time": "2026-12-10 05:52:42",
      "source": "yahoo",
      "source_label": "Yahoo Finance chart（主源）",
      "source_role": "主源",
@@ -252,15 +252,15 @@
     "^IXIC": {
      "name": "纳斯达克",
      "market": "US",
-     "price": 23992.447,
+     "price": 24063.383,
      "prev_close": 24026.105,
-     "change_pct": -0.1401,
+     "change_pct": 0.1552,
      "open": null,
      "high": 24159.428,
-     "low": 23913.51,
-     "volume": 4266399000.0,
+     "low": 23674.977,
+     "volume": 7913897000.0,
      "amount": null,
-     "quote_time": "2026-12-10 02:10:30",
+     "quote_time": "2026-12-10 06:15:59",
      "source": "yahoo",
      "source_label": "Yahoo Finance chart（主源）",
      "source_role": "主源",
@@ -273,15 +273,15 @@
     "MSFT": {
      "name": "微软",
      "market": "US",
-     "price": 458.45,
+     "price": 457.89,
      "prev_close": 476.88,
-     "change_pct": -3.8647,
+     "change_pct": -3.9821,
      "open": null,
      "high": 470.88,
-     "low": 457.128,
-     "volume": 11581084.0,
+     "low": 453.55,
+     "volume": 25984857.0,
      "amount": null,
-     "quote_time": "2026-12-10 02:10:30",
+     "quote_time": "2026-12-10 05:00:01",
      "source": "yahoo",
      "source_label": "Yahoo Finance chart（主源）",
      "source_role": "主源",
@@ -294,15 +294,15 @@
     "META": {
      "name": "Meta",
      "market": "US",
-     "price": 648.5,
+     "price": 651.17,
      "prev_close": 660.62,
-     "change_pct": -1.8346,
+     "change_pct": -1.4305,
      "open": null,
      "high": 662.64,
-     "low": 644.53,
-     "volume": 4796126.0,
+     "low": 639.751,
+     "volume": 12221872.0,
      "amount": null,
-     "quote_time": "2026-12-10 02:10:26",
+     "quote_time": "2026-12-10 05:00:01",
      "source": "yahoo",
      "source_label": "Yahoo Finance chart（主源）",
      "source_role": "主源",
@@ -886,11 +886,11 @@
      "000001.SS": 3635.071,
      "399001.SZ": 10667.45,
      "399006.SZ": 2304.291,
-     "^DJI": 50638.46,
-     "^GSPC": 7240.81,
-     "^IXIC": 23992.447,
-     "MSFT": 458.45,
-     "META": 648.5,
+     "^DJI": 50735.17,
+     "^GSPC": 7258.07,
+     "^IXIC": 24063.383,
+     "MSFT": 457.89,
+     "META": 651.17,
      "600519.SS": 1523.0,
      "300750.SZ": 199.58,
      "300308.SZ": 404.52,
@@ -920,7 +920,7 @@
     }
    },
    "self_check": {
-    "score": 96,
+    "score": 100,
     "ok": true,
     "checks": [
      {
@@ -931,9 +931,9 @@
      },
      {
       "name": "schedule_window",
-      "ok": false,
+      "ok": true,
       "warn_only": true,
-      "detail": "拉取时刻距计划 ±349 分钟（容差 180）"
+      "detail": "拉取时刻距计划 ±7 分钟（容差 180）"
      },
      {
       "name": "source_available",
@@ -966,13 +966,11 @@
       "detail": "本时段存在当天行情"
      }
     ],
-    "alerts": [
-     "提示·schedule_window：拉取时刻距计划 ±349 分钟（容差 180）"
-    ]
+    "alerts": []
    },
    "integrity": {
     "algo": "sha256",
-    "hash": "66934404ee254f930f9efd0365fa68ba2040ec6ae1889e85993da8f87d5c5a15"
+    "hash": "bba744c52705cd06977f1803b25c00e55d32bbdde884eee35f349924e31f1b51"
    }
   }
  },
@@ -985,11 +983,19 @@
     "sources_ok": 1,
     "symbols_ok": 37,
     "score": 96
+   },
+   {
+    "slot": "0800",
+    "pulled_at": "2026-12-10 07:52:57",
+    "overwrote": true,
+    "sources_ok": 1,
+    "symbols_ok": 37,
+    "score": 100
    }
   ],
-  "pull_count": 1
+  "pull_count": 2
  },
- "updated_at": "2026-12-10 02:10:31",
+ "updated_at": "2026-12-10 07:52:57",
  "ai": {
   "row_count": 37,
   "symbols": 37,
@@ -1029,6 +1035,6 @@
  },
  "integrity": {
   "algo": "sha256",
-  "hash": "fdc0c4e05927178708ace8e37d170594635ba2b6e9273ea078c4c746fe309bb4"
+  "hash": "7bc1f803ed9834044c35c69b5b75fd56baee6c94c7d91aeae2ff41a7ae54f382"
  }
 }
