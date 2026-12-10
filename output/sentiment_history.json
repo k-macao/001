@@ -350,11 +350,11 @@
      "score": 0.125
     },
     "20261210": {
-     "pos": 0,
-     "neu": 1,
+     "pos": 1,
+     "neu": 6,
      "neg": 0,
-     "total": 1,
-     "score": 0.0
+     "total": 7,
+     "score": 0.1429
     }
    }
   },
@@ -1652,11 +1652,11 @@
      "score": 0.125
     },
     "20261210": {
-     "pos": 0,
-     "neu": 1,
+     "pos": 1,
+     "neu": 5,
      "neg": 0,
-     "total": 1,
-     "score": 0.0
+     "total": 6,
+     "score": 0.1667
     }
    }
   },
@@ -1961,10 +1961,10 @@
     },
     "20261210": {
      "pos": 0,
-     "neu": 0,
+     "neu": 1,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 1,
+     "score": 0.0
     }
    }
   },
@@ -2863,11 +2863,11 @@
      "score": 1.0
     },
     "20261210": {
-     "pos": 0,
-     "neu": 0,
+     "pos": 2,
+     "neu": 4,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 6,
+     "score": 0.3333
     }
    }
   },
@@ -3157,11 +3157,11 @@
      "score": 0.0833
     },
     "20261210": {
-     "pos": 0,
-     "neu": 1,
+     "pos": 3,
+     "neu": 8,
      "neg": 0,
-     "total": 1,
-     "score": 0.0
+     "total": 11,
+     "score": 0.2727
     }
    }
   },
@@ -3820,6 +3820,13 @@
      "neg": 0,
      "total": 0,
      "score": null
+    },
+    "20261210": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
     }
    }
   },
@@ -4270,11 +4277,11 @@
      "score": null
     },
     "20261210": {
-     "pos": 0,
+     "pos": 1,
      "neu": 0,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 1,
+     "score": 1.0
     }
    }
   },
@@ -5465,9 +5472,30 @@
      "neg": 0,
      "total": 0,
      "score": null
+    },
+    "20261210": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
+    }
+   }
+  },
+  "A股:600839": {
+   "market": "A股",
+   "code": "600839",
+   "name": "四川长虹",
+   "days": {
+    "20261210": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
     }
    }
   }
  },
- "updated_cst": "2026-12-10 08:25:10"
+ "updated_cst": "2026-12-10 12:10:09"
 }
