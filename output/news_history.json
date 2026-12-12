@@ -29617,9 +29617,361 @@
    "ts": "2026-12-11 17:19",
    "date": "2026-12-11",
    "url": "https://finance.ifeng.com/c/8ymvsBl9mUA"
+  },
+  {
+   "title": "盖茨锐评黄仁勋复职风波：他很出色，但没他英伟达也能蓬勃发展",
+   "source": "IT之家",
+   "section": "全球头条",
+   "ts": "2026-12-12 09:08",
+   "date": "2026-12-12",
+   "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTFBHTU5Xcm9xQWcwMkFRb0JqMnR5b1A0cG84YXJhUF9PRFd2U2oyb1JlZVkwZ1JkYnU5U0lSTFNXdUQwc0FpVS1PZzl5c1M?oc=5"
+  },
+  {
+   "title": "专家解读中央经济工作会议，这些提法值得关注",
+   "source": "自贡网",
+   "section": "全球头条",
+   "ts": "2026-12-12 11:20",
+   "date": "2026-12-12",
+   "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE9sRndORFQ5OTlmV3NzRHA0X1cwbXdNdUxxcW93UEh6V0ktWTl0Z0ZjSXlvc1Yzd2JsREY1dlhiTTBTM1lISm9jUGptSF8weTdKLWc?oc=5"
+  },
+  {
+   "title": "瑞银预计美联储明年1月和3月各加息25个基点",
+   "source": "上观新闻",
+   "section": "全球头条",
+   "ts": "2026-12-12 08:13",
+   "date": "2026-12-12",
+   "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9pNVJQMFhqcHY3VnkxM3Q0Qm9mNUhWWU9xN1NLLWxETzVuRFBOT2J4Tmk5SVpxWU80TTF6ZWlNNlVmeHRBZGZZem9yQk4tUFp1TTNfSFptb01TUQ?oc=5"
+  },
+  {
+   "title": "中欧瑞博：中国权益资产配置窗口渐明",
+   "source": "证券日报",
+   "section": "全球头条",
+   "ts": "2026-12-12 11:56",
+   "date": "2026-12-12",
+   "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5JWEFicHZCLWlhUk55TzVSZHRJMVVBX1U1SjZweERxNTJZb205TVdYaThoYWdkNndJMU1yODQ1VUpQSXhEa1VyZDhhX3FhVjVPVFFNaGZxVzVLdzlGaDZtVG5jbDBLZw?oc=5"
+  },
+  {
+   "title": "培育和激发内需潜力——论学习贯彻中央经济工作会议精神",
+   "source": "大武夷新闻网",
+   "section": "全球头条",
+   "ts": "2026-12-12 09:24",
+   "date": "2026-12-12",
+   "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE45SlB1cldkWk9IODZiOU4yQ2xWSlZvRmtldGJMUDA3ZVlfWkp2MkxKWG43djQ1SUtVX0RwemdZbVVCQVVxSFRMTjJaY3ZLcXRta0ZETF9qckVaWTRJV3BucF91R2w5VVlhV2J0SjJQWQ?oc=5"
+  },
+  {
+   "title": "科技股抛售暂歇！芯片股强劲反弹，博通涨8.7%，美光科技涨6.6%，原油重挫，中概股闪耀",
+   "source": "第一财经",
+   "section": "全球头条",
+   "ts": "2026-12-12 08:39",
+   "date": "2026-12-12",
+   "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE1EVXJFNnhNQmZoTFh6cUZvVVRzWlg0b1pVYVlDUWFZZXI0aUw3OWRJNzFLYndKN3BveE1hZmx0NVY3amp2MmdRYkVkeTZTSWNqR09j?oc=5"
+  },
+  {
+   "title": "中国汽车工业协会：敦促美方停止推进《网联汽车安全法案》的立法进程",
+   "source": "中宏网",
+   "section": "全球头条",
+   "ts": "2026-12-12 09:18",
+   "date": "2026-12-12",
+   "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBpVGh1c3dzX2hhYklTUXFSNzJTQjJrbkxQMmxiMV90Tk15OXlsQ3haTDYtTVNEYXFVN09xZVlUT3U3Nkx1N0U5MUd1Snh1RE9CVXRJVTlBTXFIVjlvc3k4UG5B?oc=5"
+  },
+  {
+   "title": "【供应压力仍存，本周生猪均价继续下探】本周国内生猪价格呈现下滑走势，周均价环比下跌",
+   "source": "东方财富",
+   "section": "东财快讯",
+   "ts": "2026-12-12 14:31",
+   "date": "2026-12-12",
+   "url": "https://finance.sina.cn/7x24/2026-12-12/detail-inkcweqf2881085.d.html"
+  },
+  {
+   "title": "OpenAI Codex负责人Tibo：新模型GPT‑6.3 Astra对时间限制指令响应效果良好。你可以试着对它说：“快点，我两分钟内就要”，或者“这个你可以花二十分钟，不急，我希望成品打磨得很完善”。",
+   "source": "东方财富",
+   "section": "东财快讯",
+   "ts": "2026-12-12 14:18",
+   "date": "2026-12-12",
+   "url": "https://finance.sina.cn/7x24/2026-12-12/detail-inkcweqf2874356.d.html"
+  },
+  {
+   "title": "【英国首相伯纳姆的十年规划被当下多重危机掩盖】英国首相安迪·伯纳姆准备推出一份宏大的十年计划，重塑英国，但他眼下难题缠身：一项棘手的税收政策待抉择，同时他还需要解释自己与曼城足球俱乐部所有者的往来",
+   "source": "东方财富",
+   "section": "东财快讯",
+   "ts": "2026-12-12 14:16",
+   "date": "2026-12-12",
+   "url": "https://finance.sina.cn/7x24/2026-12-12/detail-inkcweqf2873195.d.html"
+  },
+  {
+   "title": "【云南省委原常委王正英已任云南省政协党组成员】据微信公众号“云南政协报”报道，2026年12月11日，云南省政协主席会议成员赴昆明市晋宁区河泊所考古发掘现场和石寨山国家考古遗址公园，开展云南历史文化遗产实地教学。省政协主席刘晓凯出席。",
+   "source": "东方财富",
+   "section": "东财快讯",
+   "ts": "2026-12-12 14:16",
+   "date": "2026-12-12",
+   "url": "https://finance.sina.cn/7x24/2026-12-12/detail-inkcweqr5828596.d.html"
+  },
+  {
+   "title": "【比尔·盖茨回应：和马斯克没有不和】微软联合创始人比尔·盖茨表示，他和全球首富埃隆·马斯克之间没有不和",
+   "source": "东方财富",
+   "section": "东财快讯",
+   "ts": "2026-12-12 14:15",
+   "date": "2026-12-12",
+   "url": "https://finance.sina.cn/7x24/2026-12-12/detail-inkcweqr5828371.d.html"
+  },
+  {
+   "title": "Tech firm snaps up Hong Kong offices at discount amid high Kowloon Bay vacancy",
+   "source": "南华早报 SCMP·Business",
+   "section": "港股新闻源头",
+   "ts": "2026-12-12 11:00",
+   "date": "2026-12-12",
+   "url": "https://www.scmp.com/business/article/3377744/tech-firm-snaps-hong-kong-offices-discount-amid-high-kowloon-bay-vacancy"
+  },
+  {
+   "title": "Hong Kong should waive fares on public transportation for the elderly to tackle loneliness ...",
+   "source": "香港自由新闻 HKFP",
+   "section": "港股新闻源头",
+   "ts": "2026-12-11 23:59",
+   "date": "2026-12-11",
+   "url": "https://hongkongfp.com/2026/12/12/hong-kong-should-waive-fares-on-public-transportation-for-the-elderly-to-tackle-loneliness-and-improve-health/"
+  },
+  {
+   "title": "井贤栋：蚂蚁集团将加大在香港AI战略投入",
+   "source": "财联社·电报",
+   "section": "港股新闻源头",
+   "ts": "2026-12-12 03:45",
+   "date": "2026-12-12",
+   "url": "https://www.cls.cn/detail/2560425"
+  },
+  {
+   "title": "南向资金盘中净买入70亿，恒生科技、恒生互联网日K冲击5连阳！",
+   "source": "同花顺·7×24 要闻",
+   "section": "港股新闻源头",
+   "ts": "2026-12-10 22:54",
+   "date": "2026-12-10",
+   "url": "https://stock.10jqka.com.cn/20261211/c682789041.shtml"
+  },
+  {
+   "title": "瑞银展望2027港股：恒指看26000点 料IPO集资3000—3500亿港元 - Sohu",
+   "source": "Google 新闻·中文港股聚合",
+   "section": "港股新闻源头",
+   "ts": "2026-12-12 11:43",
+   "date": "2026-12-12",
+   "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxOZXRpOVJjeWdFa204dGNpR3ZaOWZQTGZsT2RiMjVCM2w1R2s5OHZfWmludWhSRF9pclFkWDJZN0pZUVlpMC1GWllOUFRDaE5xcVFrVVBVbXkxVEtDMV9jUEJiNzIxbmpuMjhxamlvd0NYSTUtYUMwcTVHdkpSaWROWnJSNVpaSVo5ZTN2TA?oc=5"
+  },
+  {
+   "title": "香港联交所建议将GEM并入主板，为中小企业提供清晰且适当监管的 ...",
+   "source": "中国基金报",
+   "section": "港股新闻源头",
+   "ts": "2026-12-11 17:54",
+   "date": "2026-12-11",
+   "url": "https://www.chnfund.com/article/ARdc6b8879-3a83-aafa-a388-3a257690d41c"
+  },
+  {
+   "title": "蚂蚁集团董事长井贤栋：香港是蚂蚁全球化的重要支点，将加大在港 ...",
+   "source": "经济观察网",
+   "section": "港股新闻源头",
+   "ts": "2026-12-11 23:59",
+   "date": "2026-12-11",
+   "url": "https://www.eeo.com.cn/2026/1212/1123089.shtml"
+  },
+  {
+   "title": "习近平主席赴美国出席二十国集团领导人峰会前瞻",
+   "source": "证券日报网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 21:43",
+   "date": "2026-12-11",
+   "url": "https://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b1ceaafe9a349f6a0f853e9739408eb&url=http%3a%2f%2fwww.zqrb.cn%2ffinance%2fzhongyaoxinwen%2f2026-12-12%2fA1797047509861.html&c=13076106178768958129&mkt=en-us"
+  },
+  {
+   "title": "蒋焘接棒卢放 出任岚图汽车董事长",
+   "source": "证券日报网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 21:35",
+   "date": "2026-12-11",
+   "url": "https://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b1ceaafe9a349f6a0f853e9739408eb&url=http%3a%2f%2fwww.zqrb.cn%2fauto%2fqichedongtai%2f2026-12-12%2fA1797042316036.html&c=5842255557768591533&mkt=en-us"
+  },
+  {
+   "title": "光伏行业启动组件质量提升工作 落后产能有望加速出清",
+   "source": "证券日报网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 21:57",
+   "date": "2026-12-11",
+   "url": "https://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b1ceaafe9a349f6a0f853e9739408eb&url=http%3a%2f%2fwww.zqrb.cn%2ffinance%2fhangyedongtai%2f2026-12-12%2fA1797047509870.html&c=1952095314341101493&mkt=en-us"
+  },
+  {
+   "title": "天弘知名基金经理马龙升任副总，周晓明卸任副总",
+   "source": "中国基金报",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 23:09",
+   "date": "2026-12-11",
+   "url": "https://www.chnfund.com/article/ARcd9b3575-ddef-c52e-cb05-3a257ab5e013"
+  },
+  {
+   "title": "*ST南置12月15日起撤销退市风险警示",
+   "source": "中国基金报",
+   "section": "内地财经媒体",
+   "ts": "2026-12-12 06:33",
+   "date": "2026-12-12",
+   "url": "https://www.chnfund.com/article/AR15783a35-d97c-610b-ad42-3a257a7c8c9c"
+  },
+  {
+   "title": "国际能源署：尽管近期有所缓和，2027年全球柴油市场仍趋紧",
+   "source": "财闻",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 19:39",
+   "date": "2026-12-11",
+   "url": "https://www.caiwennews.com/article/1746816.shtml"
+  },
+  {
+   "title": "又一跨境支付通上线在即 便利内地和澳门居民高效汇款",
+   "source": "经济参考网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 00:00",
+   "date": "2026-12-11",
+   "url": "https://www.jjckb.cn/20261211/5907c28579c3421abee39f6a61e126ff/c.html"
+  },
+  {
+   "title": "Steam 喜加二：《消逝的光芒》系列游戏两款付费 DLC 限时免费领",
+   "source": "IT之家",
+   "section": "内地财经媒体",
+   "ts": "2026-12-12 14:20",
+   "date": "2026-12-12",
+   "url": "https://www.ithome.com/1/040/903.htm"
+  },
+  {
+   "title": "纯电盛、燃油衰，沃尔沃 CEO 塞缪尔森坦言公司处境危急",
+   "source": "IT之家",
+   "section": "内地财经媒体",
+   "ts": "2026-12-12 14:18",
+   "date": "2026-12-12",
+   "url": "https://www.ithome.com/1/040/901.htm"
+  },
+  {
+   "title": "图灵奖得主赫尔曼等超 75 名专家联名呼吁：喊话 Anthropic 和 OpenAI 向研究人员开放前沿 AI 模型",
+   "source": "IT之家",
+   "section": "内地财经媒体",
+   "ts": "2026-12-12 14:07",
+   "date": "2026-12-12",
+   "url": "https://www.ithome.com/1/040/900.htm"
+  },
+  {
+   "title": "知名平台墨鱼旅行爆雷，90后创始人马丽萍凌晨潜逃，在上海机场被 ...",
+   "source": "券商中国",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 00:00",
+   "date": "2026-12-11",
+   "url": "https://www.stcn.com/live/video-detail/27420.html"
+  },
+  {
+   "title": "揭秘涨停丨3股封单金额超3亿元",
+   "source": "券商中国",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 19:46",
+   "date": "2026-12-11",
+   "url": "https://www.stcn.com/article/detail/4378238.html"
+  },
+  {
+   "title": "金饰克价，跌至1100元",
+   "source": "每日经济新闻",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 13:06",
+   "date": "2026-12-11",
+   "url": "https://m.nbd.com.cn/articles/2026-12-11/4675618.html"
+  },
+  {
+   "title": "20cm速递|创新药板块调整，科创创新药ETF国泰（589720）跟踪指数下跌",
+   "source": "每日经济新闻",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 13:48",
+   "date": "2026-12-11",
+   "url": "https://m.nbd.com.cn/articles/2026-12-11/4675651.html"
+  },
+  {
+   "title": "伦敦证券交易所艾德华：IPO市场回暖，明年推出全天候交易平台",
+   "source": "21世纪经济报道",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 23:59",
+   "date": "2026-12-11",
+   "url": "https://m.21jingji.com/article/20261212/herald/20446c2b272cc9635d75104c345da816.html"
+  },
+  {
+   "title": "涉嫌财务造假，晶华微被罚1.1亿元！国泰海通等中介拟先行赔付",
+   "source": "21世纪经济报道",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 23:59",
+   "date": "2026-12-11",
+   "url": "https://m.21jingji.com/article/20261212/herald/349bf619c6408f2a5c99b8c2ba53e51a.html"
+  },
+  {
+   "title": "000826重整告警！退市风险高悬",
+   "source": "21世纪经济报道",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 23:48",
+   "date": "2026-12-11",
+   "url": "https://m.21jingji.com/article/20261212/herald/7edc30f0c9bfcf72fb67957a6babb0c0.html"
+  },
+  {
+   "title": "清晨集体拉升！美联储传来大消息！",
+   "source": "证券之星",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 20:08",
+   "date": "2026-12-11",
+   "url": "https://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b1ceaaf25e349af8ce85d81f53e309b&url=https%3a%2f%2ffinance.stockstar.com%2fSS2026121200007596.shtml&c=786539412342272018&mkt=en-us"
+  },
+  {
+   "title": "积极有为推动经济发展 进一步增强资本市场信心",
+   "source": "和讯网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-12 03:18",
+   "date": "2026-12-12",
+   "url": "https://news.hexun.com/2026-12-12/225414993.html"
+  },
+  {
+   "title": "Anthropic CEO阿莫代伊获选《时代》年度人物，称把重大决定讲给马听",
+   "source": "和讯网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 16:00",
+   "date": "2026-12-11",
+   "url": "https://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b1ceaaf886e4d9db11d552c14c572bb&url=https%3a%2f%2ftech.hexun.com%2f&c=8661374073899612986&mkt=en-us"
+  },
+  {
+   "title": "新易盛近5日震荡弱于大盘，12月11日主力净流入，估值处历史低位",
+   "source": "经济观察网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-12 00:01",
+   "date": "2026-12-12",
+   "url": "https://www.eeo.com.cn/2026/1212/1123153.shtml"
+  },
+  {
+   "title": "新能源车ETF汇添富份额三年缩水逾5亿份，近一年跌超33%处高风险区",
+   "source": "经济观察网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-12 00:04",
+   "date": "2026-12-12",
+   "url": "https://www.eeo.com.cn/2026/1212/1123141.shtml"
+  },
+  {
+   "title": "2027年居民医保个人缴费标准公布！新增107种药品可由医保报销",
+   "source": "经济观察网",
+   "section": "内地财经媒体",
+   "ts": "2026-12-12 06:33",
+   "date": "2026-12-12",
+   "url": "https://www.eeo.com.cn/2026/1212/1123130.shtml"
+  },
+  {
+   "title": "美股收盘：纳指涨1.09%，META涨超5%；存储芯片股大涨，美光涨超6%，SK ...",
+   "source": "凤凰网财经",
+   "section": "内地财经媒体",
+   "ts": "2026-12-12 06:25",
+   "date": "2026-12-12",
+   "url": "https://finance.ifeng.com/c/8ymrwlw0r5p"
+  },
+  {
+   "title": "国电南瑞（600406.SH）脱水研报：首签阿曼2GWh海外储能总包，在手订单 ...",
+   "source": "凤凰网财经",
+   "section": "内地财经媒体",
+   "ts": "2026-12-11 22:10",
+   "date": "2026-12-11",
+   "url": "https://finance.ifeng.com/c/8ynDWOuJvUH"
   }
  ],
- "updated_cst": "2026-12-12 10:54:36",
+ "updated_cst": "2026-12-12 14:35:09",
  "industry_rotation_diag": {
   "ran_at": "2026-11-10 16:31:05",
   "cutoff": "2026-11-10",
