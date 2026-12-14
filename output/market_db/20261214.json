@@ -9,7 +9,7 @@
    "slot": "0800",
    "label": "盘前 08:00",
    "date": "2026-12-14",
-   "pulled_at": "2026-12-14 03:20:20",
+   "pulled_at": "2026-12-14 08:31:08",
    "scheduled_at": "2026-12-14 08:00:00",
    "trading_day": true,
    "sources": {
@@ -20,7 +20,7 @@
      "role": "primary",
      "host": "query1.finance.yahoo.com",
      "error": null,
-     "elapsed_ms": 1235,
+     "elapsed_ms": 1077,
      "quote_time": "2026-12-12 06:15:59",
      "symbols": 37
     },
@@ -920,7 +920,7 @@
     }
    },
    "self_check": {
-    "score": 92,
+    "score": 96,
     "ok": true,
     "checks": [
      {
@@ -931,9 +931,9 @@
      },
      {
       "name": "schedule_window",
-      "ok": false,
+      "ok": true,
       "warn_only": true,
-      "detail": "拉取时刻距计划 ±280 分钟（容差 180）"
+      "detail": "拉取时刻距计划 ±31 分钟（容差 180）"
      },
      {
       "name": "source_available",
@@ -967,13 +967,12 @@
      }
     ],
     "alerts": [
-     "提示·schedule_window：拉取时刻距计划 ±280 分钟（容差 180）",
      "提示·freshness：行情时间不是当天：可能休市或源延迟"
     ]
    },
    "integrity": {
     "algo": "sha256",
-    "hash": "a676b1aa5f07618da5f9f97ae53ed692090d8159ab3a2893703bffd991faa2e3"
+    "hash": "c0f8939e8dca81503c3906a1c5db3064eb40dd9f18c01745b9d7095f927fcd0f"
    }
   }
  },
@@ -986,11 +985,19 @@
     "sources_ok": 1,
     "symbols_ok": 37,
     "score": 92
+   },
+   {
+    "slot": "0800",
+    "pulled_at": "2026-12-14 08:31:08",
+    "overwrote": true,
+    "sources_ok": 1,
+    "symbols_ok": 37,
+    "score": 96
    }
   ],
-  "pull_count": 1
+  "pull_count": 2
  },
- "updated_at": "2026-12-14 03:20:20",
+ "updated_at": "2026-12-14 08:31:08",
  "ai": {
   "row_count": 37,
   "symbols": 37,
@@ -1030,6 +1037,6 @@
  },
  "integrity": {
   "algo": "sha256",
-  "hash": "badfa410ade66572bd1fb603377ca68a401a6bc61a2569eac3980220f9137a40"
+  "hash": "df3e6f70b1466957ce0e2b7b10bd1da870ed8b7ab484b20c7d033f439bcfdeff"
  }
 }
