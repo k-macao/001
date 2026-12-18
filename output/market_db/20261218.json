@@ -1,0 +1,1032 @@
+{
+ "schema": "octopus-market-db/2",
+ "db_date": "2026-12-18",
+ "date_compact": "20261218",
+ "timezone": "Asia/Shanghai",
+ "created_at": "2026-12-18 12:59:50",
+ "slots": {
+  "1230": {
+   "slot": "1230",
+   "label": "午间 12:30",
+   "date": "2026-12-18",
+   "pulled_at": "2026-12-18 12:59:50",
+   "scheduled_at": "2026-12-18 12:30:00",
+   "trading_day": true,
+   "sources": {
+    "yahoo": {
+     "key": "yahoo",
+     "label": "Yahoo Finance chart（主源）",
+     "status": "ok",
+     "role": "primary",
+     "host": "query1.finance.yahoo.com",
+     "error": null,
+     "elapsed_ms": 572,
+     "quote_time": "2026-12-18 12:44:48",
+     "symbols": 37
+    },
+    "eastmoney": {
+     "key": "eastmoney",
+     "label": "东方财富 push2 行情快照（备用源）",
+     "status": "standby",
+     "role": "backup",
+     "host": "",
+     "error": null,
+     "elapsed_ms": 0,
+     "quote_time": null,
+     "symbols": 0
+    },
+    "tencent": {
+     "key": "tencent",
+     "label": "腾讯财经 qt.gtimg.cn（备用源）",
+     "status": "standby",
+     "role": "backup",
+     "host": "",
+     "error": null,
+     "elapsed_ms": 0,
+     "quote_time": null,
+     "symbols": 0
+    },
+    "sina": {
+     "key": "sina",
+     "label": "新浪财经 hq.sinajs.cn（备用源）",
+     "status": "standby",
+     "role": "backup",
+     "host": "",
+     "error": null,
+     "elapsed_ms": 0,
+     "quote_time": null,
+     "symbols": 0
+    },
+    "tdx": {
+     "key": "tdx",
+     "label": "通达信行情 mootdx（沪深 · 备用源）",
+     "status": "standby",
+     "role": "backup",
+     "host": "",
+     "error": null,
+     "elapsed_ms": 0,
+     "quote_time": null,
+     "symbols": 0
+    },
+    "em_kline": {
+     "key": "em_kline",
+     "label": "东方财富 push2his 日K收盘（兜底备用源）",
+     "status": "standby",
+     "role": "backup",
+     "host": "",
+     "error": null,
+     "elapsed_ms": 0,
+     "quote_time": null,
+     "symbols": 0
+    }
+   },
+   "quotes": {
+    "^HSI": {
+     "name": "恒生指数",
+     "market": "HK",
+     "price": 22054.65,
+     "prev_close": 21956.8,
+     "change_pct": 0.4456,
+     "open": null,
+     "high": 22194.42,
+     "low": 22039.39,
+     "volume": 0.0,
+     "amount": null,
+     "quote_time": "2026-12-18 12:05:00",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "^HSTECH": {
+     "name": "恒生科技",
+     "market": "HK",
+     "price": 3554.57,
+     "prev_close": 3553.97,
+     "change_pct": 0.0169,
+     "open": null,
+     "high": 3618.8,
+     "low": 3553.59,
+     "volume": 0.0,
+     "amount": null,
+     "quote_time": "2026-12-18 12:05:00",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "^HSCEI": {
+     "name": "国企指数",
+     "market": "HK",
+     "price": 7530.82,
+     "prev_close": 7487.92,
+     "change_pct": 0.5729,
+     "open": null,
+     "high": 7582.55,
+     "low": 7523.82,
+     "volume": 0.0,
+     "amount": null,
+     "quote_time": "2026-12-18 12:05:00",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "000001.SS": {
+     "name": "上证指数",
+     "market": "A",
+     "price": 3626.22,
+     "prev_close": 3622.14,
+     "change_pct": 0.1126,
+     "open": null,
+     "high": 3641.237,
+     "low": 3620.589,
+     "volume": 4258169420.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:30:14",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "399001.SZ": {
+     "name": "深证成指",
+     "market": "A",
+     "price": 10801.287,
+     "prev_close": 10806.2,
+     "change_pct": -0.0455,
+     "open": null,
+     "high": 10917.909,
+     "low": 10788.129,
+     "volume": 4201508942.0,
+     "amount": null,
+     "quote_time": "2026-12-18 12:44:07",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "399006.SZ": {
+     "name": "创业板指",
+     "market": "A",
+     "price": 2364.0576,
+     "prev_close": 2366.4714,
+     "change_pct": -0.102,
+     "open": null,
+     "high": 2397.7595,
+     "low": 2360.8345,
+     "volume": 1251068298.0,
+     "amount": null,
+     "quote_time": "2026-12-18 12:44:22",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "^DJI": {
+     "name": "道琼斯",
+     "market": "US",
+     "price": 48973.79,
+     "prev_close": 47916.4,
+     "change_pct": 2.2067,
+     "open": null,
+     "high": 48985.3,
+     "low": 48154.67,
+     "volume": 806326016.0,
+     "amount": null,
+     "quote_time": "2026-12-18 06:04:58",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "^GSPC": {
+     "name": "标普500",
+     "market": "US",
+     "price": 7196.6,
+     "prev_close": 6974.08,
+     "change_pct": 3.1907,
+     "open": null,
+     "high": 7198.5,
+     "low": 7055.47,
+     "volume": 3752076000.0,
+     "amount": null,
+     "quote_time": "2026-12-18 05:00:00",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "^IXIC": {
+     "name": "纳斯达克",
+     "market": "US",
+     "price": 24420.176,
+     "prev_close": 23448.498,
+     "change_pct": 4.1439,
+     "open": null,
+     "high": 24424.713,
+     "low": 23860.512,
+     "volume": 8404252000.0,
+     "amount": null,
+     "quote_time": "2026-12-18 06:15:59",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "MSFT": {
+     "name": "微软",
+     "market": "US",
+     "price": 439.2,
+     "prev_close": 422.29,
+     "change_pct": 4.0044,
+     "open": null,
+     "high": 441.96,
+     "low": 431.2,
+     "volume": 35083352.0,
+     "amount": null,
+     "quote_time": "2026-12-18 05:00:01",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "META": {
+     "name": "Meta",
+     "market": "US",
+     "price": 703.8,
+     "prev_close": 677.91,
+     "change_pct": 3.8191,
+     "open": null,
+     "high": 712.45,
+     "low": 687.5,
+     "volume": 16946790.0,
+     "amount": null,
+     "quote_time": "2026-12-18 05:00:01",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "600519.SS": {
+     "name": "贵州茅台",
+     "market": "A",
+     "price": 1506.0,
+     "prev_close": 1486.4,
+     "change_pct": 1.3186,
+     "open": null,
+     "high": 1509.2,
+     "low": 1486.6,
+     "volume": 1498610.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:29:56",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "300750.SZ": {
+     "name": "宁德时代",
+     "market": "A",
+     "price": 207.22,
+     "prev_close": 206.73,
+     "change_pct": 0.237,
+     "open": null,
+     "high": 210.83,
+     "low": 206.1,
+     "volume": 18963495.0,
+     "amount": null,
+     "quote_time": "2026-12-18 12:44:37",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "300308.SZ": {
+     "name": "中际旭创",
+     "market": "A",
+     "price": 459.18,
+     "prev_close": 457.99,
+     "change_pct": 0.2598,
+     "open": null,
+     "high": 471.0,
+     "low": 453.68,
+     "volume": 24840948.0,
+     "amount": null,
+     "quote_time": "2026-12-18 12:44:07",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "002594.SZ": {
+     "name": "比亚迪",
+     "market": "A",
+     "price": 74.57,
+     "prev_close": 74.59,
+     "change_pct": -0.0268,
+     "open": null,
+     "high": 75.38,
+     "low": 74.43,
+     "volume": 8574894.0,
+     "amount": null,
+     "quote_time": "2026-12-18 12:43:54",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "600036.SS": {
+     "name": "招商银行",
+     "market": "A",
+     "price": 42.39,
+     "prev_close": 42.24,
+     "change_pct": 0.3551,
+     "open": null,
+     "high": 42.54,
+     "low": 42.01,
+     "volume": 33139410.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:29:59",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "601318.SS": {
+     "name": "中国平安",
+     "market": "A",
+     "price": 53.61,
+     "prev_close": 53.46,
+     "change_pct": 0.2806,
+     "open": null,
+     "high": 53.88,
+     "low": 53.3,
+     "volume": 21995273.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:30:02",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "000858.SZ": {
+     "name": "五粮液",
+     "market": "A",
+     "price": 76.03,
+     "prev_close": 75.98,
+     "change_pct": 0.0658,
+     "open": null,
+     "high": 76.57,
+     "low": 75.88,
+     "volume": 7291958.0,
+     "amount": null,
+     "quote_time": "2026-12-18 12:44:06",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "000333.SZ": {
+     "name": "美的集团",
+     "market": "A",
+     "price": 92.71,
+     "prev_close": 92.53,
+     "change_pct": 0.1945,
+     "open": null,
+     "high": 93.07,
+     "low": 91.54,
+     "volume": 11227613.0,
+     "amount": null,
+     "quote_time": "2026-12-18 12:44:48",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "0700.HK": {
+     "name": "腾讯控股",
+     "market": "HK",
+     "price": 340.8,
+     "prev_close": 342.0,
+     "change_pct": -0.3509,
+     "open": null,
+     "high": 347.6,
+     "low": 340.4,
+     "volume": 6601933.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:58",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "9988.HK": {
+     "name": "阿里巴巴-W",
+     "market": "HK",
+     "price": 81.0,
+     "prev_close": 82.0,
+     "change_pct": -1.2195,
+     "open": null,
+     "high": 83.2,
+     "low": 80.85,
+     "volume": 27207297.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:59",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "3690.HK": {
+     "name": "美团-W",
+     "market": "HK",
+     "price": 67.55,
+     "prev_close": 68.05,
+     "change_pct": -0.7348,
+     "open": null,
+     "high": 68.85,
+     "low": 67.5,
+     "volume": 9373027.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:58",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "1810.HK": {
+     "name": "小米集团-W",
+     "market": "HK",
+     "price": 24.46,
+     "prev_close": 24.16,
+     "change_pct": 1.2417,
+     "open": null,
+     "high": 24.78,
+     "low": 24.24,
+     "volume": 36722606.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:51",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "1299.HK": {
+     "name": "友邦保险",
+     "market": "HK",
+     "price": 69.75,
+     "prev_close": 69.3,
+     "change_pct": 0.6494,
+     "open": null,
+     "high": 70.45,
+     "low": 69.6,
+     "volume": 14074330.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:38",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "0005.HK": {
+     "name": "汇丰控股",
+     "market": "HK",
+     "price": 119.2,
+     "prev_close": 117.2,
+     "change_pct": 1.7065,
+     "open": null,
+     "high": 119.7,
+     "low": 118.6,
+     "volume": 5048614.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:50",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "0939.HK": {
+     "name": "建设银行",
+     "market": "HK",
+     "price": 10.15,
+     "prev_close": 9.885,
+     "change_pct": 2.6808,
+     "open": null,
+     "high": 10.17,
+     "low": 9.95,
+     "volume": 89744468.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:58",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "0941.HK": {
+     "name": "中国移动",
+     "market": "HK",
+     "price": 77.95,
+     "prev_close": 77.35,
+     "change_pct": 0.7757,
+     "open": null,
+     "high": 78.1,
+     "low": 77.45,
+     "volume": 6243657.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:50",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "0388.HK": {
+     "name": "香港交易所",
+     "market": "HK",
+     "price": 352.2,
+     "prev_close": 349.6,
+     "change_pct": 0.7437,
+     "open": null,
+     "high": 354.0,
+     "low": 350.2,
+     "volume": 930779.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:52",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "0981.HK": {
+     "name": "中芯国际",
+     "market": "HK",
+     "price": 50.55,
+     "prev_close": 50.1,
+     "change_pct": 0.8982,
+     "open": null,
+     "high": 52.0,
+     "low": 50.55,
+     "volume": 24645690.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:55",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "1211.HK": {
+     "name": "比亚迪股份",
+     "market": "HK",
+     "price": 55.15,
+     "prev_close": 55.3,
+     "change_pct": -0.2712,
+     "open": null,
+     "high": 56.6,
+     "low": 55.15,
+     "volume": 8482509.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:59",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "1024.HK": {
+     "name": "快手-W",
+     "market": "HK",
+     "price": 21.14,
+     "prev_close": 21.18,
+     "change_pct": -0.1889,
+     "open": null,
+     "high": 21.28,
+     "low": 20.78,
+     "volume": 21453398.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:58",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "9618.HK": {
+     "name": "京东集团-SW",
+     "market": "HK",
+     "price": 103.4,
+     "prev_close": 103.4,
+     "change_pct": 0.0,
+     "open": null,
+     "high": 104.9,
+     "low": 103.4,
+     "volume": 1464903.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:57",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "0883.HK": {
+     "name": "中国海洋石油",
+     "market": "HK",
+     "price": 21.64,
+     "prev_close": 21.36,
+     "change_pct": 1.3109,
+     "open": null,
+     "high": 21.9,
+     "low": 21.56,
+     "volume": 23277082.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:25",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "2318.HK": {
+     "name": "中国平安",
+     "market": "HK",
+     "price": 49.76,
+     "prev_close": 49.52,
+     "change_pct": 0.4847,
+     "open": null,
+     "high": 50.2,
+     "low": 49.76,
+     "volume": 7797748.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:45",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "2020.HK": {
+     "name": "安踏体育",
+     "market": "HK",
+     "price": 78.65,
+     "prev_close": 78.45,
+     "change_pct": 0.2549,
+     "open": null,
+     "high": 79.0,
+     "low": 78.0,
+     "volume": 1900673.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:23",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "9999.HK": {
+     "name": "网易-S",
+     "market": "HK",
+     "price": 166.4,
+     "prev_close": 166.6,
+     "change_pct": -0.12,
+     "open": null,
+     "high": 168.6,
+     "low": 165.8,
+     "volume": 1745722.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:48",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    },
+    "2269.HK": {
+     "name": "药明生物",
+     "market": "HK",
+     "price": 48.4,
+     "prev_close": 46.9,
+     "change_pct": 3.1983,
+     "open": null,
+     "high": 48.78,
+     "low": 47.28,
+     "volume": 11781080.0,
+     "amount": null,
+     "quote_time": "2026-12-18 11:59:54",
+     "source": "yahoo",
+     "source_label": "Yahoo Finance chart（主源）",
+     "source_role": "主源",
+     "is_backup": false,
+     "sources": [
+      "yahoo"
+     ],
+     "n_sources": 1
+    }
+   },
+   "source_summary": {
+    "mode": "single_with_backup",
+    "primary_source": "yahoo",
+    "active_sources": [
+     "yahoo"
+    ],
+    "backup_sources_used": [],
+    "standby_sources": [
+     "eastmoney",
+     "tencent",
+     "sina",
+     "tdx",
+     "em_kline"
+    ],
+    "sources_ok": 1,
+    "sources_total": 6,
+    "symbols_total": 37,
+    "symbols_ok": 37,
+    "primary_hit": 37,
+    "backup_hit": 0,
+    "prices": {
+     "^HSI": 22054.65,
+     "^HSTECH": 3554.57,
+     "^HSCEI": 7530.82,
+     "000001.SS": 3626.22,
+     "399001.SZ": 10801.287,
+     "399006.SZ": 2364.0576,
+     "^DJI": 48973.79,
+     "^GSPC": 7196.6,
+     "^IXIC": 24420.176,
+     "MSFT": 439.2,
+     "META": 703.8,
+     "600519.SS": 1506.0,
+     "300750.SZ": 207.22,
+     "300308.SZ": 459.18,
+     "002594.SZ": 74.57,
+     "600036.SS": 42.39,
+     "601318.SS": 53.61,
+     "000858.SZ": 76.03,
+     "000333.SZ": 92.71,
+     "0700.HK": 340.8,
+     "9988.HK": 81.0,
+     "3690.HK": 67.55,
+     "1810.HK": 24.46,
+     "1299.HK": 69.75,
+     "0005.HK": 119.2,
+     "0939.HK": 10.15,
+     "0941.HK": 77.95,
+     "0388.HK": 352.2,
+     "0981.HK": 50.55,
+     "1211.HK": 55.15,
+     "1024.HK": 21.14,
+     "9618.HK": 103.4,
+     "0883.HK": 21.64,
+     "2318.HK": 49.76,
+     "2020.HK": 78.65,
+     "9999.HK": 166.4,
+     "2269.HK": 48.4
+    }
+   },
+   "self_check": {
+    "score": 100,
+    "ok": true,
+    "checks": [
+     {
+      "name": "slot_valid",
+      "ok": true,
+      "warn_only": false,
+      "detail": "时段 1230 ∈ ['0800', '1230', '1700']"
+     },
+     {
+      "name": "schedule_window",
+      "ok": true,
+      "warn_only": true,
+      "detail": "拉取时刻距计划 ±30 分钟（容差 180）"
+     },
+     {
+      "name": "source_available",
+      "ok": true,
+      "warn_only": false,
+      "detail": "启用源 1（yahoo） · 备用待命 5"
+     },
+     {
+      "name": "symbol_coverage",
+      "ok": true,
+      "warn_only": false,
+      "detail": "标的覆盖 37/37（100%，下限 80%）"
+     },
+     {
+      "name": "numeric_sanity",
+      "ok": true,
+      "warn_only": false,
+      "detail": "全部价格 >0 且涨跌幅在容差内"
+     },
+     {
+      "name": "slot_jump",
+      "ok": true,
+      "warn_only": false,
+      "detail": "无可比时段"
+     },
+     {
+      "name": "freshness",
+      "ok": true,
+      "warn_only": true,
+      "detail": "本时段存在当天行情"
+     }
+    ],
+    "alerts": []
+   },
+   "integrity": {
+    "algo": "sha256",
+    "hash": "9b109b27c85062515481b50c0d80503a5c3ed604532882e791aedffab9e333b1"
+   }
+  }
+ },
+ "audit": {
+  "pulls": [
+   {
+    "slot": "1230",
+    "pulled_at": "2026-12-18 12:59:50",
+    "overwrote": false,
+    "sources_ok": 1,
+    "symbols_ok": 37,
+    "score": 100
+   }
+  ],
+  "pull_count": 1
+ },
+ "updated_at": "2026-12-18 12:59:50",
+ "ai": {
+  "row_count": 37,
+  "symbols": 37,
+  "slots_present": [
+   "1230"
+  ],
+  "feature_names": [
+   "price",
+   "change_pct",
+   "prev_close",
+   "open",
+   "high",
+   "low",
+   "volume",
+   "amount",
+   "spread_pct",
+   "n_sources",
+   "confidence",
+   "n_lagged",
+   "slot_index",
+   "ret_prev_slot",
+   "ret_day_open",
+   "ret_1d",
+   "ret_5d",
+   "vol_5d",
+   "pe",
+   "pb",
+   "total_mv",
+   "float_mv",
+   "days_since_action"
+  ],
+  "label_names": [
+   "next_slot_ret",
+   "eod_ret",
+   "next_day_eod_ret"
+  ]
+ },
+ "integrity": {
+  "algo": "sha256",
+  "hash": "1fdecabb5f24f9225006de1ff816743ed44d548c72b428dcfed8fe73a9d3b683"
+ }
+}
