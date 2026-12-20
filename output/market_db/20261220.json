@@ -977,7 +977,7 @@
    "slot": "1700",
    "label": "盘后 17:00",
    "date": "2026-12-20",
-   "pulled_at": "2026-12-20 18:17:15",
+   "pulled_at": "2026-12-20 23:01:48",
    "scheduled_at": "2026-12-20 17:00:00",
    "trading_day": false,
    "sources": {
@@ -988,7 +988,7 @@
      "role": "primary",
      "host": "query1.finance.yahoo.com",
      "error": null,
-     "elapsed_ms": 1090,
+     "elapsed_ms": 530,
      "quote_time": "2026-12-19 06:15:59",
      "symbols": 37
     },
@@ -1032,7 +1032,7 @@
      "role": "backup",
      "host": "",
      "error": "8.129.13.54:7709 TCP 预检失败（TimeoutError）；120.24.149.49:7709 TCP 预检失败（TimeoutError）；47.113.94.204:7709 TCP 预检失败（TimeoutError）",
-     "elapsed_ms": 10594,
+     "elapsed_ms": 10847,
      "quote_time": null,
      "symbols": 0
     },
@@ -1887,7 +1887,7 @@
     }
    },
    "self_check": {
-    "score": 100,
+    "score": 96,
     "ok": true,
     "checks": [
      {
@@ -1898,9 +1898,9 @@
      },
      {
       "name": "schedule_window",
-      "ok": true,
+      "ok": false,
       "warn_only": true,
-      "detail": "拉取时刻距计划 ±77 分钟（容差 180）"
+      "detail": "拉取时刻距计划 ±362 分钟（容差 180）"
      },
      {
       "name": "source_available",
@@ -1933,11 +1933,13 @@
       "detail": "非交易日（休市）：沿用最近收盘，不计缺陷"
      }
     ],
-    "alerts": []
+    "alerts": [
+     "提示·schedule_window：拉取时刻距计划 ±362 分钟（容差 180）"
+    ]
    },
    "integrity": {
     "algo": "sha256",
-    "hash": "7d7d7327dbfa02ab4ba28d080ca301d3143e2eff9a3e23cfcd8a7b6a4c919895"
+    "hash": "1d9a0d3e37fb9b14247cde94ad80ed3a42815fed45566b32efcc6f9721416de6"
    }
   }
  },
@@ -1958,11 +1960,19 @@
     "sources_ok": 1,
     "symbols_ok": 37,
     "score": 100
+   },
+   {
+    "slot": "1700",
+    "pulled_at": "2026-12-20 23:01:48",
+    "overwrote": true,
+    "sources_ok": 1,
+    "symbols_ok": 37,
+    "score": 96
    }
   ],
-  "pull_count": 2
+  "pull_count": 3
  },
- "updated_at": "2026-12-20 18:17:15",
+ "updated_at": "2026-12-20 23:01:48",
  "ai": {
   "row_count": 74,
   "symbols": 37,
@@ -2003,6 +2013,6 @@
  },
  "integrity": {
   "algo": "sha256",
-  "hash": "eefca6c95d395240f29c24675f3c88e3db43485a0e2f152b07e69c1faeddfe6a"
+  "hash": "d744e98da1abdae960831efe6147efd5c01abb0a698875a56d5fcbe7c79b5c95"
  }
 }
