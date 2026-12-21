@@ -357,11 +357,11 @@
      "score": 0.0
     },
     "20261221": {
-     "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "pos": 1,
+     "neu": 2,
+     "neg": 1,
+     "total": 4,
+     "score": 0.0
     }
    }
   },
@@ -726,6 +726,13 @@
      "neg": 0,
      "total": 0,
      "score": null
+    },
+    "20261221": {
+     "pos": 1,
+     "neu": 0,
+     "neg": 0,
+     "total": 1,
+     "score": 1.0
     }
    }
   },
@@ -1050,11 +1057,11 @@
      "score": null
     },
     "20261221": {
-     "pos": 0,
+     "pos": 4,
      "neu": 0,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 4,
+     "score": 1.0
     }
    }
   },
@@ -1334,6 +1341,13 @@
      "neu": 1,
      "neg": 0,
      "total": 1,
+     "score": 0.0
+    },
+    "20261221": {
+     "pos": 1,
+     "neu": 3,
+     "neg": 1,
+     "total": 5,
      "score": 0.0
     }
    }
@@ -1659,11 +1673,11 @@
      "score": 0.0
     },
     "20261221": {
-     "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "pos": 1,
+     "neu": 2,
+     "neg": 1,
+     "total": 4,
+     "score": 0.0
     }
    }
   },
@@ -2618,11 +2632,11 @@
      "score": null
     },
     "20261221": {
-     "pos": 0,
+     "pos": 3,
      "neu": 0,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 3,
+     "score": 1.0
     }
    }
   },
@@ -3276,11 +3290,11 @@
      "score": -0.0909
     },
     "20261221": {
-     "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "pos": 1,
+     "neu": 3,
+     "neg": 1,
+     "total": 5,
+     "score": 0.0
     }
    }
   },
@@ -3976,11 +3990,11 @@
      "score": null
     },
     "20261221": {
-     "pos": 0,
+     "pos": 1,
      "neu": 0,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 1,
+     "score": 1.0
     }
    }
   },
@@ -4698,10 +4712,10 @@
     },
     "20261221": {
      "pos": 0,
-     "neu": 0,
+     "neu": 1,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 1,
+     "score": 0.0
     }
    }
   },
@@ -5110,11 +5124,11 @@
      "score": null
     },
     "20261221": {
-     "pos": 0,
+     "pos": 1,
      "neu": 0,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 1,
+     "score": 1.0
     }
    }
   },
@@ -5420,9 +5434,9 @@
     "20261221": {
      "pos": 0,
      "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neg": 1,
+     "total": 1,
+     "score": -1.0
     }
    }
   },
@@ -5789,7 +5803,21 @@
      "score": null
     }
    }
+  },
+  "A股:002268": {
+   "market": "A股",
+   "code": "002268",
+   "name": "电科网安",
+   "days": {
+    "20261221": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
+    }
+   }
   }
  },
- "updated_cst": "2026-12-21 01:46:06"
+ "updated_cst": "2026-12-21 15:24:26"
 }
