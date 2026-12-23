@@ -358,8 +358,10 @@ class ResearchRiskReportTests(unittest.TestCase):
         base.update(kwargs)
         return base
 
-    def test_block_sits_after_beginner_tips_and_before_forecast_in_every_theme(self):
-        self.assertEqual(self.pipeline.SECTION_TITLE_RESEARCH_RISK, "⚠️ AI 风浪预警信号提示")
+    def test_block_is_own_section_after_forecast_in_every_theme(self):
+        # 2026-12-22：风浪预警从卷首子块改为独立栏目（RESEARCH RISK，③推演组），
+        # 排在今日预判（→速查卡→事实/舆情）之后、资金流动性与板块轮动之间；
+        # 栏目名由栏目标题承担（块内 heading=False 不再重复小标）。
         data = self._data()
         for theme in self.pipeline.PUSH_THEMES:
             with self.subTest(theme=theme):
@@ -373,28 +375,27 @@ class ResearchRiskReportTests(unittest.TestCase):
                                  f"{theme}: 整篇只能出现一处")
                 self.assertNotIn("研报 AI 风险点提示", visible,
                                  f"{theme}: 2026-11-30 更名后旧栏目名不得再出现在可见版面")
-                self.assertLess(html.index("新手三句话"),
+                # 先结论后行动（预判→速查卡），风险在正文后段③组，不再压在卷首最前
+                self.assertLess(html.index(self.pipeline.SECTION_TITLE_FORECAST),
+                                html.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
+                                f"{theme}: 速查卡必须紧随今日预判之后")
+                self.assertLess(html.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
                                 html.index(self.pipeline.SECTION_TITLE_RESEARCH_RISK),
-                                f"{theme}: 必须排在新手三句话之后")
-                self.assertLess(html.index(self.pipeline.SECTION_TITLE_RESEARCH_RISK),
-                                html.index(self.pipeline.SECTION_TITLE_FORECAST),
-                                f"{theme}: 必须在正文（今日预判）之前")
-                # 不进正文编号序列：风险块仍在卷首；正文栏首是前置的速查卡
-                # （原 24 号，2026-11-04 移到本块之后），再是今日预判
+                                f"{theme}: 风浪预警必须排在正文（速查卡）之后")
                 parts = self.pipeline._collect_report_parts(
                     data, self.pipeline.GUIZANG_KIT, date_str="20260802",
                     research_risk=self._result())
                 kickers = [s[0] for s in parts["sections"]]
-                self.assertEqual(kickers[0], "SHORT CARD")
-                self.assertLess(kickers.index("SHORT CARD"), kickers.index("FORECAST"))
-                self.assertNotIn("RESEARCH RISK", kickers)
-                # 可见顺序：研报风险点（卷首）→ 速查卡 → 今日预判
-                self.assertLess(html.index(self.pipeline.SECTION_TITLE_RESEARCH_RISK),
-                                html.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
-                                f"{theme}: 速查卡必须紧随研报风险点之后")
-                self.assertLess(html.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
-                                html.index(self.pipeline.SECTION_TITLE_FORECAST),
-                                f"{theme}: 速查卡必须在今日预判之前")
+                self.assertEqual(kickers[0], "FORECAST")
+                self.assertEqual(kickers[1], "SHORT CARD")
+                self.assertIn("RESEARCH RISK", kickers)
+                if "LIQUIDITY FLOW" in kickers:
+                    self.assertLess(kickers.index("LIQUIDITY FLOW"),
+                                    kickers.index("RESEARCH RISK"))
+                if "SECTOR ROTATION" in kickers:
+                    self.assertLess(kickers.index("RESEARCH RISK"),
+                                    kickers.index("SECTOR ROTATION"))
+                self.assertLess(kickers.index("RESEARCH RISK"), kickers.index("SUMMARY"))
 
     def test_verbatim_render_escaped_no_links_no_invented_rows(self):
         parts = self.pipeline._collect_report_parts(
@@ -426,9 +427,10 @@ class ResearchRiskReportTests(unittest.TestCase):
             research_risk=res)
         html = parts["research_risk_html"]
         # 007 原文段首旧名 → 本仓更名后的展示标题（2026-11-30），正文逐字一致
-        expected = re.sub(
-            r"\s+", "", section.replace("## ⚠️ 研报 AI 风险点提示", "⚠️ AI 风浪预警信号提示")
-            .replace("**", "").replace("- ", ""))
+        # 2026-12-22 起栏目名由独立栏目标题承担（块内不再渲染小标）：
+        # 期望文本去掉 007 段首标题行本身，正文部分仍须逐字一致。
+        section_body = re.sub(r"^#{1,2}(?!#)\s+.*\n", "", section, count=1, flags=re.M)
+        expected = re.sub(r"\s+", "", section_body.replace("**", "").replace("- ", ""))
         # 去掉 data-rr-compact 隐藏摘要与主题列表符（◆ 等价于 md 的「-」）后，
         # 可见正文必须与 007 原文逐字一致
         text = re.sub(r"\s+", "", re.sub(r"<[^>]+>", "",
@@ -470,7 +472,9 @@ class ResearchRiskReportTests(unittest.TestCase):
                       "空样本也必须出栏目，且用 007 原文句")
         self.assertNotIn("未检出研报风险线索（自创句不应出现）", html)
 
-    def test_bagua_off_still_keeps_the_block_in_opening(self):
+    def test_bagua_off_keeps_risk_as_own_section_and_tips_in_card(self):
+        # 2026-12-22：风险提示已独立成栏，与卷首/卦象开关无关；
+        # 卦象关掉时只影响新手三句话落点（回落速查卡末尾），风险栏照常在。
         import octopus_bagua as bagua
         data = self._data()
         with patch.object(bagua, "ENABLED", False):
@@ -478,8 +482,11 @@ class ResearchRiskReportTests(unittest.TestCase):
                 data, self.pipeline.GUIZANG_KIT, date_str="20260802",
                 research_risk=self._result())
             opening = self.pipeline._poetry_sea_section(parts, self.pipeline.GUIZANG_KIT)
-        self.assertIn(self.pipeline.SECTION_TITLE_RESEARCH_RISK, opening)
+        self.assertNotIn(self.pipeline.SECTION_TITLE_RESEARCH_RISK, opening,
+                         "风险提示不再进卷首栏目")
         self.assertNotIn("新手三句话", opening, "卦象关闭时三句话回落速查卡末尾")
+        kickers = [s[0] for s in parts["sections"]]
+        self.assertIn("RESEARCH RISK", kickers, "卦象关闭不影响风险独立栏目")
 
     def test_env_switch_turns_the_block_off(self):
         with patch.object(self.pipeline, "RESEARCH_RISK_ENABLED", False):

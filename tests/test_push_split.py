@@ -10,7 +10,9 @@
     回退一对一；Actions 工作流 Secret 缺省时兜底群组 oai.1；PUSHPLUS_MODE=one2one 可
     显式改回一对一直发自己；显式 topic 参数优先；
   - 微信推送标题（build_push_title）：[OCTOPUS] 关键词前缀、(强制) / (状态) 标记位置、
-    时间戳永远在末尾、四条推送路径共用一个出口、分条 (i/N) 不挤掉推送时刻。
+    时间戳永远在末尾、四条推送路径共用一个出口、分条 (i/N) 不挤掉推送时刻；
+  - 微信版收口（2026-12-22）：整份文档转正文片段（无 title/文档壳）、卷首诗卦
+    移至全文最后、刊头 <h1> 与 AI 结论表头行在推送版消失（pipeline 模块说明第 41 条）。
 """
 import importlib.util
 import io
@@ -211,9 +213,9 @@ class SplitHtmlForPushTests(unittest.TestCase):
         tail = html[foot + len(pipeline.DOC_FOOT_MARK):]
         chunks = []
         for index, part in enumerate(parts, 1):
-            head = _TITLE_RE.sub(
-                lambda m: f"{m.group(1)}{m.group(2)}（第 {index}/{len(parts)} 条）{m.group(3)}",
-                shell, count=1)
+            # 2026-12-22 起分条不再改 <title> 拼条序（片段化后宿主会把 title
+            # 渲染成正文大字，见微信截图）：每条头就是原外壳本身。
+            head = shell
             self.assertTrue(part.startswith(head), "每条都要带完整刊头")
             self.assertTrue(part.endswith(tail), "每条都要带页脚与闭合标签")
             inner = part[len(head):len(part) - len(tail)]
@@ -323,7 +325,10 @@ class StyledDeliveryTests(unittest.TestCase):
         with patch.object(pipeline, "_push_one_message", return_value=True) as send:
             self.assertTrue(pipeline.push_to_wechat("上水日报", html, token="test-token"))
         sent = send.call_args.args[1]
-        self.assertIn(f'color:{pipeline.D_GRAY}">档案深灰', sent)
+        self.assertIn(f'color:{pipeline.D_GRAY}', sent)
+        self.assertIn('档案深灰', sent)
+        # 推送片段化后主题认首个容器的 data 属性（文档壳里的 meta 已去掉）
+        self.assertIn('data-octopus-theme="dossier"', sent)
         self.assertIn(f'background:{pipeline.D_PAPER};color:{pipeline.D_INK}">未设字色', sent)
         self.assertNotIn('color:#222', sent)
         # 浅灰画布 #F1F1F1 不能被灰字强制门禁误判成「浅灰文字」而改深
@@ -354,7 +359,11 @@ class StyledDeliveryTests(unittest.TestCase):
         for part in sent:
             self.assertLessEqual(len(part), limit)
             self.assertTrue(_balanced(part))
-            self.assertIn('name="octopus-theme" content="dossier"', part)
+            self.assertIn('data-octopus-theme="dossier"', part)
+            # 发往微信的是正文片段：无文档壳 / 无 title（截图里被渲染成正文大字那个）
+            self.assertNotIn("<!DOCTYPE", part)
+            self.assertNotIn("<title", part)
+            self.assertNotIn("<body", part)
             self.assertIn("AKTE", part)
             self.assertIn(pipeline.D_TAB, part)  # 分条横幅也应与档案纸风格一致
             self.assertNotIn("推送精简排版", part)
@@ -535,8 +544,78 @@ class PushRateLimitTests(unittest.TestCase):
         self.assertEqual(clock.slept, [])
 
 
+class WechatFragmentTests(unittest.TestCase):
+    """2026-12-22 微信版收口（模块说明第 41 条）：截图里的黑空大字与三重标题。
+
+    - _html_fragment_for_push：去文档壳/title/meta/刊头 h1，补 data-octopus-theme，
+      更新时间去秒，删 AI 结论表头行与「本栏结论」标签格（结论文字保留）；
+    - _move_opening_section_to_end：卷首诗卦整栏移到收尾之后（只在推送边界）；
+    - push_to_wechat 发出的每条都不含 <!DOCTYPE/<head>/<title>/<body>。
+    """
+
+    def test_fragment_strips_shell_title_h1_and_seconds(self):
+        html = ('<!DOCTYPE html><html><head><meta charset="UTF-8">'
+                '<meta name="octopus-theme" content="lime"><title>章鱼 AI · 上水日报</title></head>'
+                '<body><div style="background:#fff"><h1>章鱼 AI · 上水日报</h1>'
+                '<div>每日上水 · 更新于 2026-12-22 15:42:21</div>'
+                '<table data-octopus-section-ai-conclusion="1">'
+                '<tr><td>█▓▒░ AI帮你提鲜 · 本栏 AI 结论 · 先结论后证据</td></tr>'
+                '<tr><td width="28%">本栏结论</td><td>真正的结论文字在这里</td></tr></table>'
+                '</div></body></html>')
+        sent = pipeline._html_fragment_for_push(html)
+        for junk in ("<!DOCTYPE", "<head", "<title", "<body", "<html", "<meta", "<h1"):
+            self.assertNotIn(junk, sent)
+        self.assertIn('data-octopus-theme="lime"', sent)
+        self.assertIn("更新于 12/22 15:42", sent)
+        self.assertNotIn("15:42:21", sent)
+        self.assertNotIn("先结论后证据", sent)
+        self.assertNotIn(">本栏结论<", sent)
+        self.assertIn("真正的结论文字在这里", sent)
+        self.assertTrue(_balanced(sent))
+
+    def test_short_card_lead_row_is_not_stripped(self):
+        # 短线速查卡首行也带同一 marker，但装的是真结论（今日定调），表头行
+        # 没有「先结论后证据」字样——必须整行保留。
+        html = ('<table data-octopus-section-ai-conclusion="1">'
+                '<tr><td>本栏 AI 结论</td><td>今日定调 中性 · 明日剧本照此执行</td></tr></table>')
+        sent = pipeline._html_fragment_for_push(html)
+        self.assertIn("今日定调 中性", sent)
+
+    def test_opening_section_moves_to_end_in_single_push(self):
+        sections = [_section("序", "【卷首】诗与卦象", "<p>卷首诗句甲</p>"),
+                    _section("00", "【结论】今日预判", "<p>结论正文乙</p>"),
+                    _section("01", "【收尾】今日总结", "<p>收尾正文丙</p>")]
+        html = _report(sections)
+        sent_box = []
+        with patch.object(pipeline, "_push_one_message",
+                          lambda t, c, **kw: sent_box.append(c) or True):
+            self.assertTrue(pipeline.push_to_wechat(
+                "测试标题", html, token="test-token", report_name="fake.html"))
+        self.assertEqual(len(sent_box), 1)
+        sent = sent_box[0]
+        self.assertLess(sent.index("结论正文乙"), sent.index("卷首诗句甲"))
+        self.assertLess(sent.index("收尾正文丙"), sent.index("卷首诗句甲"))
+        self.assertIn("卷首诗句甲", sent)  # 内容不丢，只是挪位
+
+    def test_opening_section_moves_to_end_when_multipart(self):
+        sections = [_section("序", "【卷首】诗与卦象", "<p>" + "诗" * 3000 + "</p>"),
+                    _section("00", "【结论】今日预判", "<p>" + "结" * 3000 + "</p>")]
+        html = _report(sections)
+        parts = pipeline._split_html_for_push(html, 4000, "fake.html")
+        self.assertIsNotNone(parts)
+        self.assertGreater(len(parts), 1)
+        merged = "".join(parts)
+        # 卷首的诗句只应出现在末条（_move 在装箱之前完成，第一条先是结论）
+        self.assertNotIn("诗", parts[0])
+        self.assertIn("诗", parts[-1])
+        self.assertLess(merged.index("结"), merged.rindex("诗"))
+
+
 class PushTitleTests(unittest.TestCase):
-    """微信推送标题（2026-10-13 改版）：[OCTOPUS] 前缀 + 刊头 + 「- 日期时间」。
+    """微信推送标题（2026-10-13 改版，2026-12-22 缩短）：[OCTOPUS] 前缀 + 缩写刊名 + 日期时间。
+
+    2026-12-22 缩短原因：全名「章鱼 AI · 上水日报 - MM/DD HH:MM (i/N)」在 PushPlus
+    页头大标题里拦腰折行（截图：日报 - 1 / 2/22 15:42）；缩写后一行放得下。
 
     标题是用户在微信消息列表里唯一能看到的字段，格式必须稳定：
       - 前缀是 [OCTOPUS] 关键词，不再是 emoji（emoji 会被部分客户端与转发链路裁掉）；
@@ -548,7 +627,7 @@ class PushTitleTests(unittest.TestCase):
     STAMP = datetime(2026, 10, 13, 23, 42, tzinfo=pipeline.CST)
 
     def test_prefix_is_the_octopus_keyword(self):
-        self.assertEqual(pipeline.PUSH_TITLE_PREFIX, "[OCTOPUS] 章鱼 AI · 上水日报")
+        self.assertEqual(pipeline.PUSH_TITLE_PREFIX, "[OCTOPUS] 章鱼AI日报")
         self.assertNotIn("🐙", pipeline.PUSH_TITLE_PREFIX)
 
     def test_time_format_constant_is_the_one_used(self):
@@ -556,18 +635,18 @@ class PushTitleTests(unittest.TestCase):
 
     def test_title_layout(self):
         self.assertEqual(pipeline.build_push_title(when=self.STAMP),
-                         "[OCTOPUS] 章鱼 AI · 上水日报 - 10/13 23:42")
+                         "[OCTOPUS] 章鱼AI日报 10/13 23:42")
 
     def test_mode_marker_sits_before_the_timestamp(self):
         for mode in ("(强制)", "(状态)"):
             title = pipeline.build_push_title(mode, when=self.STAMP)
-            self.assertEqual(title, f"[OCTOPUS] 章鱼 AI · 上水日报{mode} - 10/13 23:42")
-            self.assertTrue(title.endswith("- 10/13 23:42"), title)
+            self.assertEqual(title, f"[OCTOPUS] 章鱼AI日报{mode} 10/13 23:42")
+            self.assertTrue(title.endswith(" 10/13 23:42"), title)
 
     def test_default_when_uses_beijing_now(self):
-        """when 留空取北京时间当前时刻：整体格式仍是「前缀 - MM/DD HH:MM」。"""
+        """when 留空取北京时间当前时刻：整体格式仍是「前缀 MM/DD HH:MM」。"""
         title = pipeline.build_push_title()
-        self.assertRegex(title, re.escape(pipeline.PUSH_TITLE_PREFIX) + r" - \d{2}/\d{2} \d{2}:\d{2}$")
+        self.assertRegex(title, re.escape(pipeline.PUSH_TITLE_PREFIX) + r" \d{2}/\d{2} \d{2}:\d{2}$")
 
     def test_page_title_keeps_the_plain_name(self):
         """只改推送标题：刊头与页面 <title> 用的 REPORT_TITLE 不带 [OCTOPUS]。"""
@@ -597,7 +676,7 @@ class PushTitleTests(unittest.TestCase):
                 self.assertNotIn("[OCTOPUS]", line)
 
     def test_multipart_suffix_follows_the_timestamp(self):
-        """超长分条：每条标题为「… - MM/DD HH:MM (i/N)」，推送时刻不被 (i/N) 挤掉。"""
+        """超长分条：每条标题为「… MM/DD HH:MM (i/N)」，推送时刻不被 (i/N) 挤掉。"""
         html = _report([_section("01", "行情速览", "<p>" + "甲" * 12000 + "</p>"),
                         _section("02", "全球头条", "<p>" + "乙" * 12000 + "</p>")])
         sent = []
@@ -612,7 +691,7 @@ class PushTitleTests(unittest.TestCase):
         self.assertGreater(len(sent), 1)
         for index, sent_title in enumerate(sent, 1):
             self.assertTrue(sent_title.startswith(title), sent_title)
-            self.assertIn("- 10/13 23:42", sent_title)
+            self.assertIn(" 10/13 23:42", sent_title)
             self.assertTrue(sent_title.endswith(f"({index}/{len(sent)})"), sent_title)
 
 

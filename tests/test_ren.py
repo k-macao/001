@@ -549,6 +549,9 @@ class PipelineIntegrationTests(unittest.TestCase):
                     self._data(), kit, date_str="20260929")
                 self.assertTrue(themed["sections"])
                 for kicker, _title, content, _badge, _caption in themed["sections"]:
+                    if kicker == "RESEARCH RISK":
+                        # 2026-12-22 独立成栏的 007 原文直搬：按约定不加栏首 AI 结论块
+                        continue
                     self.assertIn(
                         self.pipeline.SECTION_AI_CONCLUSION_MARKER, content[:500],
                         f"{kicker} 没有把栏首结论放在正文第一位",

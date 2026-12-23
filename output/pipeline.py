@@ -580,6 +580,25 @@
       · 三地指数页（默认关闭）只登记「本页不重复五地联动」的口径说明，不另算一套数字；
         回归 tests/test_market_linkage.py（42 条）+ tests/test_pipeline.py 重日预算用例。
 
+  41. 微信推送版式与栏目顺序整改（2026-12-22，微信截图「排版混乱」）：
+      · **根因**：PushPlus 详情页把 content 当片段嵌进自己的页面（v-html），
+        旧版把整份 ``<!DOCTYPE html><head><title>`` 发过去，宿主解析后把分条改的
+        <title>「…（第 1/2 条）」渲染成正文大字、同一标题在宿主页头与正文里重复三遍，
+        再加上卷首诗卦与近千字风浪预警长文压在结论前面，首屏只剩黑空与娱乐内容；
+      · **推送边界收口**（只影响发往微信的那份，磁盘日报文件不变）：
+        ``_html_fragment_for_push`` 去文档壳 / title / meta / 刊头 <h1>、给首个容器补
+        data-octopus-theme、「更新于」时间去秒、删 AI 结论表头行与「本栏结论」标签格；
+        ``_move_opening_section_to_end`` 把卷首（诗与卦象）整栏移到收尾之后；
+        分条不再改 <title>，条序只保留在推送标题 (i/N) 与正文横幅；
+      · **栏目顺序**：今日预判 → 短线速查卡 → 行情复盘 → 五地联动 → 政策 / 美联储 / 地缘
+        → 时间节点 → 媒体热点 → 新闻情绪 → 社区情绪 → 资讯跟踪 → 资金流动性
+        → AI 风浪预警信号提示（原卷首子块独立成栏）→ 板块轮动 → 今日总结；
+      · **推送标题缩短**：``[OCTOPUS] 章鱼AI日报 MM/DD HH:MM (i/N)``——旧长标题在
+        PushPlus 页头会把日期拦腰折行（截图）；
+      · 不引入新依赖或开源推送模板：PushPlus html 模板能干净嵌片段，内联样式与表格
+        都保留，病灶是我方把完整文档当片段发送（诊断见
+        《微信推送版式与内容顺序-整改说明.md》）；历史归档日报按惯例不改写。
+
 退出码约定：
   0 = 正常完成（含 --no-push / --dry-run 等有意的跳过，或检验未通过但告警已送达）；
   1 = 应当推送却失败，或用法错误。
@@ -6638,13 +6657,15 @@ REPORT_TAGLINE = "每日上水，新鲜活泼"
 # 原为「🐙 + 刊头」。只用于 PushPlus 的 title 字段；页面刊头 / <title> / 归档文件名
 # 仍是不带前缀的 REPORT_TITLE（emoji 在部分微信客户端与转发链路会被裁掉，方括号关键词
 # 既能在消息列表里一眼认出、也能直接用作消息过滤规则）。
-PUSH_TITLE_PREFIX = f"[OCTOPUS] {REPORT_TITLE}"
+# 2026-12-22 按微信截图缩短（模块说明第 41 条）：带全名「章鱼 AI · 上水日报」时，
+# PushPlus 页头大标题会把「12/22」拦腰折行（…日报 - 1 / 2/22 15:42 (1/2)）。
+PUSH_TITLE_PREFIX = "[OCTOPUS] 章鱼AI日报"
 # 推送标题的时间戳格式：排在「- 」之后、分条 (i/N) 之前，同一天多次推送靠它区分
 PUSH_TITLE_TIME_FMT = "%m/%d %H:%M"
 
 
 def build_push_title(mode="", when=None):
-    """拼装微信推送标题：``[OCTOPUS] 章鱼 AI · 上水日报(模式) - MM/DD HH:MM``。
+    """拼装微信推送标题：``[OCTOPUS] 章鱼AI日报(模式) MM/DD HH:MM``。
 
     - mode 留空是常规日报；「(强制)」「(状态)」这类标记紧跟刊头，不与日期时间黏在一起，
       微信窄列表里先看到栏目名、后看到推送时刻；
@@ -6655,7 +6676,7 @@ def build_push_title(mode="", when=None):
     - when 仅供测试注入固定时刻，生产调用留空取北京时间当前时刻。
     """
     stamp = (when or datetime.now(CST)).strftime(PUSH_TITLE_TIME_FMT)
-    return f"{PUSH_TITLE_PREFIX}{mode} - {stamp}"
+    return f"{PUSH_TITLE_PREFIX}{mode} {stamp}"
 
 # 字体：系统无衬线栈（不加载远程字体）；整页只在容器上写一次，其余元素继承
 GZ_FONT = ("-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB',"
@@ -8988,7 +9009,8 @@ SECTION_TITLE_MEDIA_RISK = "【舆情】媒体风险"
 # 2026-11-30 更名：原「⚠️ 研报 AI 风险点提示」→「⚠️ AI 风浪预警信号提示」（用户改文字描述）；
 # 环境变量 OCTOPUS_RESEARCH_RISK / OCTOPUS_007_*、内部键名 research_risk 与 007 取数口径不变，
 # 007 原文段首旧名仍认（research_risk._RISK_HEADING_RE），取回后仅段首标题行换名。
-SECTION_TITLE_RESEARCH_RISK = "⚠️ AI 风浪预警信号提示"
+# 2026-12-22 独立成栏后标题带分类前缀（与全篇「【分类】内容名」一致；分类=推演）
+SECTION_TITLE_RESEARCH_RISK = "【推演】⚠️ AI 风浪预警信号提示"
 RESEARCH_RISK_ENABLED = os.environ.get("OCTOPUS_RESEARCH_RISK", "1").strip().lower() not in ("0", "false", "no")
 # 分条拥挤时把卷首「AI 风浪预警信号提示」压成一行摘要用的锚点：
 #   完整块与压缩块同时渲染在标记之间，_split_html_for_push 只在「刚好超一条」时取压缩块。
@@ -9021,7 +9043,7 @@ SECTION_CATEGORIES = (
     ("结论", "先看结论", "全篇方向定调与关键数字"),
     ("事实", "发生了什么", "行情、日程、政策与外部因子"),
     ("舆情", "传播得怎么样", "社区、资讯、热点、风险与情绪"),
-    ("推演", "可能会怎样", "资金流动性、未来 7 个交易日与概率"),
+    ("推演", "可能会怎样", "资金流动性与风险预警"),
     ("策略", "我们该怎么办 · 策略库", "趋势、轮动、选股与策略大类"),
     ("收尾", "总结", "风险关注与数据覆盖"),
     ("行动", "行动清单", "T+1 剧本、仓位与止损要点"),
@@ -9035,6 +9057,7 @@ SECTION_CATEGORY_OF = {
     "RETAIL SENTIMENT": "舆情", "TREND TRACKING": "舆情", "MAINLAND HOTLIST": "舆情",
     "MEDIA RISK": "舆情", "NEWS SENTIMENT": "舆情",
     "LIQUIDITY FLOW": "推演", "WEEKLY FORECAST": "推演", "HK PROBABILITY": "推演",
+    "RESEARCH RISK": "推演",
     "MARKET LINKAGE": "事实",
     "STRATEGY READ": "策略", "UZI TREND": "策略", "SECTOR ROTATION": "策略",
     "INDUSTRY ROTATION": "策略", "LOWFREQ FACTORS": "策略",
@@ -9126,23 +9149,26 @@ SECTION_AI_CONCLUSION_MARKER = 'data-octopus-section-ai-conclusion="1"'
 # 各组内部顺序沿用重排前的相对次序；社区情绪因子使用当次 Reddit / StockTwits 样本，
 # 没有可用样本时该栏缺席。
 REPORT_FACT_SECTIONS = (                       # ① 发生了什么
-    "MARKET REVIEW", "ECON CALENDAR",
-    # 五地股市联动（2026-12-07 新增）：紧接行情复盘与时间节点——先看本地行情，
+    "MARKET REVIEW",
+    # 五地股市联动（2026-12-07 新增）：紧接行情复盘——先看本地行情，
     # 再看五地横向比价与量价流动（A股/港股/美股/韩国/日本同一张表）。
     "MARKET LINKAGE",
-    "POLICY SHOCK", "FED TREND", "GEO TREND",  # 政策 / 美联储 / 地缘为背景脉络，置于行情与日程之后
+    "POLICY SHOCK", "FED TREND", "GEO TREND",  # 政策 / 美联储 / 地缘为背景脉络，置于行情之后
+    "ECON CALENDAR",  # 时间节点是备忘日程：30 天窗口的事件清单放事实组最后，不挡在行情与因子前面
 )
 REPORT_SPREAD_SECTIONS = (                     # ② 传播得怎么样
-    "RETAIL SENTIMENT", "TREND TRACKING",
-    # 【舆情】媒体热点（2026-10-13 新增，2026-10-19 更名）紧跟趋势跟踪，
-    # 「内地口径」与「港股口径」相邻。
+    # 先结论类（媒体热点 / 新闻情绪）后原始样本（社区帖子 / 36 源资讯跟踪）：
+    # 读者先看「传成什么样」，想溯源再往下翻原文池。
     "MAINLAND HOTLIST",
     "NEWS SENTIMENT",
+    "RETAIL SENTIMENT", "TREND TRACKING",
 )
 REPORT_OUTLOOK_SECTIONS = (                    # ③ 可能会怎样
     # 2026-10-23 起「QUANT FORECAST」下线（量化分析总览整栏取消）；
-    # 2026-12-01 起「WEEKLY FORECAST」（【推演】七日走势）整栏删除，本组只剩资金流动性。
-    "LIQUIDITY FLOW",
+    # 2026-12-01 起「WEEKLY FORECAST」（【推演】七日走势）整栏删除。
+    # 2026-12-22 AI 风浪预警信号提示（原卷首子块）移入本组：风险属于「可能会怎样」，
+    # 不再压在卷首诗卦之后挡住结论（见模块说明第 41 条）。
+    "LIQUIDITY FLOW", "RESEARCH RISK",
 )
 # 2026-12-01 用户要求删除「【推演】七日走势」（原 SECTION 12 · WEEKLY FORECAST）：
 # kicker 不再进正文顺序表、正文也不再建块（见 _collect_report_parts），即使数据里带
@@ -9179,11 +9205,11 @@ REPORT_ANALYSIS_SECTIONS = (
 )
 # 正文顺序表：今日预判 → ①发生了什么 → ②传播得怎么样 → ③可能会怎样 →
 # ④我们该怎么办 → 总结。【行动】短线速查卡（原 24 号）不在此表内——
-# 2026-11-04 用户要求把它放到卷首「AI 风浪预警信号提示」（原「研报 AI 风险点提示」）栏目之后，由
-# _collect_report_parts 插到 sections 首位（编号 00），其后才是今日预判。
-# 2026-11-04 「研报 AI 风险点提示」（原样复制粘贴 k-macao/007 推送同样栏目文字；2026-11-30 更名「AI 风浪预警信号提示」）：
-# 按用户要求排在卷首「新手三句话」之后，因此它**不进正文顺序表**，而是卷首栏目
-# 里的一块（见 _collect_report_parts 的 research_risk_html 与 _poetry_sea_section）。
+# 2026-12-22 起由 _collect_report_parts 插到今日预判之后（先结论后行动；
+# 无预判栏时仍居首）。卷首诗与卦象【卷首】不在此表内，文件版仍居刊头后，
+# 微信推送版由 _move_opening_section_to_end 移到全文最后（模块说明第 41 条）。
+# 「AI 风浪预警信号提示」（2026-11-30 前名「研报 AI 风险点提示」，007 原文直搬）
+# 2026-12-22 起进正文顺序表③组（kicker RESEARCH RISK），不再是卷首栏目里的一块。
 REPORT_HEAD_SECTIONS = ("FORECAST",)
 REPORT_TAIL_SECTIONS = ("SUMMARY",)
 REPORT_SECTION_ORDER = (
@@ -11051,6 +11077,30 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
 
     # 栏目顺序固定为：（速查卡前置，见下方插卡处）→ 今日预判 → ①发生了什么 → ②传播得怎么样 → ③可能会怎样 → ④我们该怎么办 → 总结；
     # 没有采集到社区样本时情绪因子缺席。
+    # ⚠️ AI 风浪预警信号提示：2026-12-22 起从卷首子块改为独立栏目（kicker RESEARCH RISK，
+    # 在 REPORT_OUTLOOK_SECTIONS 里排资金流动性之后）——风险属于「可能会怎样」，
+    # 原来压在卷首诗、卦、新手三句话之后，微信推送里要翻过近千字才看得到。
+    research_risk_html = ""
+    if RESEARCH_RISK_ENABLED:
+        try:
+            rr_result = research_risk if isinstance(research_risk, dict) else \
+                _research_risk.build(data=data, date_str=date_str,
+                                     news_corpus=news_corpus, allow_network=False)
+            if rr_result.get("enabled", True):
+                # 原样复制粘贴 007 推送的同样栏目文字（2026-11-04 用户要求）：
+                # 原文最多 5 条就是 007 的版面口径，不再按精简版裁到 3 条——
+                # 裁剪后与 007 推送就不是同样文字了。分条拥挤时另有整段压缩兜底。
+                research_risk_html = (
+                    SPLIT_CONDENSE_START
+                    + _research_risk_compact_line(rr_result)
+                    + _research_risk_block(rr_result, kit, heading=False)
+                    + SPLIT_CONDENSE_END)
+                blocks["RESEARCH RISK"] = ("RESEARCH RISK", SECTION_TITLE_RESEARCH_RISK,
+                                            research_risk_html, "", "")
+                research_risk_result = rr_result
+        except Exception as _rr_exc:  # noqa: BLE001 单块失败不拖垮整份日报
+            print(f"  ⚠️ AI 风浪预警信号提示渲染异常：{_rr_exc}")
+
     sections = [blocks[k] for k in REPORT_SECTION_ORDER if k in blocks]
 
     # ⑧+⑨ 栏首结论：把原来埋在栏目末尾的「AI帮你提鲜」前置；旧「⌁ AI 研判」
@@ -11096,6 +11146,10 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
         }
 
     for kick, title, content, badge, caption in sections:
+        if kick == "RESEARCH RISK":
+            # 007 原文直搬（verbatim）：不加栏首 AI 结论 / 研判行，免得套话盖过原文
+            decorated.append((kick, title, content, badge, caption))
+            continue
         if ren_ctx is not None:
             ren_ctx["_garnish_avoid"] = tuple(garnish_used) if SUB_MERGE_ENABLED else ()
             ren_block = _ren.section_ren_block(kick, ren_ctx)
@@ -11125,10 +11179,8 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
             bagua_html = _bagua.render_bagua_html(day=_bagua_report_day(date_str))
         except Exception as e:  # noqa: BLE001
             print(f"⚠️ 卷首卦象渲染失败（date_str={date_str!r}）：{type(e).__name__}: {e}")
-    # 短线速查卡前置呈现（原 24 号栏，2026-11-04 用户要求「24 放研报 AI 风险点栏目后」，
-    # 该栏目 2026-11-30 更名「AI 风浪预警信号提示」）：
-    # 插到正文栏首（编号 00），紧接卷首「新手三句话 → ⚠️ AI 风浪预警信号提示」之后、
-    # 【结论】今日预判之前，先给行动要点再展开正文。
+    # 短线速查卡（原 24 号栏）：2026-12-22 起插到【结论】今日预判之后（先结论后行动），
+    # 不再像 2026-11-04 那版压在预判前面。
     # 取材全部是上面渲染正文用的同一批对象，缺数据自动缺席（LITE=0 / --full 整卡不出，
     # 此时今日预判回到 00 号）。
     beginner_tips_html = ""
@@ -11148,31 +11200,15 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
         card = _short_card_section(card_ctx, kit, today_n, total,
                                    tips=tips, tips_in_card=not bagua_html)
         if card:
-            sections.insert(0, card)
+            # 2026-12-22：先结论后行动——插到今日预判之后（无预判栏时仍居首），
+            # 不再压在预判前面（模块说明第 41 条）。
+            at = next((i + 1 for i, sec in enumerate(sections) if sec[0] == "FORECAST"), 0)
+            sections.insert(at, card)
         if bagua_html:
             beginner_tips_html = _beginner_tips_block(tips, kit)
-    # ⚠️ AI 风浪预警信号提示（2026-11-04 用户要求接入，2026-11-30 更名）：不单独占一个编号栏目，而是紧接
-    #    「新手三句话」之后渲染在同一个卷首栏目里——用户点的是位置（三句话后），
-    #    不是要再开一栏。卦象 / 三句话缺席时本块为空串，栏目编号不受影响。
-    research_risk_html = ""
-    if RESEARCH_RISK_ENABLED:
-        try:
-            rr_result = research_risk if isinstance(research_risk, dict) else \
-                _research_risk.build(data=data, date_str=date_str,
-                                     news_corpus=news_corpus, allow_network=False)
-            if rr_result.get("enabled", True):
-                # 原样复制粘贴 007 推送的同样栏目文字（2026-11-04 用户要求）：
-                # 原文最多 5 条就是 007 的版面口径，不再按精简版裁到 3 条——
-                # 裁剪后与 007 推送就不是同样文字了。分条拥挤时另有整段压缩兜底。
-                research_risk_html = (
-                    SPLIT_CONDENSE_START
-                    + _research_risk_compact_line(rr_result)
-                    + _research_risk_block(rr_result, kit)
-                    + SPLIT_CONDENSE_END)
-                # 栏首结论（AI帮你提鲜）同源：把研究风险结果交给卷首渲染器
-                research_risk_result = rr_result
-        except Exception as _rr_exc:  # noqa: BLE001 单块失败不拖垮整份日报
-            print(f"  ⚠️ AI 风浪预警信号提示渲染异常：{_rr_exc}")
+    # ⚠️ AI 风浪预警信号提示 2026-12-22 起已在上方建块处建成独立栏目
+    # （blocks["RESEARCH RISK"]，排在资金流动性之后），不在此重复建块；
+    # 下方 return 里仍带 research_risk_html 同一份块 HTML，供调用方/测试定位。
     return {
         "sections": sections,
         "total": total,
@@ -11188,11 +11224,11 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
 
 
 def _poetry_sea_section(parts, kit):
-    """刊头后的单一卷首栏目：诗选 + 卦象 + 🐣 新手三句话 + ⚠️ AI 风浪预警信号提示。
+    """刊头后的单一卷首栏目：诗选 + 卦象 + 🐣 新手三句话（AI 风浪预警信号提示已于 2026-12-22 独立成栏）。
 
     用主题自己的 section 渲染头部与 SECTION_BODY_MARK，分条时诗和卦先按一个
-    栏目装箱；卷首编号「序」不占正文编号，00 栏是紧随其后的【行动】短线速查卡
-    （2026-11-04 前置到 AI 风浪预警信号之后；速查卡缺席时今日预判回到 00 栏）。
+    栏目装箱；卷首编号「序」不占正文编号，其后正文第 00 栏是【结论】今日预判，
+    【行动】短线速查卡紧随其后（2026-12-22 先结论后行动）。
     三块都不可用时不出空栏目。
 
     🐣 新手三句话（2026-10-16 用户要求「放在卦象后」）：三句话紧跟卦象之后，
@@ -11203,11 +11239,10 @@ def _poetry_sea_section(parts, kit):
         (parts or {}).get("poem"), theme=kit.theme)
     bagua_html = (parts or {}).get("bagua_html") or ""
     tips_html = (parts or {}).get("beginner_tips_html") or ""
-    # ⚠️ AI 风浪预警信号提示（2026-11-04 接入，2026-11-30 更名）：排在 🐣 新手三句话之后、正文之前。
-    #    卦象被关掉时三句话回落到速查卡末尾，本块仍留在卷首——用户要的是
-    #    「三句话之后」，不是「跟三句话共存亡」。
-    risk_html = (parts or {}).get("research_risk_html") or ""
-    content = poem_html + bagua_html + tips_html + risk_html
+    # ⚠️ AI 风浪预警信号提示 2026-12-22 起是独立栏目（RESEARCH RISK，排在资金流动性后），
+    #    构造见 _collect_report_parts；本函数只管诗、卦与新手三句话三块。
+    #    （文件版里卷首仍居刊头后；微信推送版由 _move_opening_section_to_end 移到全文最后。）
+    content = poem_html + bagua_html + tips_html
     if not content:
         return ""
     # 卷首也走同一套分类条：分类 = 「卷首」，与正文的结论 / 事实 / 舆情… 保持一致
@@ -12961,7 +12996,7 @@ def _md_inline_html(text):
     return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", _esc(str(text or "")))
 
 
-def _research_risk_block(res, kit, compact=False):
+def _research_risk_block(res, kit, compact=False, heading=True):
     """⚠️ AI 风浪预警信号提示（原「研报 AI 风险点提示」，2026-11-30 更名）：
     **正文原样复制粘贴 007 推送的同样栏目文字**，五套主题共用；栏目名用本仓新名。
 
@@ -12989,7 +13024,8 @@ def _research_risk_block(res, kit, compact=False):
     # 卷首子块：用主题自己的小标渲染栏目名（与 🐣 新手三句话同一层级）。
     # 2026-11-30 更名后栏目名以 SECTION_TITLE_RESEARCH_RISK 为准：原文段首行
     # （007 旧名「## ⚠️ 研报 AI 风险点提示」或本仓新名）一律跳过，不重复渲染。
-    out = [kit.sub(_esc(SECTION_TITLE_RESEARCH_RISK))]
+    # heading=False：已由独立栏目标题承担栏目名时不再内部重复小标（2026-12-22 独立成栏）
+    out = [kit.sub(_esc(SECTION_TITLE_RESEARCH_RISK))] if heading else []
     for raw in verbatim_md.splitlines():
         line = raw.strip()
         if not line:
@@ -16623,6 +16659,98 @@ def _condense_research_risk(html):
     return html[:start] + replacement + html[end + len(SPLIT_CONDENSE_END):]
 
 
+def _strip_ai_conclusion_heads(html):
+    """推送版去掉逐栏 AI 结论表的表头行（「█▓▒░ …先结论后证据」）与紧随其后的
+    「本栏结论」标签格，结论文字格本身保留——手机上那一列占 28% 宽纯属浪费。
+    只认带「先结论后证据」字样的表头行：短线速查卡首行虽也带 marker，装的却是
+    真结论（今日定调），不删。"""
+    pieces, pos = [], 0
+    for m in re.finditer(r"<table\b[^>]*data-octopus-section-ai-conclusion=\"1\"[^>]*>", html):
+        if m.start() < pos:
+            continue
+        tr_end = html.find("</tr>", m.end())
+        if tr_end < 0:
+            continue
+        if "先结论后证据" not in html[m.end():tr_end]:
+            continue
+        tr_start = html.rfind("<tr", m.end(), tr_end)
+        if tr_start < 0:
+            continue
+        pieces.append(html[pos:tr_start])
+        pos = tr_end + len("</tr>")
+        td = re.search(r"<td\b[^>]*>\s*本栏结论\s*</td>", html[pos:pos + 400])
+        if td:
+            pieces.append(html[pos:pos + td.start()])
+            pos += td.end()
+    pieces.append(html[pos:])
+    return "".join(pieces)
+
+
+def _html_fragment_for_push(html):
+    """把整份日报从「完整文档」收成 PushPlus 微信详情页能干净嵌入的正文片段。
+
+    2026-12-22 按微信截图整改（模块说明第 41 条）：PushPlus 详情页把 content 当
+    片段嵌进自己的页面（v-html），把整份 doctype/head/title 发过去时，文档头被
+    宿主当正文渲染——截图里那段「章鱼 AI · 上水日报（第 1/2 条）」大字与中间
+    大片黑空正是如此（分条改过的 <title> 被渲染了出来）。磁盘日报文件保持完整
+    文档不变，本函数只在推送边界收口：
+      · 去掉 DOCTYPE / html / head / body 壳与残余 meta、title；
+      · 给首个容器元素补 ``data-octopus-theme``（主题判读不再依赖 <meta>，其余内联样式原样）；
+      · 删刊头 <h1>（PushPlus 页头与微信消息列表已显示同一标题，不重复第三遍）；
+      · 「更新于 … HH:MM:SS」收成「MM/DD HH:MM」（秒数与 PushPlus 推送时刻重复）；
+      · 经 _strip_ai_conclusion_heads 去掉逐栏 AI 结论表头行与标签格。
+    没有文档壳的短片段由同一套规则收口，结构（div/table 嵌套）不动。
+    """
+    if not html:
+        return html
+    theme_m = re.search(r'name="octopus-theme"\s+content="([^"]+)"', html)
+    theme = theme_m.group(1).strip().lower() if theme_m else ""
+    if theme not in PUSH_THEMES:
+        theme = ""
+    html = re.sub(r"<!DOCTYPE[^>]*>", "", html, flags=re.I)
+    html = re.sub(r"<head\b[^>]*>.*?</head>", "", html, flags=re.I | re.S)
+    html = re.sub(r"</?(?:html|body)\b[^>]*>", "", html, flags=re.I)
+    html = re.sub(r"<title\b[^>]*>.*?</title>", "", html, flags=re.I | re.S)
+    html = re.sub(r"<meta\b[^>]*>", "", html, flags=re.I)
+    html = re.sub(r"<h1\b[^>]*>.*?</h1>", "", html, flags=re.I | re.S)
+    html = re.sub(r"更新于 (\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):\d{2}",
+                  r"更新于 \2/\3 \4:\5", html)
+    if theme and "data-octopus-theme" not in html:
+        html = re.sub(r"<(div|table|section)\b[^>]*>",
+                      lambda m: m.group(0)[:-1] + f' data-octopus-theme="{theme}">',
+                      html, count=1, flags=re.I)
+    return _strip_ai_conclusion_heads(html)
+
+
+def _move_opening_section_to_end(html):
+    """微信推送版把【卷首】诗与卦象整栏从刊头后移到全文最后（页脚之前）。
+
+    文件版（latest.html / GitHub 归档）顺序不变；只在推送边界调用
+    （push_to_wechat 与 _split_html_for_push）。卷首的分类条随栏删除——
+    「开卷」条放在文末会误导，栏目头本身仍写明【卷首】诗与卦象。没有分条
+    锚点或找不到卷首栏时原样返回，绝不猜结构削内容。"""
+    first = html.find(PART_BREAK_MARK)
+    foot = html.find(DOC_FOOT_MARK)
+    if first < 0 or foot <= first:
+        return html
+    shell = html[:first]
+    body = html[first + len(PART_BREAK_MARK):foot]
+    tail = html[foot + len(DOC_FOOT_MARK):]
+    sections = [sec for sec in body.split(PART_BREAK_MARK) if sec.strip()]
+    if len(sections) < 2:
+        return html
+    units = _split_section_units(sections)
+    idx = next((i for i, u in enumerate(units) if "诗与卦象" in (u[1] or "")), None)
+    if idx is None or idx == len(sections) - 1:
+        return html
+    moved = sections.pop(idx)
+    moved = re.sub(r"<table[^>]*data-octopus-category=\"1\"[^>]*>.*?</table>",
+                   "", moved, count=1, flags=re.S)
+    sections.append(moved)
+    return (shell + PART_BREAK_MARK + PART_BREAK_MARK.join(sections)
+            + DOC_FOOT_MARK + tail)
+
+
 def _split_html_for_push(html, limit=None, report_name=None, max_parts=None):
     """把超过单条上限的日报 HTML 拆成 N 条「各自完整可渲染」的消息；返回 list[str]。
 
@@ -16643,6 +16771,8 @@ def _split_html_for_push(html, limit=None, report_name=None, max_parts=None):
     max_parts = max_parts if max_parts is not None else PUSHPLUS_MAX_PARTS
     if limit <= 0 or len(html) <= limit:
         return [html] if html else None
+    # 微信版顺序：卷首诗卦移至全文最后（单条推送在 push_to_wechat 同样先调本函数）
+    html = _move_opening_section_to_end(html)
 
     first_break = html.find(PART_BREAK_MARK)
     foot_at = html.find(DOC_FOOT_MARK)
@@ -16704,7 +16834,6 @@ def _split_html_for_push(html, limit=None, report_name=None, max_parts=None):
         chunk_titles = chunk_titles[:keep] + [chunk_titles[keep] if keep < len(chunk_titles) else ""]
 
     total = len(chunks)
-    title_re = re.compile(r"(<title>)(.*?)(</title>)", re.S)
     parts = []
     for index, chunk in enumerate(chunks, 1):
         last_cut = tail_cut and index == total
@@ -16713,12 +16842,10 @@ def _split_html_for_push(html, limit=None, report_name=None, max_parts=None):
             continuation=chunk_titles[index - 1],
             # 下一条是同一栏的续片 → 本条末尾如实提示「本条未完」
             unfinished=index < total and bool(chunk_titles[index]))
+        # 条序只保留在推送标题 (i/N) 与本条正文末尾横幅两处；不再改 <title>——
+        # 推送内容已在 push_to_wechat 收成片段（无 title），旧版改 title 反而被
+        # PushPlus 宿主页渲染成正文大字（2026-12-22 截图）。
         head = shell
-        if total > 1:
-            # 让每条的浏览器/微信标题也带上条序，正文横幅之外再多一层提示
-            head = title_re.sub(
-                lambda m: f"{m.group(1)}{m.group(2)}（第 {index}/{total} 条）{m.group(3)}",
-                shell, count=1)
         # 分条说明收在正文之后，让每条消息先读内容、末尾再提示续接 / 页码。
         # 完整日报（只有一条）不受影响；推送尾注仍保持整页最末。
         part = head + chunk + banner + tail
@@ -16753,6 +16880,9 @@ def push_to_wechat(title, content_html, token=None, template="html", report_name
       按 PUSH_RETRY_BACKOFF 自动重试（最多 1+3=4 次），多条推送时每条各自享有重试；
       发请求前还会按 PUSHPLUS_RATE_MAX / PUSHPLUS_RATE_WINDOW（默认 1 分钟 5 次，
       与平台限制一致）排队，避免分条过多被平台直接丢弃；
+    - 推送前（html 模板）统一收口：卷首移至文末 + 整份文档转正文片段
+      （``_move_opening_section_to_end`` / ``_html_fragment_for_push``，只改发往微信
+      的副本，磁盘文件不变）；
     - token 失效、当日配额已达上限、内容违规等错误重试无意义，立即返回 False；
     - 每次失败都在日志里保留 PushPlus 返回的 code/msg，便于在 Actions 日志定位。
     """
@@ -16782,6 +16912,12 @@ def push_to_wechat(title, content_html, token=None, template="html", report_name
             content_html = _enforce_dark_mode_font(content_html)
         else:
             content_html = _enforce_dark_gray_font(content_html)
+    if template == "html":
+        # 2026-12-22 微信版收口（模块说明第 41 条）：卷首诗卦移至全文最后 +
+        # 整份文档收成正文片段。只影响发往微信的这一份，磁盘日报文件不变；
+        # 纯文本告警（template="txt"）不走这里。分条路径 _split_html_for_push
+        # 内部还会再调一次移动（幂等：卷首已在最后则原样返回）。
+        content_html = _html_fragment_for_push(_move_opening_section_to_end(content_html))
     if template == "html" and len(content_html) <= PUSHPLUS_MAX_CONTENT_CHARS:
         # 归藏简洁排版的目标：全量内容压进单条消息（一页推）
         print(f"  📄 日报 {len(content_html):,} 字 ≤ 单条上限 "
