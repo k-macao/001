@@ -997,7 +997,11 @@ class GuizangThemeTests(unittest.TestCase):
 
         delivered = "".join(visible_nodes("".join(parts)))
         source_nodes = visible_nodes(html)
-        missing = [node for node in source_nodes if node not in delivered]
+        # 2026-12-22：微信版把卷首移到文末时删掉其分类条（「开卷」+ 导语），
+        # 栏目头与正文仍在分条里——这两行是唯一允许不出现在推送版的可见文字。
+        banner_only = {"开卷", "诗与卦象，仅供参考娱乐，不参与行情判断"}
+        missing = [node for node in source_nodes
+                   if node not in delivered and node not in banner_only]
         self.assertEqual(missing[:3], [], f"{len(missing)} 个可见文本节点在分条后丢失")
 
 
@@ -1149,7 +1153,7 @@ class GuizangOnePageTests(unittest.TestCase):
         self.assertGreaterEqual(len(delivered), 2)
         for part in delivered:
             self.assertLessEqual(len(part), pipeline.PUSHPLUS_MAX_CONTENT_CHARS)
-            self.assertIn('name="octopus-theme" content="guizang"', part)
+            self.assertIn('data-octopus-theme="guizang"', part)  # 推送片段化后认容器 data 属性
         joined = "".join(delivered)
         self.assertIn(pipeline.SECTION_TITLE_MARKET_LINKAGE, joined)
 
@@ -1172,7 +1176,7 @@ class GuizangOnePageTests(unittest.TestCase):
         self.assertGreaterEqual(len(delivered), 2)
         for part in delivered:
             self.assertLessEqual(len(part), pipeline.PUSHPLUS_MAX_CONTENT_CHARS)
-            self.assertIn('name="octopus-theme" content="guizang"', part)
+            self.assertIn('data-octopus-theme="guizang"', part)  # 推送片段化后认容器 data 属性
             self.assertNotIn("推送精简排版", part)
             self.assertIn(pipeline.GZ_KLEIN, part)
 
@@ -2715,7 +2719,7 @@ class SectionReadingOrderTests(unittest.TestCase):
     """日报栏目固定为专业分析 → 数据显示 → 结论（两主题共用 _collect_report_parts）。
 
     正文分析在前、行情与资讯数据居中、今日总结收尾；短线速查卡（原 24 号）
-    2026-11-04 起前置到卷首研报风险点之后（正文栏首）。
+    2026-12-22 起改到今日预判之后（正文第 01 栏，先结论后行动）。
     不生成全篇速览或推导摘要；无数据栏目缺席但不打乱其余顺序。
     2026-09-30 起「行情速览」与「全球大盘全景复盘」合并成一栏「【事实】行情复盘」，
     2026-10-02 起「东方财富快讯」「【事实】全球头条」「港股名家频道」三个资讯
@@ -2733,9 +2737,9 @@ class SectionReadingOrderTests(unittest.TestCase):
     # guizang 栏目标题统一以 </h2> 收尾，用它定位真实栏目头，避免命中
     # 策略研判内部的「→ 「全球头条」第N条」等跨栏目引用文字。
     GUIZANG_ORDER = [
-        # 速查卡前置到卷首研报风险点之后（原 24 号，2026-11-04 用户要求）
-        f"{pipeline.SECTION_TITLE_SHORT_CARD}</h2>",
+        # 2026-12-22：先结论（今日预判）后行动（短线速查卡，原 24 号）
         f"{pipeline.SECTION_TITLE_FORECAST}</h2>",
+        f"{pipeline.SECTION_TITLE_SHORT_CARD}</h2>",
         # ① 发生了什么 → ② 传播得怎么样 → 总结（2026-11-10 下线 STRATEGY READ 等 5 栏后）
         f"{pipeline.SECTION_TITLE_MARKET_REVIEW}</h2>",
         f"{pipeline.SECTION_TITLE_POLICY}</h2>",
@@ -2760,7 +2764,7 @@ class SectionReadingOrderTests(unittest.TestCase):
     def _lvl_markers(self, data, kickers):
         """按本次实际渲染的栏目序列生成「LVL nn // KICKER」标记。
 
-        速查卡已前置到正文栏首，栏目编号按当前实际渲染序列推导；
+        速查卡紧随今日预判之后，栏目编号按当前实际渲染序列推导；
         编号由栏目序列计算而不是写死，精简 / 全量两种版面共用同一份断言。
         """
         sections = pipeline._collect_report_parts(data, pipeline.PIXEL_KIT,
@@ -2771,8 +2775,8 @@ class SectionReadingOrderTests(unittest.TestCase):
     def test_pixel_lvl_numbering_follows_reading_order(self):
         data = self._full_data()
         html = pipeline.generate_report(data, "2026年8月2日 · 周日", "20260802", theme="pixel")
-        # 现行顺序：速查卡（前置）→ 今日预判 → ①行情复盘 / 政策 → ②新闻情绪 → 总结
-        kickers = ["SHORT CARD", "FORECAST", "MARKET REVIEW", "POLICY SHOCK",
+        # 现行顺序：今日预判 → 速查卡 → ①行情复盘 / 政策 → ②新闻情绪 → 总结
+        kickers = ["FORECAST", "SHORT CARD", "MARKET REVIEW", "POLICY SHOCK",
                    "NEWS SENTIMENT", "SUMMARY"]
         order, index = self._lvl_markers(data, kickers)
         self.assertEqual(len(order), len(kickers), "存在未渲染的栏目")
@@ -2788,11 +2792,11 @@ class SectionReadingOrderTests(unittest.TestCase):
                             *pipeline.REPORT_REMOVED_SECTIONS_20261201):
             self.assertNotIn(hidden_kick, index)
             self.assertNotIn(hidden_kick, html)
-        # 速查卡前置栏首 → 正文分析 → 数据 → 结论（今日总结收尾）
+        # 今日预判 → 速查卡 → 正文分析 → 数据 → 结论（今日总结收尾）
         self.assertEqual([index[k] for k in kickers], sorted(index[k] for k in kickers))
         self.assertNotIn("AI DIGEST", index)
-        self.assertEqual(index["SHORT CARD"], 0)  # 速查卡前置（原 24 号）
-        self.assertEqual(index["FORECAST"], 1)    # 今日预判紧随其后
+        self.assertEqual(index["FORECAST"], 0)    # 今日预判回到正文首栏
+        self.assertEqual(index["SHORT CARD"], 1)  # 原 24 号速查卡紧随其后（2026-12-22）
         if "RETAIL SENTIMENT" in index and "MARKET REVIEW" in index:
             # 「发生了什么」组（行情复盘）先于「传播得怎么样」组（散户情绪）
             self.assertLess(index["MARKET REVIEW"], index["RETAIL SENTIMENT"])
@@ -2840,14 +2844,14 @@ class ConciseLayoutTests(unittest.TestCase):
         short_card = html.find(f"{pipeline.SECTION_TITLE_SHORT_CARD}</h2>")
         self.assertGreaterEqual(market, 0)
         self.assertNotIn(f"{pipeline.SECTION_TITLE_STRATEGY}</h2>", html)
-        # 现行顺序：速查卡（前置）→ 今日预判 → 行情复盘（①）→ 总结
+        # 现行顺序：今日预判 → 速查卡 → 行情复盘（①）→ 总结（2026-12-22 先结论后行动）
         self.assertLess(market, recap)
-        self.assertLess(short_card, forecast)
-        self.assertLess(forecast, market)
+        self.assertLess(forecast, short_card)
+        self.assertLess(short_card, market)
         sections = pipeline._collect_report_parts(
             self._data(), pipeline.GUIZANG_KIT, date_str="20260802")["sections"]
-        self.assertEqual(sections[0][0], "SHORT CARD")
-        self.assertEqual(sections[1][0], "FORECAST")
+        self.assertEqual(sections[0][0], "FORECAST")
+        self.assertEqual(sections[1][0], "SHORT CARD")
         # 渲染顺序必须与 REPORT_SECTION_ORDER 一致（不依赖具体夹具里有哪些栏目）
         kickers = [section[0] for section in sections if section[0] != "SHORT CARD"]
         self.assertEqual(kickers, [k for k in pipeline.REPORT_SECTION_ORDER if k in kickers])
@@ -3488,11 +3492,11 @@ class EconCalendarTests(unittest.TestCase):
             kickers = [s[0] for s in pipeline._collect_report_parts(
                 data, pipeline.PIXEL_KIT, date_str="20260928")["sections"]]
         pixel_markers = [f"LVL {kickers.index(k):02d} // {k}"
-                         for k in ("SHORT CARD", "FORECAST", "MARKET REVIEW",
+                         for k in ("FORECAST", "SHORT CARD", "MARKET REVIEW",
                                    "ECON CALENDAR", "SUMMARY") if k in kickers]
         for theme, markers in (
-            ("guizang", [f"{pipeline.SECTION_TITLE_SHORT_CARD}</h2>",
-                         "【结论】今日预判</h2>", "【事实】行情复盘</h2>",
+            ("guizang", ["【结论】今日预判</h2>", f"{pipeline.SECTION_TITLE_SHORT_CARD}</h2>",
+                         "【事实】行情复盘</h2>",
                          "【事实】时间节点</h2>", "总结</h2>"]),
             ("pixel", pixel_markers),
         ):
@@ -3500,7 +3504,7 @@ class EconCalendarTests(unittest.TestCase):
             positions = [html.find(m) for m in markers]
             self.assertNotIn(-1, positions, f"{theme} 栏目缺失: {markers}")
             self.assertEqual(positions, sorted(positions),
-                             f"{theme} 顺序必须为速查卡 → 今日预判 → 发生了什么（行情/日程）→ 总结")
+                             f"{theme} 顺序必须为今日预判 → 速查卡 → 发生了什么（行情/日程）→ 总结")
 
     def test_section_body_carries_window_summary_and_star_levels(self):
         res, _ = self._fetch()
@@ -3742,13 +3746,18 @@ class SectionRenameBatch2Tests(unittest.TestCase):
         order = pipeline.REPORT_SECTION_ORDER
         # 2026-10-14 重排：今日预判 → ①发生了什么 → ②传播得怎么样 → ③可能会怎样 → ④怎么办 → 总结
         self.assertEqual(order[1], "MARKET REVIEW")
-        self.assertLess(order.index("MARKET REVIEW"), order.index("POLICY SHOCK"))
-        self.assertLess(order.index("POLICY SHOCK"), order.index("RETAIL SENTIMENT"))
+        self.assertLess(order.index("MARKET REVIEW"), order.index("MARKET LINKAGE"))
+        self.assertLess(order.index("MARKET LINKAGE"), order.index("POLICY SHOCK"))
+        self.assertLess(order.index("POLICY SHOCK"), order.index("ECON CALENDAR"))
+        self.assertLess(order.index("ECON CALENDAR"), order.index("MAINLAND HOTLIST"))
+        self.assertLess(order.index("MAINLAND HOTLIST"), order.index("NEWS SENTIMENT"))
+        self.assertLess(order.index("NEWS SENTIMENT"), order.index("RETAIL SENTIMENT"))
         self.assertLess(order.index("RETAIL SENTIMENT"), order.index("TREND TRACKING"))
-        self.assertLess(order.index("TREND TRACKING"), order.index("NEWS SENTIMENT"))
-        # 2026-12-01 七日走势删除后，③可能会怎样 组以资金流动性为参照
-        self.assertLess(order.index("NEWS SENTIMENT"), order.index("LIQUIDITY FLOW"))
-        self.assertLess(order.index("LIQUIDITY FLOW"), order.index("SECTOR ROTATION"))
+        # 2026-12-01 七日走势删除后，③可能会怎样 组以资金流动性为参照；
+        # 2026-12-22 AI 风浪预警信号提示（原卷首子块）独立成栏排在本组末尾
+        self.assertLess(order.index("TREND TRACKING"), order.index("LIQUIDITY FLOW"))
+        self.assertLess(order.index("LIQUIDITY FLOW"), order.index("RESEARCH RISK"))
+        self.assertLess(order.index("RESEARCH RISK"), order.index("SECTOR ROTATION"))
         # 2026-10-13：今日预判置顶，总结仍在末尾
         self.assertEqual(order[0], "FORECAST")
         self.assertEqual(order[-1], "SUMMARY")
@@ -4637,7 +4646,7 @@ class ForumThemeTests(unittest.TestCase):
         with patch.object(pipeline, "_push_one_message", return_value=True) as single:
             self.assertTrue(pipeline.push_to_wechat("暗色主题测试", html, token="test-token"))
         sent = single.call_args.args[1]
-        self.assertIn('name="octopus-theme" content="forum"', sent)
+        self.assertIn('data-octopus-theme="forum"', sent)  # 推送片段化后认容器 data 属性
         self.assertNotIn("color:#333", sent.lower())
         self.assertIn(pipeline.F_CARD, sent)
 
@@ -4763,6 +4772,7 @@ class SectionCategoryRenameTests(unittest.TestCase):
         "MEDIA RISK": "【舆情】媒体风险",
         "NEWS SENTIMENT": "【舆情】新闻情绪",
         "LIQUIDITY FLOW": "【推演】资金流动性",
+        "RESEARCH RISK": "【推演】⚠️ AI 风浪预警信号提示",
         "MARKET LINKAGE": "【事实】五地股市联动",
         "WEEKLY FORECAST": "【推演】七日走势",
         "STRATEGY READ": "【策略】MACD 趋势",
@@ -4794,6 +4804,7 @@ class SectionCategoryRenameTests(unittest.TestCase):
         "MEDIA RISK": "SECTION_TITLE_MEDIA_RISK",
         "NEWS SENTIMENT": "SECTION_TITLE_NEWS_SENTIMENT",
         "LIQUIDITY FLOW": "SECTION_TITLE_LIQUIDITY",
+        "RESEARCH RISK": "SECTION_TITLE_RESEARCH_RISK",
         "MARKET LINKAGE": "SECTION_TITLE_MARKET_LINKAGE",
         "WEEKLY FORECAST": "SECTION_TITLE_WEEKLY_FORECAST",
         "STRATEGY READ": "SECTION_TITLE_STRATEGY",

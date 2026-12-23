@@ -257,20 +257,21 @@ class ShiquanPipelineIntegrationTests(unittest.TestCase):
         self.assertNotIn('aria-label="算卦"', html)
         self.assertIn(pipeline.SECTION_TITLE_FORECAST, html)
 
-    def test_research_risk_keeps_opening_alive_when_poem_and_bagua_off(self):
-        """诗与卦象都关掉时，卷首仍因 AI 风浪预警信号块而存在（栏目不能静默消失）。"""
+    def test_research_risk_survives_as_own_section_when_poem_and_bagua_off(self):
+        """诗与卦象都关掉时：卷首整栏缺席，但风浪预警信号已是独立栏目（RESEARCH RISK），
+        照常出现，且排在今日预判之后（2026-12-22 起不再靠卷首存活）。"""
         data = self._sample_data()
         with (patch.dict(os.environ, {"OCTOPUS_SHIQUAN": "0"}),
               patch.object(pipeline._bagua, "ENABLED", False)):
             html = pipeline.generate_report(data, "2026年10月11日 · 周日", "20261011", theme="lime")
         self.assertNotIn("今日一首诗", html)
         self.assertNotIn('aria-label="算卦"', html)
-        self.assertIn(pipeline.SECTION_TITLE_POETRY_SEA, html)
+        self.assertNotIn(pipeline.SECTION_TITLE_POETRY_SEA, html)  # 卷首三块全无 → 整栏缺席
         self.assertIn(pipeline.SECTION_TITLE_RESEARCH_RISK, html)
-        self.assertLess(html.index(pipeline.SECTION_TITLE_RESEARCH_RISK),
-                        html.index(pipeline.SECTION_TITLE_FORECAST))
+        self.assertLess(html.index(pipeline.SECTION_TITLE_FORECAST),
+                        html.index(pipeline.SECTION_TITLE_RESEARCH_RISK))
 
-    def test_multipart_split_retains_opening_poem_in_first_part(self):
+    def test_multipart_split_moves_opening_poem_to_last_part(self):
         data = self._sample_data()
         data[pipeline.SHIQUAN_META_KEY] = {
             "id": 102,
@@ -286,11 +287,14 @@ class ShiquanPipelineIntegrationTests(unittest.TestCase):
         self.assertIn("孤舟蓑笠翁，独钓寒江雪。", opening)
         self.assertIn("今日八卦运程与利忌", opening)
         self.assertNotIn("FORECAST", opening)
-        # 分条推送仍保留完整栏目头与卦象图标；即使栏目超额切为续片也不丢内容。
+        # 分条推送（2026-12-22 起 _split_html_for_push 先把卷首移到文末）：
+        # 诗与卦象出现在末条、第一条先给正文栏目；栏目头与内容都不丢。
         pieces = pipeline._split_html_for_push(html, 9000, max_parts=20)
         self.assertIsNotNone(pieces)
-        self.assertIn(pipeline.SECTION_TITLE_POETRY_SEA, pieces[0])
-        self.assertIn("《江雪》", pieces[0])
+        self.assertNotIn("《江雪》", pieces[0])
+        self.assertIn(pipeline.SECTION_TITLE_POETRY_SEA, pieces[-1])
+        # 卷首栏可能被切在最后两条（诗在前半、卦象与三句话在续片），都在文末
+        self.assertIn("《江雪》", "".join(pieces[-2:]))
         self.assertIn("今日八卦运程与利忌", "".join(pieces))
 
 
