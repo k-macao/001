@@ -599,6 +599,14 @@
         都保留，病灶是我方把完整文档当片段发送（诊断见
         《微信推送版式与内容顺序-整改说明.md》）；历史归档日报按惯例不改写。
 
+  42. AI 风浪预警信号提示移至正文最开头（2026-12-23 按用户要求「风险预警栏目，放最开头」）：
+      · kicker RESEARCH RISK 从③组（资金流动性之后）移到正文顺序表首位
+        （REPORT_HEAD_SECTIONS = ("RESEARCH RISK", "FORECAST")），成为正文第 00 栏；
+      · 文件版里【卷首】诗与卦象仍居刊头后、风险紧随其后为第一栏；微信推送版
+        卷首在全文最后，风险提示就是推送的第一栏，先看风险再看结论与行动；
+      · 分类仍为「推演」，标题 / 007 原文直搬 / 分条压缩兜底 / 与卦象开关无关
+        的口径全部不变；③组只剩资金流动性。
+
 退出码约定：
   0 = 正常完成（含 --no-push / --dry-run 等有意的跳过，或检验未通过但告警已送达）；
   1 = 应当推送却失败，或用法错误。
@@ -9166,9 +9174,9 @@ REPORT_SPREAD_SECTIONS = (                     # ② 传播得怎么样
 REPORT_OUTLOOK_SECTIONS = (                    # ③ 可能会怎样
     # 2026-10-23 起「QUANT FORECAST」下线（量化分析总览整栏取消）；
     # 2026-12-01 起「WEEKLY FORECAST」（【推演】七日走势）整栏删除。
-    # 2026-12-22 AI 风浪预警信号提示（原卷首子块）移入本组：风险属于「可能会怎样」，
-    # 不再压在卷首诗卦之后挡住结论（见模块说明第 41 条）。
-    "LIQUIDITY FLOW", "RESEARCH RISK",
+    # AI 风浪预警信号提示 2026-12-22 曾移入本组，2026-12-23 按用户要求
+    # 改放正文最开头（见 REPORT_HEAD_SECTIONS 与模块说明第 42 条）。
+    "LIQUIDITY FLOW",
 )
 # 2026-12-01 用户要求删除「【推演】七日走势」（原 SECTION 12 · WEEKLY FORECAST）：
 # kicker 不再进正文顺序表、正文也不再建块（见 _collect_report_parts），即使数据里带
@@ -9203,14 +9211,16 @@ REPORT_ANALYSIS_SECTIONS = (
     *REPORT_FACT_SECTIONS, *REPORT_SPREAD_SECTIONS,
     *REPORT_OUTLOOK_SECTIONS, *REPORT_ACTION_SECTIONS,
 )
-# 正文顺序表：今日预判 → ①发生了什么 → ②传播得怎么样 → ③可能会怎样 →
-# ④我们该怎么办 → 总结。【行动】短线速查卡（原 24 号）不在此表内——
-# 2026-12-22 起由 _collect_report_parts 插到今日预判之后（先结论后行动；
-# 无预判栏时仍居首）。卷首诗与卦象【卷首】不在此表内，文件版仍居刊头后，
-# 微信推送版由 _move_opening_section_to_end 移到全文最后（模块说明第 41 条）。
-# 「AI 风浪预警信号提示」（2026-11-30 前名「研报 AI 风险点提示」，007 原文直搬）
-# 2026-12-22 起进正文顺序表③组（kicker RESEARCH RISK），不再是卷首栏目里的一块。
-REPORT_HEAD_SECTIONS = ("FORECAST",)
+# 正文顺序表：AI 风浪预警信号提示（置顶，先看风险）→ 今日预判 → ①发生了什么 →
+# ②传播得怎么样 → ③可能会怎样 → ④我们该怎么办 → 总结。【行动】短线速查卡
+# （原 24 号）不在此表内——2026-12-22 起由 _collect_report_parts 插到今日预判
+# 之后（先结论后行动；无预判栏时插到风险提示之后）。卷首诗与卦象【卷首】
+# 不在此表内，文件版仍居刊头后，微信推送版由 _move_opening_section_to_end
+# 移到全文最后（模块说明第 41 条）。
+# 「AI 风浪预警信号提示」（2026-11-30 前名「研报 AI 风险点提示」，007 原文直搬，
+# kicker RESEARCH RISK）：2026-12-22 独立成栏（原为卷首子块），2026-12-23
+# 按用户要求「放最开头」移到正文顺序表首位（模块说明第 42 条）；分类仍登记「推演」。
+REPORT_HEAD_SECTIONS = ("RESEARCH RISK", "FORECAST")
 REPORT_TAIL_SECTIONS = ("SUMMARY",)
 REPORT_SECTION_ORDER = (
     *REPORT_HEAD_SECTIONS,
@@ -11077,9 +11087,9 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
 
     # 栏目顺序固定为：（速查卡前置，见下方插卡处）→ 今日预判 → ①发生了什么 → ②传播得怎么样 → ③可能会怎样 → ④我们该怎么办 → 总结；
     # 没有采集到社区样本时情绪因子缺席。
-    # ⚠️ AI 风浪预警信号提示：2026-12-22 起从卷首子块改为独立栏目（kicker RESEARCH RISK，
-    # 在 REPORT_OUTLOOK_SECTIONS 里排资金流动性之后）——风险属于「可能会怎样」，
-    # 原来压在卷首诗、卦、新手三句话之后，微信推送里要翻过近千字才看得到。
+    # ⚠️ AI 风浪预警信号提示：2026-12-22 起从卷首子块改为独立栏目（kicker RESEARCH RISK），
+    # 2026-12-23 按用户要求「放最开头」排在正文顺序表首位（REPORT_HEAD_SECTIONS 第一位，
+    # 见模块说明第 42 条）——先看风险，再看结论与行动。
     research_risk_html = ""
     if RESEARCH_RISK_ENABLED:
         try:
@@ -11206,8 +11216,8 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
             sections.insert(at, card)
         if bagua_html:
             beginner_tips_html = _beginner_tips_block(tips, kit)
-    # ⚠️ AI 风浪预警信号提示 2026-12-22 起已在上方建块处建成独立栏目
-    # （blocks["RESEARCH RISK"]，排在资金流动性之后），不在此重复建块；
+    # ⚠️ AI 风浪预警信号提示已在上方建块处建成独立栏目
+    # （blocks["RESEARCH RISK"]，2026-12-23 起排正文最开头），不在此重复建块；
     # 下方 return 里仍带 research_risk_html 同一份块 HTML，供调用方/测试定位。
     return {
         "sections": sections,
@@ -11239,7 +11249,7 @@ def _poetry_sea_section(parts, kit):
         (parts or {}).get("poem"), theme=kit.theme)
     bagua_html = (parts or {}).get("bagua_html") or ""
     tips_html = (parts or {}).get("beginner_tips_html") or ""
-    # ⚠️ AI 风浪预警信号提示 2026-12-22 起是独立栏目（RESEARCH RISK，排在资金流动性后），
+    # ⚠️ AI 风浪预警信号提示是独立栏目（RESEARCH RISK，2026-12-23 起排正文最开头），
     #    构造见 _collect_report_parts；本函数只管诗、卦与新手三句话三块。
     #    （文件版里卷首仍居刊头后；微信推送版由 _move_opening_section_to_end 移到全文最后。）
     content = poem_html + bagua_html + tips_html

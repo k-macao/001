@@ -259,7 +259,7 @@ class ShiquanPipelineIntegrationTests(unittest.TestCase):
 
     def test_research_risk_survives_as_own_section_when_poem_and_bagua_off(self):
         """诗与卦象都关掉时：卷首整栏缺席，但风浪预警信号已是独立栏目（RESEARCH RISK），
-        照常出现，且排在今日预判之后（2026-12-22 起不再靠卷首存活）。"""
+        照常出现，且排在正文最开头、今日预判之前（2026-12-23 起置顶，不再靠卷首存活）。"""
         data = self._sample_data()
         with (patch.dict(os.environ, {"OCTOPUS_SHIQUAN": "0"}),
               patch.object(pipeline._bagua, "ENABLED", False)):
@@ -268,8 +268,8 @@ class ShiquanPipelineIntegrationTests(unittest.TestCase):
         self.assertNotIn('aria-label="算卦"', html)
         self.assertNotIn(pipeline.SECTION_TITLE_POETRY_SEA, html)  # 卷首三块全无 → 整栏缺席
         self.assertIn(pipeline.SECTION_TITLE_RESEARCH_RISK, html)
-        self.assertLess(html.index(pipeline.SECTION_TITLE_FORECAST),
-                        html.index(pipeline.SECTION_TITLE_RESEARCH_RISK))
+        self.assertLess(html.index(pipeline.SECTION_TITLE_RESEARCH_RISK),
+                        html.index(pipeline.SECTION_TITLE_FORECAST))
 
     def test_multipart_split_moves_opening_poem_to_last_part(self):
         data = self._sample_data()

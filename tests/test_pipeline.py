@@ -574,7 +574,8 @@ class RetroPixelVisualTests(unittest.TestCase):
         self.assertIn("// POLICY SHOCK", html)
         # 2026-10-14 重排：行情复盘（①）先于政策因子（①）与今日总结
         self.assertLess(kickers.index("MARKET REVIEW"), kickers.index("POLICY SHOCK"))
-        self.assertEqual(kickers[0], "FORECAST")  # 今日预判置顶
+        self.assertEqual(kickers[0], "RESEARCH RISK")  # 风浪预警置顶（2026-12-23）
+        self.assertEqual(kickers[1], "FORECAST")
         self.assertLess(kickers.index("SUMMARY"), kickers.index("SHORT CARD")
                         if "SHORT CARD" in kickers else len(kickers))
         if "SHORT CARD" in kickers:
@@ -2565,7 +2566,9 @@ class PolicyFactorTests(unittest.TestCase):
         html = pipeline.generate_report(
             self._policy_data(), "2026年8月2日 · 周日", "20260802", theme="pixel")
         # 版面从首个有数据的正文栏目开始；本夹具没有 Reddit / StockTwits 样本，情绪栏缺席。
-        self.assertIn("LVL 00 // FORECAST", html)      # 今日预判置顶
+        # 2026-12-23 起 LVL 00 是风浪预警（置顶），今日预判顺延为其后第一行。
+        self.assertIn("LVL 00 // RESEARCH RISK", html)
+        self.assertLess(html.find("// RESEARCH RISK"), html.find("// FORECAST"))
         self.assertIn("// POLICY SHOCK", html)
         # 2026-10-14 重排：行情复盘 → 政策因子 → 新闻情绪 / 总结
         self.assertLess(html.find("// MARKET REVIEW"), html.find("// POLICY SHOCK"))
@@ -2775,8 +2778,8 @@ class SectionReadingOrderTests(unittest.TestCase):
     def test_pixel_lvl_numbering_follows_reading_order(self):
         data = self._full_data()
         html = pipeline.generate_report(data, "2026年8月2日 · 周日", "20260802", theme="pixel")
-        # 现行顺序：今日预判 → 速查卡 → ①行情复盘 / 政策 → ②新闻情绪 → 总结
-        kickers = ["FORECAST", "SHORT CARD", "MARKET REVIEW", "POLICY SHOCK",
+        # 现行顺序：风险提示（置顶）→ 今日预判 → 速查卡 → ①行情复盘 / 政策 → ②新闻情绪 → 总结
+        kickers = ["RESEARCH RISK", "FORECAST", "SHORT CARD", "MARKET REVIEW", "POLICY SHOCK",
                    "NEWS SENTIMENT", "SUMMARY"]
         order, index = self._lvl_markers(data, kickers)
         self.assertEqual(len(order), len(kickers), "存在未渲染的栏目")
@@ -2795,8 +2798,9 @@ class SectionReadingOrderTests(unittest.TestCase):
         # 今日预判 → 速查卡 → 正文分析 → 数据 → 结论（今日总结收尾）
         self.assertEqual([index[k] for k in kickers], sorted(index[k] for k in kickers))
         self.assertNotIn("AI DIGEST", index)
-        self.assertEqual(index["FORECAST"], 0)    # 今日预判回到正文首栏
-        self.assertEqual(index["SHORT CARD"], 1)  # 原 24 号速查卡紧随其后（2026-12-22）
+        self.assertEqual(index["RESEARCH RISK"], 0)  # 风浪预警置顶（2026-12-23）
+        self.assertEqual(index["FORECAST"], 1)
+        self.assertEqual(index["SHORT CARD"], 2)     # 原 24 号速查卡紧随预判之后
         if "RETAIL SENTIMENT" in index and "MARKET REVIEW" in index:
             # 「发生了什么」组（行情复盘）先于「传播得怎么样」组（散户情绪）
             self.assertLess(index["MARKET REVIEW"], index["RETAIL SENTIMENT"])
@@ -2844,14 +2848,16 @@ class ConciseLayoutTests(unittest.TestCase):
         short_card = html.find(f"{pipeline.SECTION_TITLE_SHORT_CARD}</h2>")
         self.assertGreaterEqual(market, 0)
         self.assertNotIn(f"{pipeline.SECTION_TITLE_STRATEGY}</h2>", html)
-        # 现行顺序：今日预判 → 速查卡 → 行情复盘（①）→ 总结（2026-12-22 先结论后行动）
+        # 现行顺序：风险提示（置顶）→ 今日预判 → 速查卡 → 行情复盘（①）→ 总结
         self.assertLess(market, recap)
         self.assertLess(forecast, short_card)
         self.assertLess(short_card, market)
+        self.assertLess(html.index(pipeline.SECTION_TITLE_RESEARCH_RISK), forecast)
         sections = pipeline._collect_report_parts(
             self._data(), pipeline.GUIZANG_KIT, date_str="20260802")["sections"]
-        self.assertEqual(sections[0][0], "FORECAST")
-        self.assertEqual(sections[1][0], "SHORT CARD")
+        self.assertEqual(sections[0][0], "RESEARCH RISK")
+        self.assertEqual(sections[1][0], "FORECAST")
+        self.assertEqual(sections[2][0], "SHORT CARD")
         # 渲染顺序必须与 REPORT_SECTION_ORDER 一致（不依赖具体夹具里有哪些栏目）
         kickers = [section[0] for section in sections if section[0] != "SHORT CARD"]
         self.assertEqual(kickers, [k for k in pipeline.REPORT_SECTION_ORDER if k in kickers])
@@ -3589,7 +3595,7 @@ class EconCalendarTests(unittest.TestCase):
 class OpeningDigestRemovalTests(unittest.TestCase):
     """报告直接从首个有真实数据支持的正文栏目开始，不再生成 AI 全篇速览。"""
 
-    def test_first_section_is_the_data_backed_retail_factor(self):
+    def test_first_section_is_risk_warning_then_data_backed_retail_factor(self):
         data = {"Reddit": pipeline._public_site_result("Reddit", [{
             "title": "Bullish market rally", "url": "https://www.reddit.com/r/stocks/comments/1/a/",
             "community": "r/stocks", "published_cst": "2026-09-28 10:00",
@@ -3600,7 +3606,10 @@ class OpeningDigestRemovalTests(unittest.TestCase):
                 parts = pipeline._collect_report_parts(
                     data, pipeline.GUIZANG_KIT if theme == "guizang" else pipeline.PIXEL_KIT,
                     date_str="20260928")
-                self.assertEqual(parts["sections"][0][0], "RETAIL SENTIMENT")
+                kickers = [sec[0] for sec in parts["sections"]]
+                self.assertEqual(kickers[0], "RESEARCH RISK")  # 风险置顶（2026-12-23）
+                self.assertIn("RETAIL SENTIMENT", kickers)
+                self.assertLess(kickers.index("RESEARCH RISK"), kickers.index("RETAIL SENTIMENT"))
                 html = pipeline.generate_report(
                     data, "2026年9月28日", "20260928", theme=theme)
                 self.assertIn("【舆情】社区情绪", html)
@@ -3608,7 +3617,9 @@ class OpeningDigestRemovalTests(unittest.TestCase):
                 self.assertNotIn("AI DIGEST", html)
                 self.assertNotIn("当前信息不足以形成综合方向判断", html)
                 if theme == "pixel":
-                    self.assertIn("LVL 00 // RETAIL SENTIMENT", html)
+                    # 2026-12-23 起 LVL 00 是风浪预警，社区情绪顺延；只断相对位置不断确切序号。
+                    self.assertIn("LVL 00 // RESEARCH RISK", html)
+                    self.assertLess(html.find("// RESEARCH RISK"), html.find("// RETAIL SENTIMENT"))
                 self.assertLess(html.index("【舆情】社区情绪"),
                                 html.index(pipeline.SECTION_TITLE_TREND))
 
@@ -3744,8 +3755,11 @@ class SectionRenameBatch2Tests(unittest.TestCase):
 
     def test_reading_order_is_analysis_then_data_then_conclusion(self):
         order = pipeline.REPORT_SECTION_ORDER
-        # 2026-10-14 重排：今日预判 → ①发生了什么 → ②传播得怎么样 → ③可能会怎样 → ④怎么办 → 总结
-        self.assertEqual(order[1], "MARKET REVIEW")
+        # 2026-10-14 重排，2026-12-23 风险提示置顶：风险提示 → 今日预判 → ①发生了什么 → ②传播得怎么样 → ③可能会怎样 → ④怎么办 → 总结
+        self.assertEqual(order[0], "RESEARCH RISK")
+        self.assertEqual(order[1], "FORECAST")
+        self.assertEqual(order[2], "MARKET REVIEW")
+        self.assertLess(order.index("RESEARCH RISK"), order.index("FORECAST"))
         self.assertLess(order.index("MARKET REVIEW"), order.index("MARKET LINKAGE"))
         self.assertLess(order.index("MARKET LINKAGE"), order.index("POLICY SHOCK"))
         self.assertLess(order.index("POLICY SHOCK"), order.index("ECON CALENDAR"))
@@ -3754,12 +3768,11 @@ class SectionRenameBatch2Tests(unittest.TestCase):
         self.assertLess(order.index("NEWS SENTIMENT"), order.index("RETAIL SENTIMENT"))
         self.assertLess(order.index("RETAIL SENTIMENT"), order.index("TREND TRACKING"))
         # 2026-12-01 七日走势删除后，③可能会怎样 组以资金流动性为参照；
-        # 2026-12-22 AI 风浪预警信号提示（原卷首子块）独立成栏排在本组末尾
+        # AI 风浪预警信号提示已于 2026-12-23 置顶（见上），不再在本组
         self.assertLess(order.index("TREND TRACKING"), order.index("LIQUIDITY FLOW"))
-        self.assertLess(order.index("LIQUIDITY FLOW"), order.index("RESEARCH RISK"))
+        self.assertLess(order.index("LIQUIDITY FLOW"), order.index("SECTOR ROTATION"))
         self.assertLess(order.index("RESEARCH RISK"), order.index("SECTOR ROTATION"))
-        # 2026-10-13：今日预判置顶，总结仍在末尾
-        self.assertEqual(order[0], "FORECAST")
+        # 风险提示置顶（2026-12-23），总结仍在末尾
         self.assertEqual(order[-1], "SUMMARY")
         # 已隐藏 / 已下线栏目退出正文顺序表
         for kick in self.HIDDEN_KICKERS:
