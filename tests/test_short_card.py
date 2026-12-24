@@ -496,10 +496,8 @@ class CardRenderingTests(unittest.TestCase):
             self.assertLess(html.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
                             html.index("总结<"),
                             f"{theme} 速查卡不得再排在总结之后收尾")
-            self.assertIn("新手三句话", html)
-            self.assertLess(html.index("新手三句话"),
-                            html.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
-                            f"{theme} 三句话必须排在速查卡之前（卷首卦象之后）")
+            self.assertNotIn("新手三句话", html)
+            self.assertNotIn("今日八卦运程与利忌", html)
 
     def test_card_text_stays_within_budget_in_full_report(self):
         data = self._data()
@@ -553,7 +551,7 @@ class CardRenderingTests(unittest.TestCase):
         self.assertIn("今明 + 近端 ★★★ 时间点（北京时间）", html)
         self.assertIn(self.pipeline.SECTION_TITLE_SHORT_CARD, html)
         self.assertIn(short.CAPTION_PLAIN, html)
-        self.assertIn(short.TIPS_TITLE_PLAIN, html)
+        self.assertNotIn(short.TIPS_TITLE_PLAIN, html)   # 三句话随卷首删除（2026-12-24）
         for text in ("无未来函数口径", "先存档后结算", "精简版面", "--full 看全文",
                      "数字与下文各栏同源", "百句股票梗库", "规则合成 · 大白话翻译"):
             self.assertNotIn(text, html, text)
@@ -573,7 +571,7 @@ class CardRenderingTests(unittest.TestCase):
         self.assertEqual(len(parts or []), 1)
 
     def test_card_html_no_longer_carries_beginner_tips(self):
-        """2026-10-16：三句话搬到卷首后，速查卡正文里不该再出现同一句话。"""
+        """2026-12-24：三句话随卷首整栏删除，速查卡里同样不得再出现。"""
         data = self._data()
         sections = self.pipeline._collect_report_parts(
             data, self.pipeline.GUIZANG_KIT, date_str="20260802")["sections"]
@@ -583,14 +581,15 @@ class CardRenderingTests(unittest.TestCase):
 
 
 class BeginnerTipsPlacementTests(unittest.TestCase):
-    """🐣【新手三句话】2026-10-16 改位：紧跟卷首卦象之后（用户要求「放在卦象后」）。
+    """🐣【新手三句话】2026-12-24 按用户要求随【卷首】诗与卦象整栏删除。
 
-    守四件事：
-      · 位置——每个推送主题里，三句话都排在「今日八卦运程与利忌」之后、正文之前；
-      · 唯一——同一份日报只出现一处，速查卡里不再重复一遍；
-      · 回落——OCTOPUS_BAGUA=0 / 起卦失败时，三句话回到速查卡末尾，内容不丢；
-      · 预算——移出卡片后不再占速查卡字数预算（口径跟实际渲染一致，见
-        `octopus_short.build_card(tips_in_card=)`）。
+    守三件事：
+      · 缺席——五套推送主题的整篇里都不得再出现「新手三句话」与卦象字样，
+        速查卡末尾的回落形态同步取消（tips_in_card=False）；
+      · _collect parts 的 poem / bagua_html / beginner_tips_html 恒空，
+        _poetry_sea_section 恒返回空串；
+      · 底层配对/预算口径（octopus_short.build_card 的 tips 参数）保留休眠，
+        由 test_card_budget_follows_render_position 继续守关。
     """
 
     @classmethod
@@ -601,45 +600,37 @@ class BeginnerTipsPlacementTests(unittest.TestCase):
     def _data(self):
         return pipeline_report_data(self.pipeline)
 
-    def test_tips_right_after_bagua_in_every_push_theme(self):
+    def test_tips_and_bagua_absent_in_every_push_theme(self):
         data = self._data()
         for theme in self.pipeline.PUSH_THEMES:
             with self.subTest(theme=theme):
                 html = self.pipeline.generate_report(
                     data, "2026年8月2日 · 周日", "20260802", theme=theme)
-                self.assertEqual(html.count("新手三句话"), 1,
-                                 f"{theme}: 三句话整篇只能出现一处")
-                self.assertLess(html.index("今日八卦运程与利忌"),
-                                html.index("新手三句话"),
-                                f"{theme}: 三句话必须排在卦象之后")
-                self.assertLess(html.index("新手三句话"),
-                                html.index(self.pipeline.SECTION_TITLE_FORECAST),
-                                f"{theme}: 三句话必须在正文（今日预判）之前")
-                self.assertLess(html.index("新手三句话"),
-                                html.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
-                                f"{theme}: 三句话不在速查卡里")
+                self.assertNotIn("新手三句话", html, f"{theme}: 三句话已删除")
+                self.assertNotIn("今日八卦运程与利忌", html, f"{theme}: 卦象已删除")
+                self.assertNotIn(self.pipeline.SECTION_TITLE_POETRY_SEA, html)
+                self.assertNotIn("① 看方向", html)
+                self.assertIn(self.pipeline.SECTION_TITLE_FORECAST, html)
 
-    def test_opening_section_carries_tips_with_bagua(self):
+    def test_opening_section_is_empty_after_deletion(self):
         data = self._data()
         parts = self.pipeline._collect_report_parts(
             data, self.pipeline.GUIZANG_KIT, date_str="20260802")
-        opening = self.pipeline._poetry_sea_section(parts, self.pipeline.GUIZANG_KIT)
-        self.assertIn(short.TIPS_TITLE_PLAIN, opening)
-        self.assertLess(opening.index("今日八卦运程与利忌"),
-                        opening.index(short.TIPS_TITLE_PLAIN))
-        for label in ("① 看方向", "② 放止损", "③ 别动手"):
-            self.assertIn(label, opening, label)
+        self.assertIsNone(parts.get("poem"))
+        self.assertEqual(parts.get("bagua_html"), "")
+        self.assertEqual(parts.get("beginner_tips_html"), "")
+        self.assertEqual(
+            self.pipeline._poetry_sea_section(parts, self.pipeline.GUIZANG_KIT), "")
 
-    def test_tips_fall_back_to_card_tail_when_bagua_disabled(self):
+    def test_tips_absent_even_when_bagua_disabled(self):
         import octopus_bagua as bagua
         data = self._data()
         with patch.object(bagua, "ENABLED", False):
             html = self.pipeline.generate_report(
                 data, "2026年8月2日 · 周日", "20260802", theme="guizang")
         self.assertNotIn("今日八卦运程与利忌", html)
-        self.assertEqual(html.count("新手三句话"), 1, "回落后也只能出现一处")
-        self.assertLess(html.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
-                        html.index("新手三句话"), "卦象关闭时三句话回到速查卡末尾")
+        self.assertNotIn("新手三句话", html, "回落形态已删除：卦象关闭也不出三句话")
+        self.assertIn(self.pipeline.SECTION_TITLE_SHORT_CARD, html)
 
     def test_tips_absent_in_full_long_form(self):
         """--full / OCTOPUS_LITE=0：与改位前一致，速查卡与三句话都整块不出。"""

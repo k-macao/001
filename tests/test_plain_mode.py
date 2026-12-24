@@ -155,8 +155,10 @@ class ReportPlainTests(unittest.TestCase):
         # 「【推演】七日走势」栏里（2026-12-01）。其余过程文字仍由各个在栏章节在 --notes 模式下恢复。
         for marker in ("规则合成 · 大白话翻译",
                        "筛选口径", "五维权重",
-                       "数字与下文各栏同源", "百句股票梗库"):
+                       "数字与下文各栏同源"):
             self.assertIn(marker, text, marker)
+        # 「百句股票梗库」只出现在已删除的【新手三句话】里（2026-12-24）
+        self.assertNotIn("百句股票梗库", text)
 
     def test_plain_is_materially_shorter_than_notes(self):
         # guizang 入门版至少砍掉两成文字；pixel 主题只要求确实更短
@@ -175,11 +177,13 @@ class ReportPlainTests(unittest.TestCase):
             # 「【推演】七日走势」整栏 2026-12-01 删除，逐日表格随之不再渲染；
             # P(7日涨) 仍在短线速查卡「七日风」里（每周走势预测数据线保留采集）。
             for marker in ("结论", "AI帮你提鲜", "活鲜度", pipeline.SECTION_TITLE_FORECAST,
-                           pipeline.SECTION_TITLE_SHORT_CARD, "新手三句话",
+                           pipeline.SECTION_TITLE_SHORT_CARD,
                            "P(7日涨)",
                            "时间点合计", "最密集日", "数据覆盖", "暂缺：",
                            "当天", "非投资建议"):
                 self.assertIn(marker, text, f"{theme}: {marker}")
+            # 新手三句话随卷首删除（2026-12-24）：入门版同样不得出现
+            self.assertNotIn("新手三句话", text, theme)
             # 数字不丢：量化表的概率、日程星级、速查卡数据底
             self.assertIn("★★★", text, theme)
             self.assertRegex(text, r"当天源 \d+/\d+", theme)
@@ -187,7 +191,8 @@ class ReportPlainTests(unittest.TestCase):
     def test_plain_short_card_caption_and_tips_title(self):
         text = _strip(self.plain["guizang"])
         self.assertIn(short.CAPTION_PLAIN, text)
-        self.assertIn(short.TIPS_TITLE_PLAIN, text)
+        # 🐣 新手三句话已随卷首于 2026-12-24 整栏删除：入门版同样不得出现
+        self.assertNotIn(short.TIPS_TITLE_PLAIN, text)
         self.assertNotIn(short.CAPTION, text)
 
     def test_plain_keeps_single_disclaimer_in_footer(self):

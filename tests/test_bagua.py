@@ -62,53 +62,46 @@ class TestBagua(unittest.TestCase):
             "test quote", "success",
             quotes={"标普500": {"price": 6123.45, "change_pct": 1.25, "currency": "USD"}})}
 
-    def test_pipeline_opening_section_contains_bagua_not_forecast(self):
-        # 两种日期格式均按报告日起卦；卦象与诗选同在卷首，不混入真实市场预判。
+    def test_pipeline_opening_deleted_bagua_not_rendered(self):
+        # 2026-12-24 起【卷首】诗与卦象整栏删除：两种日期格式下 _collect 都不喂卦象，
+        # _poetry_sea_section 恒空，卦象不混入真实市场预判（模块本身渲染测试保留）。
         pipeline = self._import_pipeline()
         data = self._data_with_conclusion(pipeline)
         for date_str in ("20261014", "2026-10-14"):
             with self.subTest(date_str=date_str):
                 parts = pipeline._collect_report_parts(data, pipeline.LIME_KIT,
                                                        date_str=date_str)
-                self.assertEqual(parts["sections"][0][0], "FORECAST")
-                self.assertNotIn("今日八卦运程与利忌", parts["sections"][0][2])
-                opening = pipeline._poetry_sea_section(parts, pipeline.LIME_KIT)
-                for token in ("【卷首】诗与卦象", "今日八卦运程与利忌", "山火贲", "山天大畜",
-                              'aria-label="算卦"', "☯", "娱乐参考"):
-                    self.assertIn(token, opening)
-                self.assertEqual(opening.count(pipeline.SECTION_BODY_MARK), 1)
+                self.assertEqual(parts["sections"][0][0], "RESEARCH RISK")
+                self.assertNotIn("今日八卦运程与利忌", "".join(sec[2] for sec in parts["sections"]))
+                self.assertEqual(parts["bagua_html"], "")
+                self.assertIsNone(parts.get("poem"))
+                self.assertEqual(pipeline._poetry_sea_section(parts, pipeline.LIME_KIT), "")
 
-    def test_pipeline_full_render_all_themes_contain_one_combined_opening(self):
-        # 真渲染（含各主题的后处理）：卦象只在新栏目，预判仍是第一个编号的市场栏。
+    def test_pipeline_full_render_no_opening_in_any_theme(self):
+        # 真渲染（含各主题的后处理）：五套主题都不再出现卷首/卦象字样，预判照常渲染。
         pipeline = self._import_pipeline()
         data = self._data_with_conclusion(pipeline)
         for theme in pipeline.PUSH_THEMES:
             with self.subTest(theme=theme):
                 html = pipeline.generate_report(data, "2026年10月14日 · 周三", "20261014",
                                                 theme=theme)
-                self.assertEqual(html.count(pipeline.SECTION_TITLE_POETRY_SEA), 1)
-                self.assertEqual(html.count("今日八卦运程与利忌"), 1)
-                self.assertIn('aria-label="算卦"', html)
-                self.assertIn("山火贲", html)
-                self.assertIn("山天大畜", html)
-                self.assertLess(html.index(pipeline.SECTION_TITLE_POETRY_SEA),
-                                html.index("今日八卦运程与利忌"))
-                self.assertLess(html.index("今日八卦运程与利忌"),
-                                html.index(pipeline.SECTION_TITLE_FORECAST))
-                self.assertNotIn("今日八卦运程与利忌",
-                                 html.split(pipeline.SECTION_TITLE_FORECAST, 1)[1])
+                self.assertNotIn(pipeline.SECTION_TITLE_POETRY_SEA, html)
+                self.assertNotIn("今日八卦运程与利忌", html)
+                self.assertNotIn('aria-label="算卦"', html)
+                self.assertNotIn("山火贲", html)
+                self.assertNotIn("山天大畜", html)
+                self.assertIn(pipeline.SECTION_TITLE_FORECAST, html)
 
-    def test_pipeline_bagua_is_independent_of_market_forecast(self):
-        # 没有行情 / 量化 / 政策结论时，卷首仍展示日期卦象，不能凭娱乐内容撑出预判栏。
+    def test_no_bagua_without_market_data_either(self):
+        # 没有行情 / 量化 / 政策结论时同样不出卦象（2026-12-24 整栏删除后恒然），
+        # 更不能凭娱乐内容撑出预判栏。
         pipeline = self._import_pipeline()
         parts = pipeline._collect_report_parts({}, pipeline.LIME_KIT, date_str="20261014")
         kicks = [s[0] for s in parts["sections"]]
         self.assertNotIn("FORECAST", kicks)
         self.assertNotIn("今日八卦运程与利忌", "".join(s[2] for s in parts["sections"]))
-        self.assertIn("山火贲", parts["bagua_html"])
-        opening = pipeline._poetry_sea_section(parts, pipeline.LIME_KIT)
-        self.assertIn("【卷首】诗与卦象", opening)
-        self.assertIn("今日八卦运程与利忌", opening)
+        self.assertEqual(parts["bagua_html"], "")
+        self.assertEqual(pipeline._poetry_sea_section(parts, pipeline.LIME_KIT), "")
 
     def test_render_uses_only_grayscale_colors(self):
         # 子栏要能嵌进任何主题：归藏主题禁止克莱因蓝以外的有色值，所以这里只许灰阶
@@ -129,7 +122,7 @@ class TestBagua(unittest.TestCase):
         self.assertIsInstance(pipeline._bagua_report_day(None), date)
         self.assertIsInstance(pipeline._bagua_report_day("garbage"), date)
 
-    def test_bagua_can_be_disabled_without_hiding_poem(self):
+    def test_bagua_and_poem_absent_even_with_cached_poem(self):
         pipeline = self._import_pipeline()
         data = {pipeline.SHIQUAN_META_KEY: {
             "title": "江雪", "content": ["千山鸟飞绝，万径人踪灭。"],
@@ -137,21 +130,21 @@ class TestBagua(unittest.TestCase):
         }}
         with patch.object(bagua, "ENABLED", False):
             html = pipeline.generate_report(data, "2026年10月14日", "20261014", theme="lime")
-        self.assertIn("【卷首】诗与卦象", html)
-        self.assertIn("《江雪》", html)
+        self.assertNotIn("【卷首】诗与卦象", html)
+        self.assertNotIn("《江雪》", html)
         self.assertNotIn("今日八卦运程与利忌", html)
         self.assertNotIn('aria-label="算卦"', html)
 
-    def test_failed_bagua_render_does_not_hide_poem_or_forecast(self):
+    def test_failed_bagua_render_does_not_hide_forecast(self):
+        # 卦象渲染已不在流水线路径上；即便 patched 出错，预判照常、卷首照常缺席。
         pipeline = self._import_pipeline()
         data = self._data_with_conclusion(pipeline)
         with patch.object(bagua, "render_bagua_html", side_effect=ValueError("bad bagua")):
             html = pipeline.generate_report(data, "2026年10月14日", "20261014", theme="lime")
-        self.assertIn("【卷首】诗与卦象", html)
-        self.assertIn("今日一首诗", html)
+        self.assertNotIn("【卷首】诗与卦象", html)
+        self.assertNotIn("今日一首诗", html)
         self.assertNotIn("今日八卦运程与利忌", html)
         self.assertIn(pipeline.SECTION_TITLE_FORECAST, html)
-
 
 if __name__ == "__main__":
     unittest.main()
