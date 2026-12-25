@@ -174,7 +174,9 @@ class ShiquanClassifierAndProtocolTests(unittest.TestCase):
 
 
 class ShiquanPipelineIntegrationTests(unittest.TestCase):
-    """验证诗选与卦象共用卷首栏，五套主题及微信分条推送均兼容。"""
+    """2026-12-24 起【卷首】诗与卦象（含🐣新手三句话）整栏删除：即便数据里带缓存诗、
+    开关全开，五套主题与微信分条里也都不再渲染；风浪预警是独立栏目，照常排正文
+    第一栏。诗泉模块本身的分类/协议/取诗测试在上方各用例类（生成器保留休眠）。"""
 
     def _sample_data(self):
         return {
@@ -193,61 +195,56 @@ class ShiquanPipelineIntegrationTests(unittest.TestCase):
             ),
         }
 
-    def test_poem_and_bagua_share_one_opening_section_across_all_themes(self):
-        for theme in pipeline.PUSH_THEMES:
-            data = self._sample_data()
-            data[pipeline.SHIQUAN_META_KEY] = {
-                "id": 101,
-                "title": "终南望余雪",
-                "content": ["终南阴岭秀，积雪浮云端。", "林表明霁色，城中增暮寒。"],
-                "author": {"id": 12, "name": "祖咏"},
-                "dynasty": {"id": 6, "name": "唐", "name_en": "Tang"},
-                "type": {"id": 4, "name": "五言绝句", "category": "唐诗"},
-            }
-            html = pipeline.generate_report(data, "2026年10月11日 · 周日", "20261011", theme=theme)
-            self.assertEqual(html.count(pipeline.SECTION_TITLE_POETRY_SEA), 1)
-            self.assertIn("诗泉", html, f"{theme} 主题缺少诗泉来源标识")
-            self.assertIn("今日一首诗", html)
-            self.assertIn("《终南望余雪》", html, f"{theme} 主题缺少诗题")
-            self.assertIn("终南阴岭秀，积雪浮云端。", html, f"{theme} 主题缺少诗句")
-            self.assertIn("☯", html)
-            self.assertIn("今日八卦运程与利忌", html)
-            self.assertNotIn("开篇随机一首诗", html)  # 原栏目名不再单独出现
+    def _cached_poem_data(self, title="终南望余雪"):
+        data = self._sample_data()
+        data[pipeline.SHIQUAN_META_KEY] = {
+            "id": 101,
+            "title": title,
+            "content": ["终南阴岭秀，积雪浮云端。", "林表明霁色，城中增暮寒。"],
+            "author": {"id": 12, "name": "祖咏"},
+            "dynasty": {"id": 6, "name": "唐", "name_en": "Tang"},
+            "type": {"id": 4, "name": "五言绝句", "category": "唐诗"},
+        }
+        return data
 
-            # 一个栏目、两个子块，紧挨刊头且排在首个市场栏目（今日预判）之前。
-            opening = html.split(pipeline.PART_BREAK_MARK)[1]
-            self.assertIn("今日一首诗", opening)
-            self.assertIn("今日八卦运程与利忌", opening)
-            self.assertEqual(opening.count(pipeline.SECTION_BODY_MARK), 1)
-            self.assertLess(html.index(pipeline.SECTION_TITLE_POETRY_SEA),
-                            html.index("《终南望余雪》"))
-            self.assertLess(html.index("《终南望余雪》"), html.index("今日八卦运程与利忌"))
-            self.assertLess(html.index("今日八卦运程与利忌"),
+    def test_poem_and_bagua_deleted_in_all_themes(self):
+        for theme in pipeline.PUSH_THEMES:
+            html = pipeline.generate_report(
+                self._cached_poem_data(), "2026年10月11日 · 周日", "20261011", theme=theme)
+            self.assertNotIn(pipeline.SECTION_TITLE_POETRY_SEA, html, f"{theme} 卷首已删")
+            self.assertNotIn("今日一首诗", html, f"{theme} 诗块已删")
+            self.assertNotIn("《终南望余雪》", html, f"{theme} 缓存诗不得再渲染")
+            self.assertNotIn("终南阴岭秀，积雪浮云端。", html)
+            self.assertNotIn("今日八卦运程与利忌", html, f"{theme} 卦象块已删")
+            self.assertNotIn('aria-label="算卦"', html)
+            self.assertNotIn("新手三句话", html, f"{theme} 三句话已删")
+            # 正文第一栏仍是风浪预警（独立成栏，不靠卷首存活）
+            self.assertLess(html.index(pipeline.SECTION_TITLE_RESEARCH_RISK),
                             html.index(pipeline.SECTION_TITLE_FORECAST))
 
-    def test_generate_report_auto_picks_random_poem_when_data_has_no_cached_poem(self):
-        data = self._sample_data()
-        parts = pipeline._collect_report_parts(data, pipeline.LIME_KIT, date_str="20261011")
-        self.assertIsNotNone(parts.get("poem"))
-        html = pipeline.generate_report(data, "2026年10月11日 · 周日", "20261011", theme="lime")
-        self.assertIn(pipeline.SECTION_TITLE_POETRY_SEA, html)
-        self.assertIn("今日一首诗", html)
-        self.assertIn("今日八卦运程与利忌", html)
-        self.assertLess(html.index("今日一首诗"), html.index(pipeline.SECTION_TITLE_FORECAST))
+    def test_collect_parts_never_carries_poem_or_bagua(self):
+        parts = pipeline._collect_report_parts(
+            self._cached_poem_data(), pipeline.LIME_KIT, date_str="20261011")
+        self.assertIsNone(parts.get("poem"))
+        self.assertEqual(parts.get("bagua_html"), "")
+        self.assertEqual(parts.get("beginner_tips_html"), "")
+        self.assertEqual(pipeline._poetry_sea_section(parts, pipeline.LIME_KIT), "")
 
-    def test_shiquan_can_be_disabled_via_env(self):
-        data = self._sample_data()
-        with patch.dict(os.environ, {"OCTOPUS_SHIQUAN": "0"}):
-            html = pipeline.generate_report(data, "2026年10月11日 · 周日", "20261011", theme="lime")
-        self.assertNotIn("今日一首诗", html)
-        self.assertIn(pipeline.SECTION_TITLE_POETRY_SEA, html)
-        self.assertIn("今日八卦运程与利忌", html)  # 八卦开关独立
+    def test_shiquan_and_bagua_switches_no_longer_matter(self):
+        html_on = pipeline.generate_report(
+            self._cached_poem_data(), "2026年10月11日 · 周日", "20261011", theme="lime")
+        with (patch.dict(os.environ, {"OCTOPUS_SHIQUAN": "0"}),
+              patch.object(pipeline._bagua, "ENABLED", False)):
+            html_off = pipeline.generate_report(
+                self._cached_poem_data(), "2026年10月11日 · 周日", "20261011", theme="lime")
+        for html in (html_on, html_off):
+            self.assertNotIn(pipeline.SECTION_TITLE_POETRY_SEA, html)
+            self.assertNotIn("今日一首诗", html)
+            self.assertNotIn("今日八卦运程与利忌", html)
+        self.assertIn(pipeline.SECTION_TITLE_FORECAST, html_off)
 
     def test_both_features_off_hide_opening_without_changing_market_sections(self):
         data = self._sample_data()
-        # 2026-11-04 起卷首还挂着「⚠️ AI 风浪预警信号提示」（原「研报 AI 风险点提示」，
-        # 2026-11-30 更名），诗与卦象关掉后它仍要出；
-        # 这条用例守的是「诗 + 卦象」本身的开关，所以把风浪预警栏也一并关掉再看卷首。
         with (patch.dict(os.environ, {"OCTOPUS_SHIQUAN": "0"}),
               patch.object(pipeline._bagua, "ENABLED", False),
               patch.object(pipeline, "RESEARCH_RISK_ENABLED", False)):
@@ -258,44 +255,32 @@ class ShiquanPipelineIntegrationTests(unittest.TestCase):
         self.assertIn(pipeline.SECTION_TITLE_FORECAST, html)
 
     def test_research_risk_survives_as_own_section_when_poem_and_bagua_off(self):
-        """诗与卦象都关掉时：卷首整栏缺席，但风浪预警信号已是独立栏目（RESEARCH RISK），
-        照常出现，且排在今日预判之后（2026-12-22 起不再靠卷首存活）。"""
+        """卷首整栏删除后：风浪预警信号是独立栏目（RESEARCH RISK），排在正文
+        最开头、今日预判之前，与诗/卦/三句话的存废无关。"""
         data = self._sample_data()
-        with (patch.dict(os.environ, {"OCTOPUS_SHIQUAN": "0"}),
-              patch.object(pipeline._bagua, "ENABLED", False)):
-            html = pipeline.generate_report(data, "2026年10月11日 · 周日", "20261011", theme="lime")
+        html = pipeline.generate_report(data, "2026年10月11日 · 周日", "20261011", theme="lime")
         self.assertNotIn("今日一首诗", html)
         self.assertNotIn('aria-label="算卦"', html)
-        self.assertNotIn(pipeline.SECTION_TITLE_POETRY_SEA, html)  # 卷首三块全无 → 整栏缺席
+        self.assertNotIn(pipeline.SECTION_TITLE_POETRY_SEA, html)
         self.assertIn(pipeline.SECTION_TITLE_RESEARCH_RISK, html)
-        self.assertLess(html.index(pipeline.SECTION_TITLE_FORECAST),
-                        html.index(pipeline.SECTION_TITLE_RESEARCH_RISK))
+        self.assertLess(html.index(pipeline.SECTION_TITLE_RESEARCH_RISK),
+                        html.index(pipeline.SECTION_TITLE_FORECAST))
 
-    def test_multipart_split_moves_opening_poem_to_last_part(self):
-        data = self._sample_data()
-        data[pipeline.SHIQUAN_META_KEY] = {
-            "id": 102,
-            "title": "江雪",
-            "content": ["千山鸟飞绝，万径人踪灭。", "孤舟蓑笠翁，独钓寒江雪。"],
-            "author": {"id": 15, "name": "柳宗元"},
-            "dynasty": {"id": 6, "name": "唐", "name_en": "Tang"},
-            "type": {"id": 4, "name": "五言绝句", "category": "唐诗"},
-        }
+    def test_multipart_split_has_no_opening_poem_anymore(self):
+        data = self._cached_poem_data(title="江雪")
+        data[pipeline.SHIQUAN_META_KEY]["content"] = ["千山鸟飞绝，万径人踪灭。", "孤舟蓑笠翁，独钓寒江雪。"]
         html = pipeline.generate_report(data, "2026年10月11日 · 周日", "20261011", theme="guizang")
-        opening = html.split(pipeline.PART_BREAK_MARK)[1]
-        self.assertIn("《江雪》", opening)
-        self.assertIn("孤舟蓑笠翁，独钓寒江雪。", opening)
-        self.assertIn("今日八卦运程与利忌", opening)
-        self.assertNotIn("FORECAST", opening)
-        # 分条推送（2026-12-22 起 _split_html_for_push 先把卷首移到文末）：
-        # 诗与卦象出现在末条、第一条先给正文栏目；栏目头与内容都不丢。
+        self.assertNotIn(pipeline.SECTION_TITLE_POETRY_SEA, html)
         pieces = pipeline._split_html_for_push(html, 9000, max_parts=20)
         self.assertIsNotNone(pieces)
-        self.assertNotIn("《江雪》", pieces[0])
-        self.assertIn(pipeline.SECTION_TITLE_POETRY_SEA, pieces[-1])
-        # 卷首栏可能被切在最后两条（诗在前半、卦象与三句话在续片），都在文末
-        self.assertIn("《江雪》", "".join(pieces[-2:]))
-        self.assertIn("今日八卦运程与利忌", "".join(pieces))
+        joined = "".join(pieces)
+        self.assertNotIn("《江雪》", joined)
+        self.assertNotIn("孤舟蓑笠翁，独钓寒江雪。", joined)
+        self.assertNotIn("今日八卦运程与利忌", joined)
+        self.assertNotIn("新手三句话", joined)
+        # 推送第一条直接从正文第一栏（风浪预警）装箱，不再有卷首占位
+        self.assertIn(pipeline.SECTION_TITLE_RESEARCH_RISK, pieces[0])
+
 
 
 if __name__ == "__main__":

@@ -608,8 +608,9 @@ class MediaRiskPipelineTests(unittest.TestCase):
                 self.assertNotIn(pipeline.SECTION_TITLE_MEDIA_RISK, html)
                 self.assertNotIn("MEDIA RISK", html)
                 self.assertNotIn("媒体舆情", html)
-                # 新闻情绪共用同一标题池，不受媒体风险下线影响。
-                self.assertIn(pipeline.SECTION_TITLE_NEWS_SENTIMENT, html)
+                # 新闻情绪栏目已于 2026-12-24 整栏删除（其缺席与媒体风险下线无关），
+                # 共用标题池本身保留：senti 计算仍可经 build_news_sentiment 取到。
+                self.assertNotIn(pipeline.SECTION_TITLE_NEWS_SENTIMENT, html)
 
     def test_feature_switch_removes_only_the_derived_section(self):
         data = self._data([
@@ -622,8 +623,9 @@ class MediaRiskPipelineTests(unittest.TestCase):
                 data, "2026年8月2日 · 周日", self.DATE,
                 theme="guizang", news_corpus=corpus)
         self.assertNotIn(pipeline.SECTION_TITLE_MEDIA_RISK, html)
-        # 开关只关派生栏目，不应连带删除共享标题池的新闻情绪栏目。
-        self.assertIn(pipeline.SECTION_TITLE_NEWS_SENTIMENT, html)
+        # 开关只关派生栏目；新闻情绪栏目已于 2026-12-24 删除，缺席是其自身删除所致，
+        # 不受本开关影响（标题池与 senti 计算保留）。
+        self.assertNotIn(pipeline.SECTION_TITLE_NEWS_SENTIMENT, html)
 
     def test_section_absent_without_event_or_reliable_attention_baseline(self):
         data = self._data([

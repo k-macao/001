@@ -395,10 +395,10 @@ class SentimentFactorTests(unittest.TestCase):
         with patch.object(pipeline, "AI_ANALYSIS_ENABLED", False):
             for kit in (pipeline.GUIZANG_KIT, pipeline.PIXEL_KIT):
                 titles = [s[1] for s in pipeline._collect_report_parts(data, kit)["sections"]]
-                # 正文顺序：今日预判（2026-10-13 置顶）→ 专业分析 → 行情与资讯数据 → 总结
+                # 正文顺序：风浪预警（2026-12-23 置顶）→ 今日预判 → 行情复盘 → 总结
                 # 2026-09-30 起「行情速览」+「全球大盘全景复盘」合并为「【事实】行情复盘」
                 review = pipeline.SECTION_TITLE_MARKET_REVIEW
-                self.assertEqual(titles[0], "【结论】今日预判")
+                self.assertEqual(titles[0], pipeline.SECTION_TITLE_RESEARCH_RISK)
                 self.assertLess(titles.index(review),
                                 titles.index(pipeline.SECTION_TITLE_TREND))
                 self.assertLess(titles.index("【结论】今日预判"),
@@ -407,10 +407,13 @@ class SentimentFactorTests(unittest.TestCase):
                 self.assertNotIn("全球大盘全景复盘", titles)
                 self.assertNotIn("每日量化策略趋势跟踪线索", titles)  # 旧栏目名不得回潮
                 self.assertLess(titles.index(pipeline.SECTION_TITLE_FORECAST), titles.index(pipeline.SECTION_TITLE_SUMMARY))
-                if pipeline.SECTION_TITLE_SHORT_CARD in titles:
-                    self.assertEqual(titles[-1], pipeline.SECTION_TITLE_SHORT_CARD)
-                else:
-                    self.assertEqual(titles[-1], pipeline.SECTION_TITLE_SUMMARY)  # 今日预判已置顶，总结收尾
+                self.assertEqual(titles[-1], pipeline.SECTION_TITLE_SUMMARY)  # 总结恒收尾
+                # 2026-12-24 删除五栏在本夹具下同样不得出现
+                for gone in (pipeline.SECTION_TITLE_GEO_TREND,
+                             pipeline.SECTION_TITLE_NEWS_SENTIMENT,
+                             pipeline.SECTION_TITLE_RETAIL_SENTIMENT,
+                             pipeline.SECTION_TITLE_POETRY_SEA):
+                    self.assertNotIn(gone, titles)
 
     def test_section_absent_and_failures_named_when_reddit_down(self):
         failed = {"Reddit": pipeline._public_site_result("Reddit", [], error="HTTP 403")}
@@ -624,6 +627,8 @@ class RetailSentimentFactorTests(unittest.TestCase):
         self.assertAlmostEqual(result["dispersion"], 98.5, places=1)
 
     def test_builds_data_only_section_in_all_report_themes(self):
+        # 2026-12-24 起【舆情】社区情绪整栏删除：底层 build_section 生成器保留休眠
+        # （直接调用仍出块），但 _collect 不再建块、整篇报告不再渲染其任何子块。
         data = self._data()
         for theme, kit in (("pixel", pipeline.PIXEL_KIT),
                            ("forum", pipeline.FORUM_KIT),
@@ -633,18 +638,16 @@ class RetailSentimentFactorTests(unittest.TestCase):
                 section = pipeline._senti_strategy.build_section(kit, data)
                 self.assertEqual(section[0], "RETAIL SENTIMENT")
                 self.assertEqual(section[1], "【舆情】社区情绪")
+                self.assertIn("综合净情绪 NBI", section[2])   # 生成器本体仍可渲染（休眠）
                 parts = pipeline._collect_report_parts(data, kit, date_str="20260927")
-                self.assertEqual(parts["sections"][0][0], "RETAIL SENTIMENT")
+                kickers = [sec[0] for sec in parts["sections"]]
+                self.assertNotIn("RETAIL SENTIMENT", kickers)
+                self.assertEqual(kickers[0], "RESEARCH RISK")
                 report = pipeline.generate_report(
                     data, "2026年9月27日 · 周日", "20260927", theme=theme)
-                self.assertIn("综合净情绪 NBI", report)
-                self.assertIn("+14.3 / 100", report)
-                self.assertIn("多空分歧熵", report)
-                self.assertIn("Reddit 互动", report)
-                self.assertIn("StockTwits 热度前五", report)
-                self.assertIn("标的流样本 7 条（2/3 标的可读）", report)
-                self.assertIn("NVDA #1", report)
-                self.assertIn("关注 100,000", report)
+                for text in ("综合净情绪 NBI", "+14.3 / 100", "多空分歧熵",
+                             "StockTwits 热度前五", "标的流样本 7 条（2/3 标的可读）"):
+                    self.assertNotIn(text, report, f"{theme}: 社区情绪子块不得再出现")
                 self.assertNotIn("AI DIGEST", report)
                 self.assertNotIn("AI 全篇速览", report)
                 self.assertNotIn("小单净买入", report)

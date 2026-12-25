@@ -211,7 +211,8 @@ class FullPageTests(unittest.TestCase):
         with patch.object(pipeline, "PLAIN", return_value=True):
             parts = pipeline._collect_report_parts(self.data(rows()), pipeline.GUIZANG_KIT, date_str="20261021")
         html = "".join(s[2] for s in parts["sections"])
-        self.assertIn("缺少按指数归因的新闻样本", html)
+        # 【舆情】新闻情绪 2026-12-24 删除：其指数页披露随栏目一并不再出现
+        self.assertNotIn("缺少按指数归因的新闻样本", html)
         self.assertIn("行情供应商数据不等于交易所官方认证", html)
         self.assertIn("不是未来概率", html)
 
@@ -219,7 +220,9 @@ class FullPageTests(unittest.TestCase):
         html = pipeline.generate_report(self.data(rows()), "2026年10月21日", "20261021", theme="guizang")
         chunks = pipeline._split_html_for_push(html, 20000)
         self.assertIsNotNone(chunks)
-        for title in index_page.TITLES.values():
+        for kicker, title in index_page.TITLES.items():
+            if kicker in pipeline.REPORT_REMOVED_SECTIONS_20261224:
+                continue  # 已删栏目的标题不再进分条（登记保留在 TITLES 里休眠）
             self.assertTrue(any(title in chunk for chunk in chunks), title)
 
     def test_switch_turns_index_page_back_on(self):

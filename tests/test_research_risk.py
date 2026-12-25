@@ -9,7 +9,8 @@
     本仓不自创「定调 / 关注点」等文字、不调大模型润色；
   · 更名——展示栏目名一律「⚠️ AI 风浪预警信号提示」；007 原文段首旧名
     「## ⚠️ 研报 AI 风险点提示」仍能提取，取回后仅段首标题行换名，正文逐字不动；
-  · 位置——每个推送主题里都排在 🐣 新手三句话之后、正文（今日预判）之前，整篇只出现一处，
+  · 位置——2026-12-23 起按用户要求「放最开头」：正文第 00 栏（今日预判之前；
+    【卷首】已于 2026-12-24 整栏删除，刊头后直接是本栏）；整篇只出现一处，
     且原文不按精简版裁条数（007 原文最多 5 条）；
   · 内容——本地条目来自研报 / 快讯标题池，标题先转义；007 原文不带链接，渲染不生成 href；
   · 诚实——一条线索都没有时栏目照常出，用 007 原文空样本句如实说明，绝不静默消失；
@@ -358,40 +359,40 @@ class ResearchRiskReportTests(unittest.TestCase):
         base.update(kwargs)
         return base
 
-    def test_block_is_own_section_after_forecast_in_every_theme(self):
-        # 2026-12-22：风浪预警从卷首子块改为独立栏目（RESEARCH RISK，③推演组），
-        # 排在今日预判（→速查卡→事实/舆情）之后、资金流动性与板块轮动之间；
-        # 栏目名由栏目标题承担（块内 heading=False 不再重复小标）。
+    def test_block_is_own_section_at_the_front_in_every_theme(self):
+        # 2026-12-23 按用户要求「风险预警栏目，放最开头」：风浪预警是正文第 00 栏，
+        # 排在今日预判之前（文件版里【卷首】诗卦仍在刊头后、风险紧随其后为第一栏；
+        # 微信推送版卷首在文末，风险就是推送第一栏）。栏目名由栏目标题承担
+        # （块内 heading=False 不再重复小标），分类仍为「推演」。
         data = self._data()
         for theme in self.pipeline.PUSH_THEMES:
             with self.subTest(theme=theme):
                 html = self.pipeline.generate_report(
                     data, "2026年8月2日 · 周日", "20260802", theme=theme,
                     research_risk=self._result())
-                # 分条压缩版藏在 data-rr-compact 属性里（display:none，页面上看不见），
-                # 统计可见标题前先把它摘掉，避免把同一段文字数成两处。
                 visible = re.sub(r'<div data-rr-compact="[^"]*"[^>]*></div>', "", html)
                 self.assertEqual(visible.count(self.pipeline.SECTION_TITLE_RESEARCH_RISK), 1,
                                  f"{theme}: 整篇只能出现一处")
                 self.assertNotIn("研报 AI 风险点提示", visible,
                                  f"{theme}: 2026-11-30 更名后旧栏目名不得再出现在可见版面")
-                # 先结论后行动（预判→速查卡），风险在正文后段③组，不再压在卷首最前
+                # 置顶：风险 → 今日预判 → 速查卡
+                self.assertLess(html.index(self.pipeline.SECTION_TITLE_RESEARCH_RISK),
+                                html.index(self.pipeline.SECTION_TITLE_FORECAST),
+                                f"{theme}: 风浪预警必须排在今日预判之前（正文最开头）")
                 self.assertLess(html.index(self.pipeline.SECTION_TITLE_FORECAST),
                                 html.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
                                 f"{theme}: 速查卡必须紧随今日预判之后")
-                self.assertLess(html.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
-                                html.index(self.pipeline.SECTION_TITLE_RESEARCH_RISK),
-                                f"{theme}: 风浪预警必须排在正文（速查卡）之后")
                 parts = self.pipeline._collect_report_parts(
                     data, self.pipeline.GUIZANG_KIT, date_str="20260802",
                     research_risk=self._result())
                 kickers = [s[0] for s in parts["sections"]]
-                self.assertEqual(kickers[0], "FORECAST")
-                self.assertEqual(kickers[1], "SHORT CARD")
-                self.assertIn("RESEARCH RISK", kickers)
+                self.assertEqual(kickers[0], "RESEARCH RISK")
+                self.assertEqual(kickers[1], "FORECAST")
+                self.assertEqual(kickers[2], "SHORT CARD")
+                self.assertLess(kickers.index("RESEARCH RISK"), kickers.index("FORECAST"))
                 if "LIQUIDITY FLOW" in kickers:
-                    self.assertLess(kickers.index("LIQUIDITY FLOW"),
-                                    kickers.index("RESEARCH RISK"))
+                    self.assertLess(kickers.index("RESEARCH RISK"),
+                                    kickers.index("LIQUIDITY FLOW"))
                 if "SECTOR ROTATION" in kickers:
                     self.assertLess(kickers.index("RESEARCH RISK"),
                                     kickers.index("SECTOR ROTATION"))

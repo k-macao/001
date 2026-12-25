@@ -599,6 +599,28 @@
         都保留，病灶是我方把完整文档当片段发送（诊断见
         《微信推送版式与内容顺序-整改说明.md》）；历史归档日报按惯例不改写。
 
+  42. AI 风浪预警信号提示移至正文最开头（2026-12-23 按用户要求「风险预警栏目，放最开头」）：
+      · kicker RESEARCH RISK 从③组（资金流动性之后）移到正文顺序表首位
+        （REPORT_HEAD_SECTIONS = ("RESEARCH RISK", "FORECAST")），成为正文第 00 栏；
+      · 文件版里【卷首】诗与卦象仍居刊头后、风险紧随其后为第一栏；微信推送版
+        卷首在全文最后，风险提示就是推送的第一栏，先看风险再看结论与行动；
+      · 分类仍为「推演」，标题 / 007 原文直搬 / 分条压缩兜底 / 与卦象开关无关
+        的口径全部不变；③组只剩资金流动性。
+
+  43. 删除五个栏目（2026-12-24 按用户要求）：【事实】地缘政治因子（GEO TREND）、
+      【舆情】新闻情绪（NEWS SENTIMENT）、【舆情】社区情绪（RETAIL SENTIMENT）、
+      🐣 新手三句话、【卷首】诗与卦象（POETRY & SEA）。
+      · 三个正文栏的 kicker 不再进正文顺序表（REPORT_REMOVED_SECTIONS_20261224
+        登记）、_collect_report_parts 不再建块——风浪预警（序号 00）之后直接是
+        今日预判 → 短线速查卡 → 行情复盘 → 五地联动 → 政策 / 美联储 → 时间节点
+        → 媒体热点 → 资讯跟踪 → 资金流动性 → 板块轮动 → 今日总结；
+      · 卷首整栏删除：诗 / 卦 / 新手三句话都不再渲染（速查卡末尾的三句话附带
+        形态同步取消），collect_all_data 不再为诗联网取数；
+        _poetry_sea_section 与 _move_opening_section_to_end 保留但恒为空操作，
+        微信版因此直接以风浪预警打头，``_move_opening_section_to_end`` 不再触发；
+      · 只删栏目不删数据线：地缘 / 新闻情绪 / 社区情绪的计算结果仍供栏首研判
+        上下文（ren_ctx）、短线速查卡与情绪历史存档，底层生成器按下线先例保留。
+
 退出码约定：
   0 = 正常完成（含 --no-push / --dry-run 等有意的跳过，或检验未通过但告警已送达）；
   1 = 应当推送却失败，或用法错误。
@@ -6406,11 +6428,7 @@ def collect_all_data():
     print("=" * 50)
 
     data = {}
-    if SHIQUAN_ENABLED and _shiquan.is_enabled():
-        poem = _shiquan.fetch_random_poem(allow_network=True)
-        if poem is not None:
-            data[SHIQUAN_META_KEY] = poem
-            print("\n" + _shiquan.format_cli_banner(poem))
+    # 【卷首】诗与卦象 2026-12-24 整栏删除：不再为诗联网取数（诗泉模块保留休眠）。
     data["实时行情"] = fetch_market_snapshot()
     time.sleep(0.5)
     data["A股大盘全景"] = fetch_market_panorama()
@@ -9153,22 +9171,23 @@ REPORT_FACT_SECTIONS = (                       # ① 发生了什么
     # 五地股市联动（2026-12-07 新增）：紧接行情复盘——先看本地行情，
     # 再看五地横向比价与量价流动（A股/港股/美股/韩国/日本同一张表）。
     "MARKET LINKAGE",
-    "POLICY SHOCK", "FED TREND", "GEO TREND",  # 政策 / 美联储 / 地缘为背景脉络，置于行情之后
+    "POLICY SHOCK", "FED TREND",  # 政策 / 美联储为背景脉络，置于行情之后（地缘政治因子 2026-12-24 删除）
     "ECON CALENDAR",  # 时间节点是备忘日程：30 天窗口的事件清单放事实组最后，不挡在行情与因子前面
 )
 REPORT_SPREAD_SECTIONS = (                     # ② 传播得怎么样
-    # 先结论类（媒体热点 / 新闻情绪）后原始样本（社区帖子 / 36 源资讯跟踪）：
+    # 先结论类（媒体热点）后原始样本（36 源资讯跟踪）：
     # 读者先看「传成什么样」，想溯源再往下翻原文池。
+    # 【舆情】新闻情绪与【舆情】社区情绪 2026-12-24 按用户要求删除（见
+    # REPORT_REMOVED_SECTIONS_20261224）。
     "MAINLAND HOTLIST",
-    "NEWS SENTIMENT",
-    "RETAIL SENTIMENT", "TREND TRACKING",
+    "TREND TRACKING",
 )
 REPORT_OUTLOOK_SECTIONS = (                    # ③ 可能会怎样
     # 2026-10-23 起「QUANT FORECAST」下线（量化分析总览整栏取消）；
     # 2026-12-01 起「WEEKLY FORECAST」（【推演】七日走势）整栏删除。
-    # 2026-12-22 AI 风浪预警信号提示（原卷首子块）移入本组：风险属于「可能会怎样」，
-    # 不再压在卷首诗卦之后挡住结论（见模块说明第 41 条）。
-    "LIQUIDITY FLOW", "RESEARCH RISK",
+    # AI 风浪预警信号提示 2026-12-22 曾移入本组，2026-12-23 按用户要求
+    # 改放正文最开头（见 REPORT_HEAD_SECTIONS 与模块说明第 42 条）。
+    "LIQUIDITY FLOW",
 )
 # 2026-12-01 用户要求删除「【推演】七日走势」（原 SECTION 12 · WEEKLY FORECAST）：
 # kicker 不再进正文顺序表、正文也不再建块（见 _collect_report_parts），即使数据里带
@@ -9191,6 +9210,15 @@ REPORT_STRATEGY_SECTIONS = (                   # 已删除的策略量化栏组�
 REPORT_REMOVED_SECTIONS_20261110 = (
     "MEDIA RISK", "STRATEGY READ", "UZI TREND", "INDUSTRY ROTATION", "LOWFREQ FACTORS",
 )
+# 2026-12-24 用户要求删除五栏：【事实】地缘政治因子（GEO TREND）、【舆情】新闻情绪
+# （NEWS SENTIMENT）、【舆情】社区情绪（RETAIL SENTIMENT）、🐣 新手三句话、
+# 【卷首】诗与卦象（POETRY & SEA）。前三栏 kicker 不再进正文顺序表、正文不再建块
+# （见 _collect_report_parts）；卷首整栏不再渲染，collect_all_data 不再为诗联网取数。
+# 数据线与底层生成器保留（同前几轮下线口径）：地缘 / 新闻情绪 / 社区情绪计算结果
+# 仍进 ren_ctx、短线速查卡（senti）与情绪历史存档；诗泉 / 卦象 / 三句话生成器保留休眠。
+REPORT_REMOVED_SECTIONS_20261224 = (
+    "GEO TREND", "NEWS SENTIMENT", "RETAIL SENTIMENT", "POETRY & SEA",
+)
 REPORT_ACTION_SECTIONS = (                     # ④ 我们该怎么办
     "SECTOR ROTATION",
 )
@@ -9203,14 +9231,16 @@ REPORT_ANALYSIS_SECTIONS = (
     *REPORT_FACT_SECTIONS, *REPORT_SPREAD_SECTIONS,
     *REPORT_OUTLOOK_SECTIONS, *REPORT_ACTION_SECTIONS,
 )
-# 正文顺序表：今日预判 → ①发生了什么 → ②传播得怎么样 → ③可能会怎样 →
-# ④我们该怎么办 → 总结。【行动】短线速查卡（原 24 号）不在此表内——
-# 2026-12-22 起由 _collect_report_parts 插到今日预判之后（先结论后行动；
-# 无预判栏时仍居首）。卷首诗与卦象【卷首】不在此表内，文件版仍居刊头后，
-# 微信推送版由 _move_opening_section_to_end 移到全文最后（模块说明第 41 条）。
-# 「AI 风浪预警信号提示」（2026-11-30 前名「研报 AI 风险点提示」，007 原文直搬）
-# 2026-12-22 起进正文顺序表③组（kicker RESEARCH RISK），不再是卷首栏目里的一块。
-REPORT_HEAD_SECTIONS = ("FORECAST",)
+# 正文顺序表：AI 风浪预警信号提示（置顶，先看风险）→ 今日预判 → ①发生了什么 →
+# ②传播得怎么样 → ③可能会怎样 → ④我们该怎么办 → 总结。【行动】短线速查卡
+# （原 24 号）不在此表内——2026-12-22 起由 _collect_report_parts 插到今日预判
+# 之后（先结论后行动；无预判栏时插到风险提示之后）。【卷首】诗与卦象已于
+# 2026-12-24 整栏删除：文件版刊头后直接进入正文，微信版第一栏即风浪预警
+# （_move_opening_section_to_end 保留但不再触发，模块说明第 43 条）。
+# 「AI 风浪预警信号提示」（2026-11-30 前名「研报 AI 风险点提示」，007 原文直搬，
+# kicker RESEARCH RISK）：2026-12-22 独立成栏（原为卷首子块），2026-12-23
+# 按用户要求「放最开头」移到正文顺序表首位（模块说明第 42 条）；分类仍登记「推演」。
+REPORT_HEAD_SECTIONS = ("RESEARCH RISK", "FORECAST")
 REPORT_TAIL_SECTIONS = ("SUMMARY",)
 REPORT_SECTION_ORDER = (
     *REPORT_HEAD_SECTIONS,
@@ -10786,12 +10816,8 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
         import index_page
         parts = index_page.build_parts(index_result["index_checks"], kit, REPORT_SECTION_ORDER,
                                        calendar=data.get("财经日历"), date_str=date_str)
-        parts["poem"] = _shiquan.get_opening_poem(data, allow_network=False) if (SHIQUAN_ENABLED and _shiquan.is_enabled()) else None
-        if _bagua.ENABLED:
-            try:
-                parts["bagua_html"] = _bagua.render_bagua_html(day=_bagua_report_day(date_str))
-            except Exception:
-                pass
+        # 【卷首】诗与卦象已于 2026-12-24 整栏删除：不再往 parts 里喂诗/卦，
+        # _poetry_sea_section 恒返回空串（模块说明第 43 条）。
         return parts
     # 审计口径（当天源 / 总源）基于原始抓取结果；正文渲染用裁剪掉过期内容的副本。
     raw_yt = data.get("港股名家频道", {})
@@ -10869,10 +10895,8 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
     blocks = {}  # kicker -> (kicker_en, title, content, badge_html, caption)
     # 栏首结论与正文严格复用同一个结构化结果，避免两边各算一套。
     retail_sentiment_result = _senti_strategy.calculate(data)
-    retail_sentiment_section = _senti_strategy.build_section(
-        kit, data, result=retail_sentiment_result)
-    if retail_sentiment_section:
-        blocks[retail_sentiment_section[0]] = retail_sentiment_section
+    # 【舆情】社区情绪（RETAIL SENTIMENT）2026-12-24 删除：不再建块、不进正文；
+    # 计算结果仍留 ren_ctx（retired 生成器休眠口径同第 43 条）。
 
     policy = {}
     ai_result = {}
@@ -10991,10 +11015,8 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
             blocks["FED TREND"] = (
                 "FED TREND", SECTION_TITLE_FED_TREND, kit.trend_topic_block(fed_res),
                 kit.ai_badge(), "")
-        if geo_res.get("available"):
-            blocks["GEO TREND"] = (
-                "GEO TREND", SECTION_TITLE_GEO_TREND, kit.trend_topic_block(geo_res),
-                kit.ai_badge(), "")
+        # 【事实】地缘政治因子（GEO TREND）2026-12-24 删除：geo_res 仍照常计算
+        # （judge_notes / ren_ctx 引用），仅不再建块渲染。
 
     # ④ 【策略】MACD 趋势（STRATEGY READ）与【策略】多流派研判（UZI TREND）已于 2026-11-10
     #    按用户要求下线：此处不再建块，ai_result 仍保留给「今日预判 / 短线速查卡 / 今日总结」。
@@ -11051,17 +11073,13 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
 
     # ⑦ 【舆情】媒体风险已于 2026-11-10 按用户要求下线：不再建块也不进总结「风险关注」。
 
-    # ⑧ 新闻情绪：只有真正归因到个股时才出现（样本不足不再占位）
+    # ⑧ 新闻情绪计算保留（短线速查卡 / ren_ctx / 跨日情绪历史存档引用同一份结果）；
+    #    【舆情】新闻情绪栏目本身 2026-12-24 删除，不再建块（模块说明第 43 条）。
     senti_result = {}
     if AI_ANALYSIS_ENABLED:
         senti_result = build_news_sentiment(data, date_str or _today_str(),
                                             sentiment_history,
                                             news_corpus=news_corpus)
-        if senti_result.get("by_market") and senti_result.get("total_matched"):
-            blocks["NEWS SENTIMENT"] = (
-                "NEWS SENTIMENT", SECTION_TITLE_NEWS_SENTIMENT,
-                kit.sentiment_block(senti_result), kit.ai_badge(), "",
-            )
 
     # 最终结论 / 前置盘点：核心判断放大显示，关键市场数字保留在同一栏核对。
     conclusion = _conclusion_pairs(kit, ai_result, market, pan, policy,
@@ -11077,9 +11095,9 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
 
     # 栏目顺序固定为：（速查卡前置，见下方插卡处）→ 今日预判 → ①发生了什么 → ②传播得怎么样 → ③可能会怎样 → ④我们该怎么办 → 总结；
     # 没有采集到社区样本时情绪因子缺席。
-    # ⚠️ AI 风浪预警信号提示：2026-12-22 起从卷首子块改为独立栏目（kicker RESEARCH RISK，
-    # 在 REPORT_OUTLOOK_SECTIONS 里排资金流动性之后）——风险属于「可能会怎样」，
-    # 原来压在卷首诗、卦、新手三句话之后，微信推送里要翻过近千字才看得到。
+    # ⚠️ AI 风浪预警信号提示：2026-12-22 起从卷首子块改为独立栏目（kicker RESEARCH RISK），
+    # 2026-12-23 按用户要求「放最开头」排在正文顺序表首位（REPORT_HEAD_SECTIONS 第一位，
+    # 见模块说明第 42 条）——先看风险，再看结论与行动。
     research_risk_html = ""
     if RESEARCH_RISK_ENABLED:
         try:
@@ -11171,14 +11189,9 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
         decorated.append((kick, title, content, badge, caption))
     sections = decorated
 
-    # 卷首内容各自独立开关；卦象按报告日起卦，与行情结论无关，也不计入当天源。
-    poem = _shiquan.get_opening_poem(data, allow_network=False) if (SHIQUAN_ENABLED and _shiquan.is_enabled()) else None
-    bagua_html = ""
-    if _bagua.ENABLED:
-        try:
-            bagua_html = _bagua.render_bagua_html(day=_bagua_report_day(date_str))
-        except Exception as e:  # noqa: BLE001
-            print(f"⚠️ 卷首卦象渲染失败（date_str={date_str!r}）：{type(e).__name__}: {e}")
+    # 【卷首】诗与卦象 + 🐣 新手三句话 2026-12-24 整栏删除（模块说明第 43 条）：
+    # poem / bagua_html / beginner_tips_html 恒空（保留 return 键兼容既有调用方），
+    # _poetry_sea_section 因此恒返回 ""；速查卡也不再附带三句话。
     # 短线速查卡（原 24 号栏）：2026-12-22 起插到【结论】今日预判之后（先结论后行动），
     # 不再像 2026-11-04 那版压在预判前面。
     # 取材全部是上面渲染正文用的同一批对象，缺数据自动缺席（LITE=0 / --full 整卡不出，
@@ -11193,21 +11206,16 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
             "pan": pan if pan_ok else {}, "cal": cal, "senti": senti_result,
             "coverage": {"today": today_n, "total": total},
         }
-        # 🐣【新手三句话】（2026-10-16 用户要求「放在卦象后」）：先按同一份 card_ctx
-        # 配对一次，再看卦象在不在——卦象在卷首 → 三句话紧跟卦象；
-        # 卦象被关掉（OCTOPUS_BAGUA=0）或起卦失败 → 仍留在速查卡末尾，内容不丢、不重复。
-        tips = _short.pair_beginner_tips(card_ctx)
+        # tips_in_card=False：三句话已随卷首删除，速查卡不再附带（构建器默认 True 会自配对）。
         card = _short_card_section(card_ctx, kit, today_n, total,
-                                   tips=tips, tips_in_card=not bagua_html)
+                                   tips=None, tips_in_card=False)
         if card:
             # 2026-12-22：先结论后行动——插到今日预判之后（无预判栏时仍居首），
             # 不再压在预判前面（模块说明第 41 条）。
             at = next((i + 1 for i, sec in enumerate(sections) if sec[0] == "FORECAST"), 0)
             sections.insert(at, card)
-        if bagua_html:
-            beginner_tips_html = _beginner_tips_block(tips, kit)
-    # ⚠️ AI 风浪预警信号提示 2026-12-22 起已在上方建块处建成独立栏目
-    # （blocks["RESEARCH RISK"]，排在资金流动性之后），不在此重复建块；
+    # ⚠️ AI 风浪预警信号提示已在上方建块处建成独立栏目
+    # （blocks["RESEARCH RISK"]，2026-12-23 起排正文最开头），不在此重复建块；
     # 下方 return 里仍带 research_risk_html 同一份块 HTML，供调用方/测试定位。
     return {
         "sections": sections,
@@ -11215,8 +11223,8 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
         "today_n": today_n,
         "content_n": content_n,
         "market": market,
-        "poem": poem,
-        "bagua_html": bagua_html,
+        "poem": None,
+        "bagua_html": "",
         "beginner_tips_html": beginner_tips_html,
         "research_risk_html": research_risk_html,
         "research_risk_result": research_risk_result if RESEARCH_RISK_ENABLED else {},
@@ -11224,7 +11232,10 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
 
 
 def _poetry_sea_section(parts, kit):
-    """刊头后的单一卷首栏目：诗选 + 卦象 + 🐣 新手三句话（AI 风浪预警信号提示已于 2026-12-22 独立成栏）。
+    """刊头后的单一卷首栏目：诗选 + 卦象 + 🐣 新手三句话。
+
+    2026-12-24 起本栏整栏删除（模块说明第 43 条）：_collect_report_parts 恒传
+    空诗/空卦/空三句话，本函数恒返回 ""；保留函数体供潜在恢复时复用。
 
     用主题自己的 section 渲染头部与 SECTION_BODY_MARK，分条时诗和卦先按一个
     栏目装箱；卷首编号「序」不占正文编号，其后正文第 00 栏是【结论】今日预判，
@@ -11239,7 +11250,7 @@ def _poetry_sea_section(parts, kit):
         (parts or {}).get("poem"), theme=kit.theme)
     bagua_html = (parts or {}).get("bagua_html") or ""
     tips_html = (parts or {}).get("beginner_tips_html") or ""
-    # ⚠️ AI 风浪预警信号提示 2026-12-22 起是独立栏目（RESEARCH RISK，排在资金流动性后），
+    # ⚠️ AI 风浪预警信号提示是独立栏目（RESEARCH RISK，2026-12-23 起排正文最开头），
     #    构造见 _collect_report_parts；本函数只管诗、卦与新手三句话三块。
     #    （文件版里卷首仍居刊头后；微信推送版由 _move_opening_section_to_end 移到全文最后。）
     content = poem_html + bagua_html + tips_html
@@ -16724,6 +16735,9 @@ def _html_fragment_for_push(html):
 
 def _move_opening_section_to_end(html):
     """微信推送版把【卷首】诗与卦象整栏从刊头后移到全文最后（页脚之前）。
+
+    2026-12-24 起卷首整栏已删除，正文再无「诗与卦象」标记，本函数恒为空操作；
+    保留作防御（将来若恢复卷首，推送边界自动生效）。
 
     文件版（latest.html / GitHub 归档）顺序不变；只在推送边界调用
     （push_to_wechat 与 _split_html_for_push）。卷首的分类条随栏删除——

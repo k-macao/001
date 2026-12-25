@@ -283,11 +283,13 @@ class StrategyQuantReportTests(unittest.TestCase):
 
     def test_push_split_no_strategy_section_leaks(self):
         html = pipeline.generate_report(self._data(), "2026年10月21日 · 周三", "20261021")
-        parts = pipeline._split_html_for_push(html, 20000)
+        # 2026-12-24 删除五栏后整篇变短，阈值由 20_000 下调到 9_000 保持多条断言
+        limit = 9_000
+        parts = pipeline._split_html_for_push(html, limit)
         self.assertIsNotNone(parts)
         self.assertGreater(len(parts), 1)
         for part in parts:
-            self.assertLessEqual(len(part), 20000)
+            self.assertLessEqual(len(part), limit)
             for title in self.TITLES:
                 self.assertNotIn(title, part, "已删除栏目不得在任何分条中复活")
 
