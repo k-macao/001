@@ -977,7 +977,7 @@
    "slot": "1700",
    "label": "盘后 17:00",
    "date": "2026-12-26",
-   "pulled_at": "2026-12-26 00:13:50",
+   "pulled_at": "2026-12-26 19:10:26",
    "scheduled_at": "2026-12-26 17:00:00",
    "trading_day": false,
    "sources": {
@@ -988,7 +988,7 @@
      "role": "primary",
      "host": "query1.finance.yahoo.com",
      "error": null,
-     "elapsed_ms": 470,
+     "elapsed_ms": 1056,
      "quote_time": "2026-12-25 16:29:52",
      "symbols": 37
     },
@@ -1032,7 +1032,7 @@
      "role": "backup",
      "host": "",
      "error": "8.129.13.54:7709 TCP 预检失败（TimeoutError）；120.24.149.49:7709 TCP 预检失败（TimeoutError）；47.113.94.204:7709 TCP 预检失败（TimeoutError）",
-     "elapsed_ms": 12109,
+     "elapsed_ms": 10700,
      "quote_time": null,
      "symbols": 0
     },
@@ -1053,8 +1053,8 @@
      "name": "恒生指数",
      "market": "HK",
      "price": 22697.41,
-     "prev_close": 22593.5,
-     "change_pct": 0.4599,
+     "prev_close": 22593.49,
+     "change_pct": 0.46,
      "open": null,
      "high": 22697.41,
      "low": 22512.29,
@@ -1116,8 +1116,8 @@
      "name": "上证指数",
      "market": "A",
      "price": 3557.737,
-     "prev_close": 3578.63,
-     "change_pct": -0.5838,
+     "prev_close": 3583.72,
+     "change_pct": -0.725,
      "open": null,
      "high": 3600.393,
      "low": 3555.592,
@@ -1137,8 +1137,8 @@
      "name": "深证成指",
      "market": "A",
      "price": 10310.053,
-     "prev_close": 10437.3,
-     "change_pct": -1.2192,
+     "prev_close": 10478.1,
+     "change_pct": -1.6038,
      "open": null,
      "high": 10519.891,
      "low": 10310.053,
@@ -1887,7 +1887,7 @@
     }
    },
    "self_check": {
-    "score": 96,
+    "score": 100,
     "ok": true,
     "checks": [
      {
@@ -1898,9 +1898,9 @@
      },
      {
       "name": "schedule_window",
-      "ok": false,
+      "ok": true,
       "warn_only": true,
-      "detail": "拉取时刻距计划 ±1006 分钟（容差 180）"
+      "detail": "拉取时刻距计划 ±130 分钟（容差 180）"
      },
      {
       "name": "source_available",
@@ -1924,7 +1924,7 @@
       "name": "slot_jump",
       "ok": true,
       "warn_only": false,
-      "detail": "无可比时段"
+      "detail": "同日内相邻时段最大价差 0.00%"
      },
      {
       "name": "freshness",
@@ -1933,13 +1933,11 @@
       "detail": "非交易日（休市）：沿用最近收盘，不计缺陷"
      }
     ],
-    "alerts": [
-     "提示·schedule_window：拉取时刻距计划 ±1006 分钟（容差 180）"
-    ]
+    "alerts": []
    },
    "integrity": {
     "algo": "sha256",
-    "hash": "fbbc2acc9b0591ed4c73d197829362b25ad5cafde8abb0155e1f48c1c8d72a03"
+    "hash": "591d73a72df2bc9809bf4a700b4ac60c5fcb278ebd25b113cefe647adbaf93d6"
    }
   }
  },
@@ -1960,11 +1958,19 @@
     "sources_ok": 1,
     "symbols_ok": 37,
     "score": 100
+   },
+   {
+    "slot": "1700",
+    "pulled_at": "2026-12-26 19:10:26",
+    "overwrote": true,
+    "sources_ok": 1,
+    "symbols_ok": 37,
+    "score": 100
    }
   ],
-  "pull_count": 2
+  "pull_count": 3
  },
- "updated_at": "2026-12-26 13:36:44",
+ "updated_at": "2026-12-26 19:10:26",
  "ai": {
   "row_count": 74,
   "symbols": 37,
@@ -2005,6 +2011,6 @@
  },
  "integrity": {
   "algo": "sha256",
-  "hash": "005166416e3b0ee60c17f58ffa602d8a131029681e018e3f87116960e76b23d9"
+  "hash": "69baf401565c2666fbbc7bfb4d2aad15dd4ad0ce17ced856e409bc4add6e0ccd"
  }
 }
