@@ -175,10 +175,10 @@ class ReportPlainTests(unittest.TestCase):
             text = _strip(html)
             # 「模型自检 / 指数概率」原属量化分析总览（2026-10-23 下线）；
             # 「【推演】七日走势」整栏 2026-12-01 删除，逐日表格随之不再渲染；
-            # P(7日涨) 仍在短线速查卡「七日风」里（每周走势预测数据线保留采集）。
+            # 2026-12-26 起短线速查卡改为「量价结构解构 + 龙头代码」（旧「七日风」行删除）。
             for marker in ("结论", "AI帮你提鲜", "活鲜度", pipeline.SECTION_TITLE_FORECAST,
                            pipeline.SECTION_TITLE_SHORT_CARD,
-                           "P(7日涨)",
+                           "量价结构", "龙头代码",
                            "时间点合计", "最密集日", "数据覆盖", "暂缺：",
                            "当天", "非投资建议"):
                 self.assertIn(marker, text, f"{theme}: {marker}")

@@ -382,5 +382,64 @@ class PipelineAndFreshnessTests(unittest.TestCase):
         self.assertIn("OCTOPUS_SECTOR_ROTATION=0", source["error"])
 
 
+class VolumePriceStructureTests(unittest.TestCase):
+    """2026-12-26 量价结构解构（速查卡数据源）：量比 / vp_tag / 板块四象限 / 篮子龙头。"""
+
+    def _bars_vol(self, *, growth, last_volume, n=130, base_vol=1000.0):
+        bars = _bars(n)
+        price = 100.0
+        for i, bar in enumerate(bars):
+            bar["close"] = price
+            bar["volume"] = last_volume if i == len(bars) - 1 else base_vol
+            price *= (1 + growth)
+        return bars
+
+    def test_vol_ratio_and_tag_on_volume_spike_up_day(self):
+        bars = self._bars_vol(growth=0.01, last_volume=3000.0)   # 最后一天 +1% 且 3 倍量
+        m = rotation.price_metrics(bars)
+        self.assertEqual(m["vol_ratio"], 3.0)
+        self.assertEqual(m["vp_tag"], "放量上涨")
+        self.assertGreater(m["ret_1"], 0.5)
+
+    def test_shrink_down_day_is_not_volume_kill(self):
+        bars = self._bars_vol(growth=-0.01, last_volume=400.0)   # 最后一天 -1% 且缩量
+        m = rotation.price_metrics(bars)
+        self.assertEqual(m["vol_ratio"], 0.4)
+        self.assertEqual(m["vp_tag"], "缩量回调")
+
+    def test_missing_volume_means_unknown_structure(self):
+        bars = self._bars_vol(growth=0.01, last_volume=3000.0)
+        for bar in bars:
+            bar["volume"] = None
+        m = rotation.price_metrics(bars)
+        self.assertIsNone(m["vol_ratio"])
+        self.assertIsNone(m["vp_tag"], "无成交量数据时结构必须缺席，不许猜")
+
+    def test_sector_structure_picks_leader_by_score_plus_vp_bonus(self):
+        strong = rotation.price_metrics(self._bars_vol(growth=0.008, last_volume=2600.0))
+        strong.update({"code": "00700", "name": "腾讯控股"})
+        weak = rotation.price_metrics(self._bars_vol(growth=-0.008, last_volume=3000.0))
+        weak.update({"code": "09988", "name": "阿里巴巴-W"})
+        vp = rotation._sector_vp_structure([strong, weak])
+        self.assertIsNotNone(vp["label"])
+        self.assertEqual(vp["leader"]["code"], "00700",
+                         "技术分更高且放量上涨的篮子成员应被选为龙头")
+        self.assertEqual(vp["leader"]["vp_tag"], strong["vp_tag"])
+
+    def test_leader_tie_break_is_deterministic_by_code(self):
+        rows = []
+        for code in ("09988", "00700"):
+            row = rotation.price_metrics(self._bars_vol(growth=0.005, last_volume=1000.0))
+            row.update({"code": code, "name": code,
+                        "technical_score": 60.0, "vp_tag": "上涨", "ret_20": 5.0})
+            rows.append(row)
+        vp = rotation._sector_vp_structure(rows)
+        self.assertEqual(vp["leader"]["code"], "00700", "同分同涨幅时按代码升序，确定性")
+
+    def test_no_data_no_leader_no_label(self):
+        self.assertEqual(rotation._sector_vp_structure([])["leader"], None)
+        self.assertIsNone(rotation._sector_vp_structure([])["label"])
+
+
 if __name__ == "__main__":
     unittest.main()

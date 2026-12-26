@@ -7,6 +7,13 @@
 **今天什么风、明天怎么做、哪些日子别碰**——外加从库文件（`output/stock_memes.json`，
 100 句股票梗句）读取并按当次盘面随时配对的【新手三句话】。
 
+2026-12-26（用户要求）：正文改为「量价结构解构 → 不同板块龙头代码推荐」——
+保留首行定调与数据底，删掉明日剧本 / 七日风 / 今明必看 / 板块强弱 / 水位 / 风声六行；
+量价结构来自轮动层（octopus_quant/sector_rotation.py 的 `vp` 字段：篮子量比
+中位数 × 20 日涨跌的四象限标签，口径参考 Stock-Fund/XCrawler 的量比定义），
+龙头为轮动综合分前 5 板块的港股观察篮子龙头（技术分 + 量价加成确定性选取，
+不另算、不调用大模型）。
+
 2026-10-16（用户要求「新手三句话，放在卦象后」）：三句话的**配对仍在本模块**，
 渲染位置改到卷首「【卷首】诗与卦象」卦象之后（pipeline 用 `build_card(..., tips_in_card=False)`
 把预算也一并交出去）；卦象关闭（OCTOPUS_BAGUA=0）或起卦失败时回落到卡尾原处，
@@ -15,19 +22,17 @@
 设计原则（与整仓「防自欺」文化一致，写进 tests/test_short_card.py 兜底）：
   1. **纯规则合成、可复现**：不调大模型、不掷骰子；同一份输入永远得到同一张卡与同一组三句话。
   2. **零新增计算**：卡上每个数字都直接取自本次渲染正文用的同一批实参
-     （weekly 逐日表 T+1 行 / entry 整段结论 / quant headline+liquidity /
-     ai_result quant_sectors / pan 板块热力 / cal items / senti market_summary），
+     （定调取 ai_result / quant headline；量价结构与龙头取板块轮动
+     `sector_rotation` 的 `vp` 字段，量比 / vp_tag 在轮动层一次算好，卡上不重算），
      不另算一套、不把数字四舍五入成新口径、不给方向「加戏」。
-     南向的「温和缩量 / 显著放量」标签直接调用量化包同一个 `liquidity.flow_label`，
-     阈值只有一处定义；百句股票梗库一律不含阿拉伯数字，绝不伪造行情数字。
+     百句股票梗库一律不含阿拉伯数字，绝不伪造行情数字。
   3. **数据不足自动缺席**：哪一路没数据，对应那一行就不出现；全都没数据 → 整卡缺席，
      绝不用旧数据或写死文案充数。
   4. **字数硬预算**：正文可见文字 ≤ CARD_CHAR_BUDGET（默认 600 字；
      三句话留在卡尾时含【新手三句话】，移到卷首后不再计入——见 build_card）。
      超预算时按 DROP_ORDER 从「最不影响动手」的行开始**整行**撤下，绝不截断半句话，
      撤了哪几行如实记在 card["dropped"] 里（测试与日志都能查）。
-     地板：定调 + 明日剧本 + 数据底 + 新手小抄永不撤（撤完可撤行仍超预算时如实超长，
-     也不砍「明天怎么做」）。
+     地板：定调 + 数据底永不撤（撤完可撤行仍超预算时如实超长，两行量价 / 龙头也不砍）。
   5. **读取库文件、随时配对**：【新手三句话】从 `output/stock_memes.json` 读取 100 句股票梗句，
      按三槽位（① 看方向 / ② 放止损 / ③ 别动手）与当前盘面场景（方向偏多/偏空/震荡、
      风控防守/高波/轻仓、纪律重磅日程/数据缺口/观望）+ 日期种子确定性配对，
@@ -38,7 +43,7 @@
 
 ctx 约定（键全部可选，缺了就降级）：
   date_str   报告日 YYYYMMDD
-  today      报告日 date 对象（「今明必看」的日基准；缺了该行直接缺席，绝不猜今明）
+  today      报告日 date 对象（保留键：旧「今明必看」行已下线，不再用于定调）
   weekly     每周走势预测 result（daily.rows / entry）
   quant      港股量化 result（headline / liquidity / target_label）
   ai         策略研判结果（quant_sectors / sentiment_label / score）
@@ -46,6 +51,7 @@ ctx 约定（键全部可选，缺了就降级）：
   cal        财经日历 source_result（items）
   senti      新闻情绪结果（market_summary）
   coverage   {"today": n, "total": m}
+  sector_rotation 板块轮动 result（items[].vp 量价结构 + 篮子龙头，量价两行的数据源）
 """
 from __future__ import annotations
 
@@ -489,12 +495,11 @@ STOCK_MEMES = load_meme_library()
 BEGINNER_TIPS = tuple(pair_beginner_tips())
 
 # 超预算时的撤行顺序：**先撤锦上添花，最后才动「明天怎么做」**；
-# setup（明日剧本）与 coverage（数据底）永不撤。
-DROP_ORDER = ("news", "money", "sector", "mustsee", "week")
+# setup（定调）与 coverage（数据底）永不撤；量价 / 龙头两行在预算裁剪时最后撤（见 DROP_ORDER）。
+DROP_ORDER = ("leader", "vp")
 
-# 行顺序（小的排前面）：明日剧本 → 七日风 → 今明必看 → 板块强弱 → 水位 → 风声 → 数据底。
-LINE_ORDER = {"setup": 0, "week": 1, "mustsee": 2, "sector": 3,
-              "money": 4, "news": 5, "coverage": 6}
+# 行顺序（小的排前面）：量价结构解构 → 板块龙头代码 → 数据底。
+LINE_ORDER = {"vp": 0, "leader": 1, "coverage": 2}
 
 # 短线客真正要盯的重要度门槛：★★ 以上（★ 级多为周报 / 讲话，噪音大）。
 MUSTSEE_MIN_IMP = 2
@@ -504,6 +509,9 @@ MUSTSEE_NAME_CHARS = 16     # 单条时点名称截断字数（完整名称仍�
 MUSTSEE_DAYS = 2            # 只看今天 + 明天
 SECTOR_MAX = 3
 SECTOR_NAME_CHARS = 8       # 板块名截断字数（完整榜单仍在「策略研判」栏目里）
+VP_TOP_SECTORS = 5            # 量价两行取轮动综合分前 N 个板块（用户定版 2026-12-26）
+VP_NAME_CHARS = 12            # 板块名截断（完整名在「板块轮动」栏；12 字可容全部主题名）
+VP_LEADER_NAME_CHARS = 8      # 龙头简称截断       # 板块名截断字数（完整榜单仍在「策略研判」栏目里）
 
 
 # ------------------------------------------------------------------
@@ -582,176 +590,48 @@ def _pack(labels, budget, sep="、"):
 # ------------------------------------------------------------------
 # 各行取材（每行一个函数：数据不在就返回 None，绝不留占位符）
 # ------------------------------------------------------------------
-def _line_setup(ctx):
-    """① 明日剧本：T+1 的概率 / 预期区间 / 建议仓位 / 止损 / 止盈（逐日表第一行原样搬运）。"""
-    weekly = ctx.get("weekly") or {}
-    rows = ((weekly.get("daily") or {}).get("rows")) or []
-    row = next((r for r in rows if isinstance(r, dict) and int(r.get("k") or 0) == 1), None)
-    if not row:
-        return None
-    adv = row.get("advice") or {}
-    head = (f'{_day_md(row.get("date"))} {str(row.get("weekday") or "")}'.strip()
-            or "下一交易日")
-    bits = []
-    label = str(row.get("label") or "").strip()
-    prob = row.get("p_day") if row.get("p_day") is not None else row.get("p_cum")
-    p_txt = _p0(prob)
-    if label and p_txt:
-        bits.append(f"{label} {p_txt}")
-    elif label or p_txt:
-        bits.append(label or p_txt)
-    lo, hi = _n0(row.get("band_lo")), _n0(row.get("band_hi"))
-    if lo and hi:
-        bits.append(f"区间 {lo}–{hi}")
-    if adv.get("position") is not None:
-        bits.append(f"仓位 ≤{int(adv['position'])}%")
-    stop = _n0(adv.get("stop_price"))
-    if stop:
-        bits.append(f"止损 {stop}")
-    take = _n0(adv.get("take_profit"))
-    if take:
-        bits.append(f"止盈 {take}")
-    if len(bits) < 2:            # 只剩一个数字就不成「剧本」，整行缺席
-        return None
-    icon = {"up": "▲", "down": "▼"}.get(row.get("direction"), "■")
-    return ("setup", (f"{icon} 明日剧本", f"<b>{head}</b> · " + " · ".join(bits)))
+def _rotation_items(ctx):
+    """轮动 items（已按综合分降序）；缺失/非 dict 时返回空列表（量价两行如实缺席）。"""
+    rot = ctx.get("sector_rotation") or {}
+    # pipeline 传入 rotation 的 result dict（与正文渲染同一份实参）；兼容整包 {result: ...}
+    if isinstance(rot, dict) and isinstance(rot.get("result"), dict):
+        rot = rot["result"]
+    if not isinstance(rot, dict):
+        return []
+    return [it for it in (rot.get("items") or []) if isinstance(it, dict)]
 
 
-def _line_week(ctx):
-    """② 七日风：整段累计概率（+ 量化 5 日概率；两者视界不同，如实并列不混算）。"""
+def _line_vp(ctx):
+    """① 量价结构解构：综合分前 5 板块的量价标签 + 篮子量比（轮动层 vp 字段原样搬运）。"""
     bits = []
-    entry = (ctx.get("weekly") or {}).get("entry") or {}
-    if entry.get("label"):
-        p_up = _p0(entry.get("p_up"))
-        horizon = entry.get("target_sessions")
-        label = str(entry["label"])
-        # 展示文案（_horizon_label）本身已带「P(7日涨) 62%」时不再重复拼一次
-        bits.append(label + (f' · P({horizon}日涨) {p_up}'
-                             if p_up and horizon and "P(" not in label else ""))
-    quant = ctx.get("quant") or {}
-    head_q = quant.get("headline") or {}
-    if head_q.get("available") and head_q.get("p_up") is not None:
-        bits.append(f'量化 5 日 {head_q.get("arrow", "■")} {_p0(head_q["p_up"])}'
-                    f'（{str(quant.get("target_label") or "下一交易日")}）')
+    for it in _rotation_items(ctx)[:VP_TOP_SECTORS]:
+        vp = it.get("vp") or {}
+        label = str(vp.get("label") or "").strip()
+        name = str(it.get("name") or "")[:VP_NAME_CHARS]
+        if not label or not name:
+            continue
+        vr = vp.get("vol_ratio")
+        bits.append(f"{name} {label}" + (f"（量比 {vr}）" if vr is not None else ""))
     if not bits:
         return None
-    return ("week", ("■ 七日风", " · ".join(bits)))
+    return ("vp", ("📊 量价结构", " · ".join(bits)))
 
 
-def _line_mustsee(ctx):
-    """③ 今明必看：今天 + 明天的 ★★ 以上时点（最多 4 条），没有就如实说没有。
-
-    「今明」以 ctx["today"]（报告日的 date 对象，由 pipeline 传入）为基准逐日算 T+n，
-    而不是取窗口里最早的两天——否则报告日之后的远期读数会被误当成「明天」。
-    """
-    cal = ctx.get("cal") or {}
-    items = [it for it in (cal.get("items") or []) if isinstance(it, dict)]
-    dated = [(str(it.get("date") or ""), _day_md(it.get("date")), it) for it in items]
-    dated = [x for x in dated if x[0]]
-    if not dated:
-        return None
-    base = ctx.get("today")
-    near = set()
-    if base is not None:
-        for iso, _md, _it in dated:
-            try:
-                day = datetime.strptime(iso, "%Y-%m-%d").date()
-            except ValueError:
-                continue
-            if 0 <= (day - base).days < MUSTSEE_DAYS:
-                near.add(iso)
-    else:                                   # 没有报告日基准 → 不猜「今明」，整行缺席
-        return None
-    picked = [x for x in dated if x[0] in near
-              and int(x[2].get("imp") or 0) >= MUSTSEE_MIN_IMP]
-    if not picked:               # 今明没有重要时点 → 如实说「无」，不硬凑远处的日子
-        return ("mustsee", ("⏰ 今明必看", "无 ★★ 以上数据 / 事件（可正常操作）"))
-    picked.sort(key=lambda x: (x[0], str(x[2].get("time") or "99:99")))
-    labels = []
-    for iso, md, it in picked[:MUSTSEE_MAX]:
-        name = str(it.get("name") or "")[:MUSTSEE_NAME_CHARS]
-        city = str(it.get("city") or "")
-        when = str(it.get("time") or "")[:5]
-        when = "" if when in ("", "99:99") else when
-        labels.append(f'{md}{" " + city if city else ""} {name}{" " + when if when else ""}')
-    return ("mustsee", ("⏰ 今明必看",
-                        _pack([x.strip() for x in labels], MUSTSEE_MAX_CHARS)))
-
-
-def _line_sector(ctx):
-    """④ 板块强弱：各取前 3（优先策略研判量化强度榜，缺席时用 A股全景板块热力）。"""
-    sectors = [s for s in ((ctx.get("ai") or {}).get("quant_sectors") or [])
-               if isinstance(s, dict)]
-
-    def tag(name, chg):
-        name = str(name or "")[:SECTOR_NAME_CHARS]
-        chg = _signed(chg)
-        return name + (f" {chg}%" if chg else "")
-
-    # 强弱按趋势分（composite）的正负号分堆：样本不足 3+3 时有几只列几只，
-    # 绝不让「领跌板块」混进强的一堆（隐喻必须说真话）。
-    strong, weak = [], []
-    for sec in [s for s in sectors if (s.get("composite") or 0) > 0][:SECTOR_MAX]:
-        strong.append(tag(sec.get("name"), sec.get("chg")))
-    for sec in [s for s in sectors if (s.get("composite") or 0) < 0][-SECTOR_MAX:]:
-        weak.append(tag(sec.get("name"), sec.get("chg")))
-    if not strong:               # 策略研判缺席 → 用 A股全景的板块热力兜底（同源同口径）
-        pan_sectors = (ctx.get("pan") or {}).get("sectors") or {}
-        for key, bucket in (("leading", strong), ("lagging", weak)):
-            for it in (pan_sectors.get(key) or [])[:SECTOR_MAX]:
-                if isinstance(it, dict):
-                    bucket.append(tag(it.get("name"), it.get("chg_pct")))
-    strong = [s.strip() for s in strong if s.strip()][:SECTOR_MAX]
-    weak = [w.strip() for w in weak if w.strip()][:SECTOR_MAX]
-    if not strong and not weak:
-        return None
+def _line_leader(ctx):
+    """② 板块龙头代码：前 5 板块篮子龙头（代码 + 简称 + 龙头自身量价标签）。"""
     bits = []
-    if strong:
-        bits.append("强 " + "、".join(strong))
-    if weak:
-        bits.append("弱 " + "、".join(weak))
-    return ("sector", ("⚡ 板块强弱", " · ".join(bits)))
-
-
-def _line_money(ctx):
-    """⑤ 水位：流动性综合分 + 南向成交与量能标签（水少就别追高）。"""
-    liq = (ctx.get("quant") or {}).get("liquidity") or {}
-    if not liq.get("available"):
-        return None
-    bits = []
-    if liq.get("score") is not None:
-        bits.append(f'{float(liq["score"]):.0f}/100 {str(liq.get("label") or "")}'.strip())
-    south = liq.get("south") or {}
-    if south.get("available"):
-        amount = _yi(south.get("latest"))
-        flow = ""
-        if _liquidity is not None:
-            try:
-                # 只取标签的第一段（放量 / 缩量 / 中性）：分位那句在「【推演】资金流动性」
-                # 栏目里原样保留，卡上不重复占字数。
-                flow = str(_liquidity.flow_label(south) or "").split(" · ")[0]
-            except Exception:
-                flow = ""
-        if amount:
-            bits.append("南向 " + amount + (f"（{flow}）" if flow and flow != "None" else ""))
+    for it in _rotation_items(ctx)[:VP_TOP_SECTORS]:
+        leader = (it.get("vp") or {}).get("leader") or {}
+        code = str(leader.get("code") or "").strip()
+        if not code:
+            continue
+        name = str(it.get("name") or "")[:VP_NAME_CHARS]
+        lname = str(leader.get("name") or "")[:VP_LEADER_NAME_CHARS]
+        tag = str(leader.get("vp_tag") or "").strip()
+        bits.append(f"{name} {code} {lname}" + (f"（{tag}）" if tag else ""))
     if not bits:
         return None
-    return ("money", ("💧 水位", " · ".join(bits)))
-
-
-def _line_news(ctx):
-    """⑥ 风声：新闻情绪整体 DNS + 最暖 / 最冷点名（情绪是后视镜，只作氛围参考）。"""
-    ms = (ctx.get("senti") or {}).get("market_summary") or {}
-    if not ms.get("available") or ms.get("overall_dns") is None:
-        return None
-    bits = [f'{_dns_arrow(ms["overall_dns"])} {str(ms.get("overall_label") or "中性")}'
-            f' DNS {_signed(ms["overall_dns"])}']
-    hot, cold = ms.get("hottest") or {}, ms.get("coldest") or {}
-    if hot.get("name"):
-        bits.append(f'最暖 {hot["name"]}')
-    if cold.get("name") and cold.get("key") != hot.get("key"):
-        bits.append(f'最冷 {cold["name"]}')
-    return ("news", ("📣 风声", " · ".join(bits)))
+    return ("leader", ("🐉 龙头代码", " · ".join(bits)))
 
 
 def _line_coverage(ctx):
@@ -763,8 +643,7 @@ def _line_coverage(ctx):
     return ("coverage", ("🔎 数据底", f"当天源 {today}/{total} · 数字与下文各栏同源"))
 
 
-_LINE_BUILDERS = (_line_setup, _line_week, _line_mustsee, _line_sector,
-                  _line_money, _line_news, _line_coverage)
+_LINE_BUILDERS = (_line_vp, _line_leader, _line_coverage)
 
 
 # ------------------------------------------------------------------
@@ -789,7 +668,7 @@ def _lead_text(ctx):
         return (f'{head.get("arrow", "■")} 今日定调 {head["label"]}'
                 + (f" {p_up}" if p_up else "")
                 + f'（{str(quant.get("target_label") or "下一交易日")}）')
-    return "■ 今日定调：现有数据不足以判断方向，先看下面的时点与水位"
+    return "■ 今日定调：现有数据不足以判断方向，先看下面的量价结构"
 
 
 def build_card(ctx, *, tips=None, tips_in_card=True):

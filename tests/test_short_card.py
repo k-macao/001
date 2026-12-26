@@ -8,6 +8,10 @@
   · 诚实——字数超预算时按优先级**整行**撤下并留痕（dropped），绝不截断半句话；
     【新手三句话】读取 `output/stock_memes.json` 百句股票梗句库，按当次盘面与种子随时配对使用。
 
+2026-12-26（用户要求）：速查卡正文改为「量价结构解构 → 板块龙头代码推荐」，保留
+首行定调与数据底；旧六行（明日剧本 / 七日风 / 今明必看 / 板块强弱 / 水位 / 风声）
+随定版删除，量价与龙头取板块轮动 `vp` 字段同源搬运。
+
 2026-10-16（用户要求「新手三句话，放在卦象后」）：三句话的配对逻辑不动，渲染位置
 改到卷首「【卷首】诗与卦象」卦象之后——见 `BeginnerTipsPlacementTests` 一条条守住位置、
 回落（卦象关闭时回卡尾）与「同一份日报只出现一处」。
@@ -105,6 +109,36 @@ def rich_ctx():
             "hottest": {"name": "纳斯达克100ETF", "score": 1.0, "key": "a"},
             "coldest": {"name": "亨通光电", "score": -1.0, "key": "b"}}},
         "coverage": {"today": 14, "total": 17},
+        # 2026-12-26 定版：量价结构 + 龙头代码的数据源（轮动层 vp 字段，数字为测试造）。
+        "sector_rotation": {"items": [
+            {"name": "AI / 大模型", "overall_score": 88.0,
+             "vp": {"label": "放量上攻", "vol_ratio": 2.8, "leader": {
+                 "code": "00700", "name": "腾讯控股", "vp_tag": "放量上涨",
+                 "vol_ratio": 2.6, "technical_score": 83.5, "ret_20": 6.47,
+                 "ret_1": 0.3, "vp_score": 93.5}}},
+            {"name": "半导体 / 芯片", "overall_score": 71.0,
+             "vp": {"label": "缩量探底", "vol_ratio": 0.5, "leader": {
+                 "code": "00981", "name": "中芯国际", "vp_tag": "缩量回调",
+                 "vol_ratio": 0.6, "technical_score": 40.0, "ret_20": -5.0,
+                 "ret_1": -0.8, "vp_score": 38.0}}},
+            {"name": "银行", "overall_score": 66.0,
+             "vp": {"label": "横盘整理", "vol_ratio": 1.1, "leader": {
+                 "code": "03988", "name": "中国银行", "vp_tag": "平稳",
+                 "vol_ratio": 1.0, "technical_score": 55.0, "ret_20": 1.0,
+                 "ret_1": 0.1, "vp_score": 55.0}}},
+            {"name": "医药生物", "overall_score": 60.0,
+             "vp": {"label": "趋势上行", "vol_ratio": 1.3, "leader": {
+                 "code": "01177", "name": "中国生物制药", "vp_tag": "上涨",
+                 "vol_ratio": 1.2, "technical_score": 62.0, "ret_20": 4.0,
+                 "ret_1": 0.6, "vp_score": 65.0}}},
+            {"name": "汽车 / 新能源汽车", "overall_score": 55.0,
+             "vp": {"label": None, "vol_ratio": None, "leader": None}},
+            {"name": "互联网 / 电商", "overall_score": 50.0,
+             "vp": {"label": "放量异动", "vol_ratio": 3.1, "leader": {
+                 "code": "09988", "name": "阿里巴巴-W", "vp_tag": "放量上涨",
+                 "vol_ratio": 3.0, "technical_score": 90.0, "ret_20": 9.0,
+                 "ret_1": 1.5, "vp_score": 100.0}}},
+        ]},
     }
 
 
@@ -136,23 +170,25 @@ class CardBudgetTests(unittest.TestCase):
         self.assertEqual(short.CARD_CHAR_BUDGET, 600)
 
     def test_over_budget_drops_whole_lines_and_records_them(self):
-        """预算压紧 → 按 DROP_ORDER 整行撤下并留痕；「明日剧本 / 数据底 / 小抄」永不撤。
+        """预算压紧 → 按 DROP_ORDER 整行撤下并留痕；数据底永不撤。
 
-        地板说明：小抄 + 明日剧本 + 数据底 + 定调这四行是「撤无可撤」的下限，
-        预算再小也不会低于它（宁可如实超长，也不许砍掉明天怎么做）。
+        地板说明：定调 + 量价结构 + 龙头代码 + 数据底撤无可撤时如实超长，
+        也不许把卡压成「半句话」。撤行顺序：龙头代码先走，量价结构后走。
         """
         card = short.build_card(rich_ctx())
         keys = [label for label, _ in card["pairs"]]
-        self.assertIn("明日剧本", " ".join(keys))
+        self.assertIn("量价结构", " ".join(keys))
+        self.assertIn("龙头代码", " ".join(keys))
         self.assertLessEqual(visible_text(card), short.CARD_CHAR_BUDGET)
-        with patch.object(short, "CARD_CHAR_BUDGET", 430):
+        # 预算循环的 plain 不含「数据底」行（地板），所以给一个远低于地板线的值：
+        # 龙头代码、量价结构两行按 DROP_ORDER 先后整行撤下，数据底仍保留。
+        with patch.object(short, "CARD_CHAR_BUDGET", 200):
             tight = short.build_card(rich_ctx())
-        self.assertLessEqual(visible_text(tight), 430)
-        self.assertTrue(tight["dropped"], "超预算必须留下撤行记录，不许静默丢")
+        self.assertEqual(tight["dropped"], ["leader", "vp"],
+                         "超预算必须按 DROP_ORDER 整行撤下并留痕，不许静默丢")
         kept = " ".join(label for label, _ in tight["pairs"])
-        self.assertIn("明日剧本", kept, "「明天怎么做」是最后一道，绝不先撤")
         self.assertIn("数据底", kept, "当天源 n/m 永不撤：数据不新鲜是最该先知道的事")
-        # 撤下顺序必须是 DROP_ORDER：news 先走，week 最后走
+        # 撤下顺序必须是 DROP_ORDER 子序列：leader 先走，vp 后走
         order = {k: i for i, k in enumerate(short.DROP_ORDER)}
         ranks = [order[k] for k in tight["dropped"] if k in order]
         self.assertEqual(ranks, sorted(ranks), f"撤行顺序不对：{tight['dropped']}")
@@ -172,27 +208,9 @@ class CardHonestyTests(unittest.TestCase):
 
     def test_line_absent_when_its_source_is_missing(self):
         ctx = rich_ctx()
-        ctx["quant"] = {}                       # 量化缺席 → 水位行不出现
-        ctx["senti"] = {}                       # 情绪缺席 → 风声行不出现
-        ctx["cal"] = {}                         # 日程缺席 → 今明必看行不出现
-        ctx["ai"] = {}                          # 策略缺席 → 板块行退化到全景兜底
-        labels = " ".join(label for label, _ in short.build_card(ctx)["pairs"])
-        self.assertNotIn("水位", labels)
-        self.assertNotIn("风声", labels)
-        self.assertNotIn("今明必看", labels)
-        self.assertIn("明日剧本", labels)        # 周度引擎还在 → 主线不缺席
-
-    def test_setup_absent_without_t1_row(self):
-        ctx = rich_ctx()
-        ctx["weekly"]["daily"]["rows"] = [ctx["weekly"]["daily"]["rows"][1]]   # 只剩 T+2
-        self.assertIsNone(next((line for line in (short._line_setup(ctx),) if line), None))
-
-    def test_setup_absent_when_only_one_number(self):
-        ctx = rich_ctx()
-        row = ctx["weekly"]["daily"]["rows"][0]
-        row.update({"label": "", "p_day": None, "band_lo": None, "band_hi": None,
-                    "advice": {}})
-        self.assertIsNone(short._line_setup(ctx))
+        ctx.pop("sector_rotation")          # 轮动缺席 → 量价 / 龙头两行都没有数据源
+        self.assertIsNone(short.build_card(ctx),
+                          "量价两行的数据源缺失时整卡缺席，不许硬编文案占位")
 
     def test_lead_admits_insufficient_data(self):
         ctx = rich_ctx()
@@ -200,95 +218,66 @@ class CardHonestyTests(unittest.TestCase):
         ctx["quant"] = {}
         card = short.build_card(ctx)
         self.assertIn("不足以判断方向", card["lead"])
+        self.assertIn("量价结构", card["lead"], "兜底定调指向新的量价结构行，不许再指旧行")
 
-    def test_mustsee_only_covers_today_and_tomorrow(self):
+    def test_vp_line_absent_when_labels_missing(self):
+        ctx = rich_ctx()
+        for it in ctx["sector_rotation"]["items"]:
+            it["vp"]["label"] = None
+        self.assertIsNone(short._line_vp(ctx))
+
+    def test_leader_line_absent_when_no_leader(self):
+        ctx = rich_ctx()
+        for it in ctx["sector_rotation"]["items"]:
+            it["vp"]["leader"] = None
+        self.assertIsNone(short._line_leader(ctx))
+
+    def test_vp_and_leader_limited_to_top5_sectors(self):
+        """只取综合分前 5 个板块（items 已按综合分降序）；第 6 名不许上卡。"""
         card = short.build_card(rich_ctx())
-        mustsee = dict(card["pairs"])["⏰ 今明必看"]
-        self.assertIn("09-30", mustsee)
-        self.assertIn("10-01", mustsee)
-        self.assertNotIn("10-28", mustsee, "远期日程不许冒充「今明」")
-        self.assertNotIn("10-02", mustsee, "T+2 不是明天")
+        self.assertNotIn("互联网 / 电商", card["text"], "第 6 名板块不许进速查卡")
+        self.assertNotIn("09988", card["text"])
+        self.assertIn("00700", card["text"])
 
-    def test_mustsee_without_base_date_is_absent(self):
-        ctx = rich_ctx()
-        ctx.pop("today")
-        self.assertIsNone(short._line_mustsee(ctx))
-
-    def test_mustsee_says_none_when_today_and_tomorrow_are_quiet(self):
-        ctx = rich_ctx()
-        ctx["cal"]["items"] = [it for it in ctx["cal"]["items"]
-                               if it["date"] not in ("2026-09-30", "2026-10-01")]
-        _key, (_label, text) = short._line_mustsee(ctx)
-        self.assertIn("无 ★★ 以上", text)
-
-    def test_strong_and_weak_are_never_mixed(self):
-        """领跌板块绝不能出现在「强」那一堆（隐喻必须说真话）。"""
-        ctx = rich_ctx()
-        _key, (_label, text) = short._line_sector(ctx)
-        strong, weak = text.split(" · 弱 ")
-        for name in ("印制电路板", "集成电路封测", "元件", "半导体材料"):
-            self.assertNotIn(name, strong, "领跌板块绝不能出现在「强」那一堆")
-        self.assertIn("视频媒体", strong)
-        self.assertIn("半导体材料", weak)
-        # 强 / 弱各只取 3 个（完整榜单在「策略研判」栏目里，卡上不重复占字数）
-        self.assertEqual(strong.count("、"), 2)
-        self.assertEqual(weak.count("、"), 2)
-
-    def test_sector_line_falls_back_to_panorama(self):
-        ctx = rich_ctx()
-        ctx["ai"] = {}
-        _key, (_label, text) = short._line_sector(ctx)
-        self.assertIn("视频媒体", text)
-        self.assertIn("印制电路板", text)
-
-    def test_sector_line_absent_without_any_source(self):
-        ctx = rich_ctx()
-        ctx["ai"] = {}
-        ctx["pan"] = {}
-        self.assertIsNone(short._line_sector(ctx))
-
+    def test_old_card_lines_are_gone(self):
+        """2026-12-26 用户定版：明日剧本/七日风/今明必看/板块强弱/水位/风声六行删除。"""
+        card = short.build_card(rich_ctx())
+        labels = " ".join(label for label, _ in card["pairs"])
+        for gone in ("明日剧本", "七日风", "今明必看", "板块强弱", "水位", "风声"):
+            self.assertNotIn(gone, labels)
+        self.assertIn("量价结构", labels)
+        self.assertIn("龙头代码", labels)
+        self.assertNotIn("24,342", card["text"], "旧明日剧本的区间数字不许再上卡")
 
 class CardNumbersTraceableTests(unittest.TestCase):
     def test_every_number_comes_from_input(self):
-        """卡上出现的每个数字都能在输入实参里逐字找到（同源，不另算一套）。"""
+        """卡上出现的每个数字都能在输入实参里逐字找到（量价结构/龙头同源轮动 vp 字段）。"""
         ctx = rich_ctx()
         card = short.build_card(ctx)
-        row = ctx["weekly"]["daily"]["rows"][0]
-        adv = row["advice"]
         allowed = {
-            "46", "52",                                   # T+1 概率 / 七日累计概率
-            "24,342", "24,836",                           # T+1 80% 预期区间
-            "15",                                          # 建议仓位
-            "24,982",                                      # 止损价
-            "50",                                          # 量化 headline 5 日概率
-            "6.06", "5.68", "4.80", "3.90", "3.81", "3.11",      # 板块涨跌（负号另算）
-            "41", "100", "640",                            # 流动性综合分 / 南向成交
-            "0.02", "0",                                    # DNS / 策略信号 +0
-            "5", "20", "22", "09", "00",                    # 「5 日」「20:30」「22:00」等碎片
-            "14", "17",                                    # 当天源 / 总源
-            "60", "3",                                     # 新手小抄里的固定阈值
-            "09", "30", "10", "01", "09:30", "20:30", "22:00",   # 日期与时间
-            "7",                                           # P(7日涨)
+            "0",                                          # 策略信号 +0
+            "2.8", "0.5", "1.1", "1.3",                   # 各板块篮子量比（vp.vol_ratio）
+            "00700", "00981", "03988", "01177",           # 各板块龙头代码
+            "14", "17",                                   # 当天源 / 总源
+            "60", "3",                                    # 小抄固定阈值类数字
+            "5", "20",                                    # 前 5 板块口径碎片
         }
         for token in re.findall(r"\d[\d,\.]*", card["text"]):
             bare = token.strip(".,")
             self.assertTrue(bare in allowed or bare.replace(",", "") in allowed,
                             f"卡上出现了无来源的数字：{token}")
         # 关键数字必须真的在（不是「碰巧没出现」）
-        self.assertIn("24,342–24,836", card["text"])
-        self.assertIn("24,982", card["text"])
-        self.assertIn(f'≤{adv["position"]}%', card["text"])
-        self.assertIn("41/100", card["text"])
-        self.assertIn("640 亿", card["text"])
+        self.assertIn("量比 2.8", card["text"])
+        self.assertIn("00700 腾讯控股", card["text"])
         self.assertIn("当天源 14/17", card["text"])
 
-    def test_flow_label_reuses_quant_thresholds(self):
-        """南向的「温和缩量」用量化包同一套阈值，不在卡里另写一份。"""
+    def test_vp_label_and_leader_copied_verbatim(self):
+        """量价标签与龙头在本轮动层一次算好，卡上原样搬运（不另算一套口径）。"""
         ctx = rich_ctx()
-        _key, (_label, text) = short._line_money(ctx)
-        self.assertIn("温和缩量", text)
-        self.assertIs(short._liquidity is not None, True)
-
+        _key, (_label, text) = short._line_vp(ctx)
+        self.assertIn("AI / 大模型 放量上攻（量比 2.8）", text)
+        _key, (_label, text) = short._line_leader(ctx)
+        self.assertIn("00700 腾讯控股（放量上涨）", text)
 
 class BeginnerTipsTests(unittest.TestCase):
     def test_meme_library_file_has_one_hundred_unique_stock_memes(self):
@@ -362,7 +351,7 @@ class BeginnerTipsTests(unittest.TestCase):
 
         # 同一份数据无有效行情行时整卡仍然缺席
         minimal = rich_ctx()
-        for key in ("ai", "quant", "cal", "senti", "pan", "weekly"):
+        for key in ("ai", "quant", "cal", "senti", "pan", "weekly", "sector_rotation"):
             minimal[key] = {}
         minimal["coverage"] = {"today": 1, "total": 9}
         self.assertIsNone(short.build_card(minimal), "一行数据都没有 → 整卡缺席")
@@ -439,6 +428,21 @@ def pipeline_report_data(pipeline):
     cal = tp.EconCalendarTests()
     res, _ = cal._fetch()
     data["财经日历"] = res
+    # 2026-12-26：速查卡改为量价结构 + 龙头代码，数据源是板块轮动；
+    # fixture 不给轮动源时整卡缺席（那是诚实行为），这里补一份最小成功轮动结果。
+    data[pipeline.SECTOR_ROTATION_SOURCE_NAME] = pipeline._source_result(
+        pipeline.SECTOR_ROTATION_SOURCE_NAME, "success", is_today=True,
+        content_date="2026-08-02",
+        result={"concept_total": 2, "mapped_total": 4, "unmapped_total": 0,
+                "scored_total": 2,
+                "items": [
+                    {"name": "AI / 大模型", "overall_score": 88.0,
+                     "vp": {"label": "放量上攻", "vol_ratio": 2.8, "leader": {
+                         "code": "00700", "name": "腾讯控股", "vp_tag": "放量上涨"}}},
+                    {"name": "银行", "overall_score": 70.0,
+                     "vp": {"label": "横盘整理", "vol_ratio": 1.1, "leader": {
+                         "code": "03988", "name": "中国银行", "vp_tag": "平稳"}}},
+                ]})
     return data
 
 
@@ -532,10 +536,12 @@ class CardRenderingTests(unittest.TestCase):
         with self.pipeline.notes_mode():          # 精简 + 说明文字（--notes）
             html = self.pipeline.generate_report(
                 data, "2026年8月2日 · 周日", "20260802", theme="guizang")
-        # 方法论长注折叠成一句，但结论与概率数字仍在
+        # 方法论长注折叠成一句，但结论仍在
         # （「模型自检」随量化分析总览于 2026-10-23 下线；「无未来函数口径 / 先存档后结算」
-        #  随「【推演】七日走势」整栏于 2026-12-01 删除；P(7日涨) 仍在速查卡「七日风」里）
-        self.assertIn("P(7日涨)", html)
+        #  随「【推演】七日走势」整栏于 2026-12-01 删除；2026-12-26 起速查卡为
+        #  量价结构解构 + 龙头代码，结论看这两行）
+        self.assertIn("量价结构", html)
+        self.assertIn("龙头代码", html)
         self.assertNotIn("无未来函数口径", html)
         self.assertNotIn("先存档后结算", html)
         # 日程只列近端，并如实披露折叠条数
@@ -547,7 +553,8 @@ class CardRenderingTests(unittest.TestCase):
         data = self._data()
         html = self.pipeline.generate_report(
             data, "2026年8月2日 · 周日", "20260802", theme="guizang")
-        self.assertIn("P(7日涨)", html)
+        self.assertIn("量价结构", html)          # 2026-12-26 定版：速查卡量价行仍在入门版
+        self.assertIn("龙头代码", html)
         self.assertIn("今明 + 近端 ★★★ 时间点（北京时间）", html)
         self.assertIn(self.pipeline.SECTION_TITLE_SHORT_CARD, html)
         self.assertIn(short.CAPTION_PLAIN, html)
