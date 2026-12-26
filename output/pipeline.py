@@ -621,6 +621,13 @@
       · 只删栏目不删数据线：地缘 / 新闻情绪 / 社区情绪的计算结果仍供栏首研判
         上下文（ren_ctx）、短线速查卡与情绪历史存档，底层生成器按下线先例保留。
 
+  44. 资讯跟踪整栏版面预算（2026-12-27 按用户要求「整体内容10万内」）：
+      · TREND TRACKING（_trend_clues_block）渲染后 HTML 硬上限：精简档 12,000 /
+        全量档 30,000 字符（TREND_SECTION_BUDGET_LITE/FULL）；超限时从尾部整行
+        收起样本行（栏头 / 覆盖面 / 分组头等结构行永不撤），栏尾如实披露收起条数，
+        绝不静默截断——整篇日报因此在默认推送口径下稳住 100,000 字符上限以内；
+      · 平台样本摘要同步吃精简档 detail 上限（此前写死 210 字，精简档实际吃满）。
+
 退出码约定：
   0 = 正常完成（含 --no-push / --dry-run 等有意的跳过，或检验未通过但告警已送达）；
   1 = 应当推送却失败，或用法错误。
@@ -8517,7 +8524,15 @@ def _weekly_merged_meta(kit, weekly_src, hk7_src, quant_src=None):
     return " · ".join(b for b in badges if b), caption
 
 
-def _trend_clue_item_row(item, pick_no, base, color, kit, title_limit=235):
+# 【舆情】资讯跟踪整栏版面预算（2026-12-27 按用户要求「整体内容10万内」）：
+# _trend_clues_block 渲染后 HTML 字符数硬上限（精简档 / 全量档）。超限时只从尾部
+# 整行收起样本行，栏头 / 覆盖面 / 分组头等结构行永不撤，收起条数在栏尾如实披露。
+TREND_SECTION_BUDGET_LITE = 12000
+TREND_SECTION_BUDGET_FULL = 30000
+
+
+def _trend_clue_item_row(item, pick_no, base, color, kit, title_limit=235,
+                         detail_limit=210):
     """单条平台样本行（链接 + 元信息），非法链接 / 空标题整体剔除。"""
     url = _public_url(item.get("url"), base)
     title = _public_text(item.get("title"), title_limit)
@@ -8526,7 +8541,7 @@ def _trend_clue_item_row(item, pick_no, base, color, kit, title_limit=235):
     link = (f'<a href="{_esc(url)}" style="color:{color}">'
             f'{_esc(title)}</a>')
     return kit.item_row(f"{pick_no:02d}", link,
-                        _esc(_concise_detail(_public_text(item.get("detail"), 210))))
+                        _esc(_concise_detail(_public_text(item.get("detail"), detail_limit))))
 
 
 def _trend_clues_block(data, kit):
@@ -8539,6 +8554,9 @@ def _trend_clues_block(data, kit):
     精简模式（默认）：每个源头只列 1 条、社区每组只留 2 条样本、标题收到 80 字——
     **覆盖面一个字不少**（36 家源头的名字、条数、更新时间全在），砍掉的只是重复展开的
     样本正文；每个源头 / 分组行都写明「共 N 条」，读者知道折叠了多少。
+
+    版面预算（2026-12-27）：整栏渲染后 HTML 超过 TREND_SECTION_BUDGET_* 时，
+    从尾部整行收起样本行（结构行永不撤），栏尾写明收起条数——不静默截断。
     """
     color = GZ_KLEIN if _is_guizang_like(kit) else C_CYAN
     per_source = LITE("news_per_source")
@@ -8546,7 +8564,12 @@ def _trend_clues_block(data, kit):
     site_posts = LITE("site_posts")
     title_limit = 80 if LITE_ENABLED else 235
     detail_limit = 70 if LITE_ENABLED else 210
-    rows = []
+    entries = []
+
+    def _add(row_html, sample=False):
+        # sample=True 是可收起的样本行；结构行（栏头/覆盖面/分组头）永不撤。
+        if row_html:
+            entries.append({"html": row_html, "sample": bool(sample)})
 
     # ① 全网 36 个新闻源头 · 港股挖掘（结论先行：覆盖度 + 港股相关条数）
     news = data.get(HK_NEWS_SOURCE_NAME) or {}
@@ -8563,7 +8586,7 @@ def _trend_clues_block(data, kit):
             heading = (f'<b>全网新闻源头 ×{total}</b> · {int(an.get("ok_n") or 0)} 家窗口内有更新'
                        f' · 扫描 {int(an.get("scanned") or 0)} 条 · 港股相关 {int(an.get("hk_n") or 0)} 条'
                        f' {kit.source_badge(news)}')
-        rows.append(kit.item_row("", heading, _esc(latest)))
+        _add(kit.item_row("", heading, _esc(latest)))
         if LITE_ENABLED and not PLAIN():
             # 精简模式：36 家源头不再一家一行（光覆盖名单就占半屏），压成一行「覆盖面」
             # ——**名字与港股相关条数一个不删**（按抓取顺序，含因条数预算未列条目的源头），
@@ -8573,7 +8596,7 @@ def _trend_clues_block(data, kit):
                      for rec in records
                      if any(isinstance(it, dict) for it in (rec.get("items") or []))]
             if cover:
-                rows.append(kit.item_row("▤", "<b>覆盖面</b>（源头 · 港股相关条数）",
+                _add(kit.item_row("▤", "<b>覆盖面</b>（源头 · 港股相关条数）",
                                          _esc(" · ".join(cover))))
         shown = 0
         for rec in records:
@@ -8588,7 +8611,7 @@ def _trend_clues_block(data, kit):
                 home = _news_url(rec.get("url"), rec.get("hosts") or ())
                 name_html = (f'<a href="{_esc(home)}" style="color:{color}">'
                              f'<b>{_esc(name)}</b></a>' if home else f"<b>{_esc(name)}</b>")
-                rows.append(kit.item_row(
+                _add(kit.item_row(
                     "▤", f'{_esc(str(rec.get("region") or ""))} · {name_html}',
                     f"港股相关 {hk_n} 条" + (f" · 列出 {min(len(items), per_source)} 条"
                                             if hk_n > min(len(items), per_source) else "")))
@@ -8606,7 +8629,7 @@ def _trend_clues_block(data, kit):
                     # 入门版没有「覆盖面」清单：每条标题自己带上出处（像普通新闻流一样）
                     src_name = str(rec.get("name") or "")
                     detail = " · ".join(x for x in (src_name, detail) if x)
-                rows.append(kit.item_row(f"{shown + 1:02d}", link, _esc(detail)))
+                _add(kit.item_row(f"{shown + 1:02d}", link, _esc(detail)), sample=True)
                 shown += 1
 
     # ①b 内地财经媒体（18 家，2026-10-12 按用户指定新增）：与「新闻源头」同一展示位，
@@ -8626,16 +8649,16 @@ def _trend_clues_block(data, kit):
                       f' · {int(m_an.get("ok_n") or 0)} 家窗口内有更新'
                       f' · 扫描 {int(m_an.get("scanned") or 0)} 条 · 进标题池 {m_items_n} 条'
                       f' {kit.source_badge(mainland)}')
-        rows.append(kit.item_row("", m_head, _esc(m_date)))
+        _add(kit.item_row("", m_head, _esc(m_date)))
         if not PLAIN():
             m_cover = [f'{str(rec.get("name") or "")} '
                        f'{len([it for it in (rec.get("items") or []) if isinstance(it, dict)])}'
                        for rec in m_recs
                        if any(isinstance(it, dict) for it in (rec.get("items") or []))]
             if m_cover:
-                rows.append(kit.item_row("▤", "<b>覆盖面</b>（内地源头 · 窗口内条数）",
+                _add(kit.item_row("▤", "<b>覆盖面</b>（内地源头 · 窗口内条数）",
                                          _esc(" · ".join(m_cover))))
-            rows.append(kit.item_row("▤", "标题去向",
+            _add(kit.item_row("▤", "标题去向",
                                      "标题进同一标题池，供新闻情绪因子与政策因子逐条引用"))
 
     # ② 多平台信息员（Reddit / StockTwits / TradingView / Bogleheads）
@@ -8645,13 +8668,13 @@ def _trend_clues_block(data, kit):
         if source.get("status") == "success" and source.get("items"):
             live.append((name, source))
     if live:
-        rows.append(kit.item_row("", f'<b>多平台信息员</b> · {_esc(" · ".join(n for n, _ in live))}',
+        _add(kit.item_row("", f'<b>多平台信息员</b> · {_esc(" · ".join(n for n, _ in live))}',
                                  "" if PLAIN() else
                                  _esc(f"{len(live)} 个平台公开样本，各自独立采集；缺失平台见总结")))
     for name, source in live:
         homepage = _public_url(PUBLIC_SITE_URLS.get(name) or "")
         anchor_name = f'<a href="{_esc(homepage)}" style="color:{color}"><b>{_esc(name)}</b></a>' if homepage else f"<b>{_esc(name)}</b>"
-        rows.append(kit.item_row("", f'{anchor_name} {kit.source_badge(source)}',
+        _add(kit.item_row("", f'{anchor_name} {kit.source_badge(source)}',
                                  _esc(_public_text(source.get("content_date") or "", 30))))
         # 只统计**能真正渲染出来**的样本（非法链接 / 空标题会被整条剔除）：
         # 否则「共 N 条」会比实际列出的多，等于在披露里写假数字。
@@ -8670,13 +8693,13 @@ def _trend_clues_block(data, kit):
                 board_items = board_all[:site_posts]
                 if not board_items:
                     continue
-                rows.append(kit.item_row("▤", f'<b>{_esc(f"r/{community}")}</b> · {_esc(label)}',
+                _add(kit.item_row("▤", f'<b>{_esc(f"r/{community}")}</b> · {_esc(label)}',
                                          f"热门帖样本 {len(board_items)} 条"
                                          + (f"（共 {len(board_all)} 条）"
                                             if len(board_all) > len(board_items) else "")))
                 for pick_no, item in enumerate(board_items, 1):
-                    rows.append(_trend_clue_item_row(item, pick_no, PUBLIC_SITE_URLS[name],
-                                                     color, kit, title_limit=title_limit))
+                    _add(_trend_clue_item_row(item, pick_no, PUBLIC_SITE_URLS[name],
+                                                     color, kit, title_limit=title_limit, detail_limit=detail_limit), sample=True)
             continue
         grouped, order = {}, []
         for item in valid:
@@ -8689,15 +8712,40 @@ def _trend_clues_block(data, kit):
             picks = grouped[community][:site_posts]
             if not picks:
                 continue
-            rows.append(kit.item_row("▤", f'<b>{_esc(community)}</b>',
+            _add(kit.item_row("▤", f'<b>{_esc(community)}</b>',
                                      f"公开样本 {len(picks)} 条"
                                      + (f"（共 {len(grouped[community])} 条）"
                                         if len(grouped[community]) > len(picks) else "")))
             for pick_no, item in enumerate(picks, 1):
-                rows.append(_trend_clue_item_row(item, pick_no, PUBLIC_SITE_URLS[name],
-                                                 color, kit, title_limit=title_limit))
-    rows = [row for row in rows if row]
-    return kit.rows("".join(rows)) if rows else ""
+                _add(_trend_clue_item_row(item, pick_no, PUBLIC_SITE_URLS[name],
+                                                 color, kit, title_limit=title_limit, detail_limit=detail_limit), sample=True)
+    entries = [entry for entry in entries if entry["html"]]
+    if not entries:
+        return ""
+    budget = TREND_SECTION_BUDGET_FULL if not LITE_ENABLED else TREND_SECTION_BUDGET_LITE
+
+    def _joined(items):
+        return kit.rows("".join(entry["html"] for entry in items))
+
+    html = _joined(entries)
+    dropped = 0
+    # 预留 320 字给栏尾披露行（kit.item_row 的 guizang 标记约 280 字），
+    # 避免「加了说明又超预算」——硬上限必须严格成立。
+    while len(html) > budget - 320:
+        pos = next((i for i in range(len(entries) - 1, -1, -1)
+                    if entries[i]["sample"]), None)
+        if pos is None:
+            break
+        entries.pop(pos)
+        dropped += 1
+        html = _joined(entries)
+    if dropped:
+        entries.append({"html": kit.item_row(
+            "▤", "<b>版面预算</b>",
+            _esc(f"样本行已按版面预算收起 {dropped} 条（覆盖面、条数与分组结构见上）")),
+            "sample": False})
+        html = _joined(entries)
+    return html
 
 
 def _asof_short(date_str):
