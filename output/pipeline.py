@@ -11200,10 +11200,13 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
     if LITE_ENABLED:
         card_ctx = {
             "date_str": date_str or _today_str(),
-            # 「今明必看」的日基准：报告日（YYYYMMDD）→ date 对象；解析不出来就不猜今明。
+            # 报告日基准（旧「今明必看」行 2026-12-26 已下线；保留键兼容既有调用方）。
             "today": _short_card_base_date(date_str),
             "weekly": weekly_res, "quant": quant, "ai": ai_result,
             "pan": pan if pan_ok else {}, "cal": cal, "senti": senti_result,
+            # 2026-12-26：速查卡改为「量价结构解构 → 板块龙头代码」，
+            # 数据同源板块轮动栏（rotation_src 的 result，与正文渲染同一份实参）。
+            "sector_rotation": (rotation_src.get("result") or {}) if isinstance(rotation_src, dict) else {},
             "coverage": {"today": today_n, "total": total},
         }
         # tips_in_card=False：三句话已随卷首删除，速查卡不再附带（构建器默认 True 会自配对）。

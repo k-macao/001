@@ -328,9 +328,9 @@ class WeeklyPipelineIntegrationTests(unittest.TestCase):
                 self.assertNotIn("WEEKLY FORECAST", html)
             # 数据线仍供今日预判「七日预测」方向（2026-09-29 起视界 5→7）
             self.assertIn("七日预测", html, theme)
-            # 短线速查卡「七日风」仍复用 weekly 整段概率（P(7日涨) 在速查卡里，不在已删栏目）
-            self.assertIn("七日风", html, theme)
-            self.assertIn("P(7日涨)", html, theme)
+            # 2026-12-26：短线速查卡改版为「量价结构 + 龙头代码」，不再复用 weekly
+            # 整段概率（旧「七日风」行随定版删除）；weekly 数据线仍供今日预判方向。
+            self.assertNotIn("七日风", html, theme)
             # 审计口径：元数据总源数仍含每周预测（9 个基础源 + 每周走势预测 = 10）
             self.assertIn('octopus-total-sources" content="9"', html, theme)
 

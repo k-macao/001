@@ -166,8 +166,11 @@ class SubMergeRenderTests(unittest.TestCase):
     def test_conclusion_sections_still_restate_numbers(self):
         text = _text(self.render())
         card = _section(self.render(), "【行动】短线速查卡")
-        self.assertIn("板块强弱", card)
-        self.assertIn("+3.50%", card)            # 速查卡照旧复述
+        # 2026-12-26 定版：速查卡复述的是板块轮动同源的量价结构与龙头代码
+        # （旧「板块强弱」行已随定版删除，不再复述全景板块涨跌）。
+        self.assertIn("量价结构", card)
+        self.assertIn("龙头代码", card)
+        self.assertIn("00992", card)            # 龙头代码照旧复述（结论栏职责不变）
 
 
 class PanoramaHeatSelectionTests(unittest.TestCase):
