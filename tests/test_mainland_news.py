@@ -402,6 +402,87 @@ class TrendSectionTests(unittest.TestCase):
 
 
 # ======================================================================
+# ③b 资讯跟踪整栏版面预算（2026-12-27 按用户要求「整体内容10万内」）
+# ======================================================================
+class TrendSectionBudgetTests(unittest.TestCase):
+    """TREND TRACKING 渲染后 HTML 硬上限：超限整行收起样本并披露，结构行永不撤。"""
+
+    def _rich_data(self):
+        """贴近真实抓取规模：36 家港股源头 + 内地 18 家 + 四平台样本。"""
+        sources = []
+        for idx in range(36):
+            items = [{"title": f"港股资讯标题{idx}-{i} " + "市场关注度持续上升的详细分析报道" * 3,
+                      "url": f"https://example.com/n{idx}-{i}",
+                      "detail": "据报道该公司今日发布业绩预告并解读行业政策影响与资金流向变化情况。"}
+                     for i in range(6)]
+            sources.append({"name": f"源头媒体{idx:02d}", "url": "https://example.com",
+                            "hosts": ("example.com",), "region": "香港",
+                            "hk_n": 4, "items": items})
+        data = {pipeline.HK_NEWS_SOURCE_NAME: pipeline._source_result(
+            "港股新闻源头", "success", is_today=True, content_date="2026-12-27",
+            sources=sources,
+            analysis={"total": 36, "ok_n": 36, "scanned": 216, "hk_n": 144})}
+        boards = [b for b, _label in pipeline._REDDIT_BOARDS]
+        reddit_items = [{"title": f"r/{b} 热议帖 {i}：港股后市走势与资金面分析讨论",
+                         "url": "https://www.reddit.com/r/x/1",
+                         "detail": "帖子摘要内容，讨论指数与个股的后续走势以及成交量变化。",
+                         "community": f"r/{b}"}
+                        for b in boards for i in range(20)]
+        data["Reddit"] = pipeline._source_result(
+            "Reddit", "success", is_today=True, content_date="2026-12-27",
+            items=reddit_items)
+        for name in ("StockTwits", "TradingView", "Bogleheads"):
+            items = [{"title": f"{name} 样本 {i}：市场观点与交易讨论帖与后市研判",
+                      "url": "https://example.com/p/1",
+                      "detail": "样本摘要：多空双方对后市走势的分歧与理由。",
+                      "community": f"{name}分组{g}"}
+                     for g in range(4) for i in range(8)]
+            data[name] = pipeline._source_result(
+                name, "success", is_today=True, content_date="2026-12-27", items=items)
+        return data
+
+    def test_lite_section_within_budget_and_discloses_dropped(self):
+        html = pipeline._trend_clues_block(self._rich_data(), pipeline.GUIZANG_KIT)
+        self.assertLessEqual(len(html), pipeline.TREND_SECTION_BUDGET_LITE,
+                             "精简档资讯跟踪整栏必须压进版面预算（整体10万内的前提）")
+        self.assertIn("版面预算", html)
+        self.assertIn("样本行已按版面预算收起", html)
+        # 结构行永不撤：覆盖面清单与全部分组头还在，撤的只是尾部样本行
+        self.assertIn("覆盖面", html)
+        self.assertIn("多平台信息员", html)
+        for board, _label in pipeline._REDDIT_BOARDS:
+            self.assertIn(f"r/{board}", html)
+
+    def test_full_section_within_full_budget(self):
+        with patch.object(pipeline, "LITE_ENABLED", False):
+            html = pipeline._trend_clues_block(self._rich_data(), pipeline.GUIZANG_KIT)
+        self.assertLessEqual(len(html), pipeline.TREND_SECTION_BUDGET_FULL)
+        self.assertIn("样本行已按版面预算收起", html)
+
+    def test_small_data_has_no_disclosure_row(self):
+        data = {pipeline.MAINLAND_NEWS_SOURCE_NAME: pipeline._source_result(
+            "内地财经媒体", "success", is_today=True, content_date="2026-08-02",
+            sources=[{"name": "凤凰网财经", "status": "ok", "items": [
+                {"title": "标题一条", "url": "https://finance.ifeng.com/a/3.html"}]}],
+            analysis={"scanned": 1, "ok_n": 1, "items_n": 1})}
+        html = pipeline._trend_clues_block(data, pipeline.GUIZANG_KIT)
+        self.assertTrue(html)
+        self.assertNotIn("版面预算", html, "没超预算时不许出现误导性的收起披露")
+
+    def test_platform_detail_respects_lite_limit(self):
+        """精简档平台样本摘要吃 70 字上限（此前写死 210、精简档实际吃满）。"""
+        data = {"Reddit": pipeline._source_result(
+            "Reddit", "success", is_today=True, content_date="2026-12-27",
+            items=[{"title": "长摘要帖子标题", "url": "https://www.reddit.com/r/x/1",
+                    "detail": "摘" * 300, "community": "r/stocks"}])}
+        html = pipeline._trend_clues_block(data, pipeline.GUIZANG_KIT)
+        self.assertNotIn("摘" * 71, html, "精简档 detail 必须截到 70 字以内")
+        with patch.object(pipeline, "LITE_ENABLED", False):
+            full_html = pipeline._trend_clues_block(data, pipeline.GUIZANG_KIT)
+        self.assertIn("摘" * 71, full_html, "全量档 detail 才放到 210 字")
+
+
+# ======================================================================
 # ④ 采集主流程接线
 # ======================================================================
 class CollectorWiringTests(unittest.TestCase):
