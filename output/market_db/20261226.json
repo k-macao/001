@@ -977,7 +977,7 @@
    "slot": "1700",
    "label": "盘后 17:00",
    "date": "2026-12-26",
-   "pulled_at": "2026-12-26 19:10:26",
+   "pulled_at": "2026-12-26 23:31:07",
    "scheduled_at": "2026-12-26 17:00:00",
    "trading_day": false,
    "sources": {
@@ -988,7 +988,7 @@
      "role": "primary",
      "host": "query1.finance.yahoo.com",
      "error": null,
-     "elapsed_ms": 1056,
+     "elapsed_ms": 635,
      "quote_time": "2026-12-25 16:29:52",
      "symbols": 37
     },
@@ -1032,7 +1032,7 @@
      "role": "backup",
      "host": "",
      "error": "8.129.13.54:7709 TCP 预检失败（TimeoutError）；120.24.149.49:7709 TCP 预检失败（TimeoutError）；47.113.94.204:7709 TCP 预检失败（TimeoutError）",
-     "elapsed_ms": 10700,
+     "elapsed_ms": 10886,
      "quote_time": null,
      "symbols": 0
     },
@@ -1245,7 +1245,7 @@
      "prev_close": 460.21,
      "change_pct": 1.395,
      "open": null,
-     "high": 466.84,
+     "high": 466.79,
      "low": 462.58,
      "volume": 7264202.0,
      "amount": null,
@@ -1478,7 +1478,7 @@
      "open": null,
      "high": 83.9,
      "low": 82.7,
-     "volume": 19864586.0,
+     "volume": 19860286.0,
      "amount": null,
      "quote_time": "2026-12-24 12:08:49",
      "source": "yahoo",
@@ -1499,7 +1499,7 @@
      "open": null,
      "high": 71.9,
      "low": 70.05,
-     "volume": 13229406.0,
+     "volume": 13233306.0,
      "amount": null,
      "quote_time": "2026-12-24 12:08:48",
      "source": "yahoo",
@@ -1518,7 +1518,7 @@
      "prev_close": 24.7,
      "change_pct": 2.3482,
      "open": null,
-     "high": 25.46,
+     "high": 25.48,
      "low": 24.48,
      "volume": 65660182.0,
      "amount": null,
@@ -1541,7 +1541,7 @@
      "open": null,
      "high": 73.2,
      "low": 72.4,
-     "volume": 6960987.0,
+     "volume": 6894587.0,
      "amount": null,
      "quote_time": "2026-12-24 12:08:48",
      "source": "yahoo",
@@ -1583,7 +1583,7 @@
      "open": null,
      "high": 10.45,
      "low": 10.31,
-     "volume": 98157733.0,
+     "volume": 98082733.0,
      "amount": null,
      "quote_time": "2026-12-24 12:08:48",
      "source": "yahoo",
@@ -1646,7 +1646,7 @@
      "open": null,
      "high": 44.94,
      "low": 43.7,
-     "volume": 44314381.0,
+     "volume": 44337381.0,
      "amount": null,
      "quote_time": "2026-12-24 12:08:48",
      "source": "yahoo",
@@ -1791,7 +1791,7 @@
      "prev_close": 176.0,
      "change_pct": 0.0568,
      "open": null,
-     "high": 176.3,
+     "high": 176.2,
      "low": 172.6,
      "volume": 2836488.0,
      "amount": null,
@@ -1814,7 +1814,7 @@
      "open": null,
      "high": 52.85,
      "low": 50.4,
-     "volume": 20612391.0,
+     "volume": 20662891.0,
      "amount": null,
      "quote_time": "2026-12-24 12:08:48",
      "source": "yahoo",
@@ -1887,7 +1887,7 @@
     }
    },
    "self_check": {
-    "score": 100,
+    "score": 96,
     "ok": true,
     "checks": [
      {
@@ -1898,9 +1898,9 @@
      },
      {
       "name": "schedule_window",
-      "ok": true,
+      "ok": false,
       "warn_only": true,
-      "detail": "拉取时刻距计划 ±130 分钟（容差 180）"
+      "detail": "拉取时刻距计划 ±391 分钟（容差 180）"
      },
      {
       "name": "source_available",
@@ -1933,11 +1933,13 @@
       "detail": "非交易日（休市）：沿用最近收盘，不计缺陷"
      }
     ],
-    "alerts": []
+    "alerts": [
+     "提示·schedule_window：拉取时刻距计划 ±391 分钟（容差 180）"
+    ]
    },
    "integrity": {
     "algo": "sha256",
-    "hash": "591d73a72df2bc9809bf4a700b4ac60c5fcb278ebd25b113cefe647adbaf93d6"
+    "hash": "a756f83cc4e427dc15cc06f56fb15fa5744c1ab4a322797d5c733a94d4376cf5"
    }
   }
  },
@@ -1966,11 +1968,19 @@
     "sources_ok": 1,
     "symbols_ok": 37,
     "score": 100
+   },
+   {
+    "slot": "1700",
+    "pulled_at": "2026-12-26 23:31:07",
+    "overwrote": true,
+    "sources_ok": 1,
+    "symbols_ok": 37,
+    "score": 96
    }
   ],
-  "pull_count": 3
+  "pull_count": 4
  },
- "updated_at": "2026-12-26 19:10:26",
+ "updated_at": "2026-12-26 23:31:07",
  "ai": {
   "row_count": 74,
   "symbols": 37,
@@ -2011,6 +2021,6 @@
  },
  "integrity": {
   "algo": "sha256",
-  "hash": "69baf401565c2666fbbc7bfb4d2aad15dd4ad0ce17ced856e409bc4add6e0ccd"
+  "hash": "cabfd31fba1bef7c1b975b867d84a30ca722578d6425b88984bbdfc88a9ea911"
  }
 }
