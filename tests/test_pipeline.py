@@ -2723,6 +2723,21 @@ class SectionReadingOrderTests(unittest.TestCase):
             "title": "央行宣布降准0.5个百分点释放长期资金", "source": "新华社",
             "url": "", "published_cst": "2026-08-02 09:00", "is_today": True})
         data["A股大盘全景"] = MarketPanoramaTests()._panorama_payload()
+        # 2026-12-26：短线速查卡改为量价结构 + 龙头代码（数据源为板块轮动 vp 字段），
+        # 全量 fixture 补一份最小成功轮动结果，速查卡才能按真实全量口径渲染。
+        data[pipeline.SECTOR_ROTATION_SOURCE_NAME] = pipeline._source_result(
+            pipeline.SECTOR_ROTATION_SOURCE_NAME, "success", is_today=True,
+            content_date="2026-09-30",
+            result={"concept_total": 2, "mapped_total": 4, "unmapped_total": 0,
+                    "scored_total": 2,
+                    "items": [
+                        {"name": "人工智能", "overall_score": 74.2,
+                         "vp": {"label": "趋势上行", "vol_ratio": 1.0, "leader": {
+                             "code": "00992", "name": "联想集团", "vp_tag": "平稳"}}},
+                        {"name": "半导体", "overall_score": 56.4,
+                         "vp": {"label": "趋势上行", "vol_ratio": 1.0, "leader": {
+                             "code": "01347", "name": "华虹半导体", "vp_tag": "平稳"}}},
+                    ]})
         return data
 
     # guizang 栏目标题统一以 </h2> 收尾，用它定位真实栏目头，避免命中
@@ -3489,6 +3504,16 @@ class EconCalendarTests(unittest.TestCase):
     def test_calendar_is_in_data_group_before_conclusion(self):
         res, _ = self._fetch()
         data = self._data(res)
+        # 2026-12-26：速查卡数据源改为板块轮动；补最小成功轮动结果保证速查卡渲染。
+        data[pipeline.SECTOR_ROTATION_SOURCE_NAME] = pipeline._source_result(
+            pipeline.SECTOR_ROTATION_SOURCE_NAME, "success", is_today=True,
+            content_date="2026-09-28",
+            result={"concept_total": 1, "mapped_total": 1, "unmapped_total": 0,
+                    "scored_total": 1,
+                    "items": [{"name": "人工智能", "overall_score": 74.2,
+                               "vp": {"label": "趋势上行", "vol_ratio": 1.0, "leader": {
+                                   "code": "00992", "name": "联想集团",
+                                   "vp_tag": "平稳"}}}]})
         with patch.object(pipeline, "AI_ANALYSIS_ENABLED", False), \
              patch.object(pipeline, "HK_QUANT_ENABLED", False):
             kickers = [s[0] for s in pipeline._collect_report_parts(
@@ -5135,11 +5160,14 @@ class RemovedWeeklyForecast20261201Tests(unittest.TestCase):
                 self.assertNotIn("AI 七日港股走势分析概率", html)
                 self.assertNotIn("港股概率走势分析", html)
                 self.assertNotIn(pipeline.HK7_SOURCE_NAME, html)
-                # 共享消费者保留：今日预判「七日预测」、速查卡「七日风」P(7日涨)、资金流动性
+                # 共享消费者保留：今日预判「七日预测」、资金流动性；
+                # 2026-12-26 起速查卡改版为量价结构 + 龙头代码，不再复用 weekly 概率
                 self.assertIn(pipeline.SECTION_TITLE_FORECAST, html)
                 self.assertIn(pipeline.SECTION_TITLE_SHORT_CARD, html)
                 self.assertIn("七日预测", html)
-                self.assertIn("P(7日涨)", html)
+                self.assertIn("量价结构", html)
+                self.assertIn("龙头代码", html)
+                self.assertNotIn("七日风", html)
                 self.assertIn("南向 / 北向资金", html)
 
     def test_weekly_line_still_counted_in_audit_but_hk7_not(self):

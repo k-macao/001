@@ -500,6 +500,17 @@ class ResearchRiskReportTests(unittest.TestCase):
         from test_pipeline import SectionReadingOrderTests, MarketPanoramaTests
         data = SectionReadingOrderTests()._full_data()
         data["A股大盘全景"] = MarketPanoramaTests()._panorama_payload()
+        # 2026-12-26：速查卡数据源改为板块轮动 vp 字段；补一份最小成功轮动结果，
+        # 否则速查卡整卡缺席（诚实行为），本测试守的是「压缩后速查卡还在」。
+        data[self.pipeline.SECTOR_ROTATION_SOURCE_NAME] = self.pipeline._source_result(
+            self.pipeline.SECTOR_ROTATION_SOURCE_NAME, "success", is_today=True,
+            content_date="2026-08-02",
+            result={"concept_total": 1, "mapped_total": 2, "unmapped_total": 0,
+                    "scored_total": 1,
+                    "items": [{"name": "AI / 大模型", "overall_score": 88.0,
+                               "vp": {"label": "放量上攻", "vol_ratio": 2.8, "leader": {
+                                   "code": "00700", "name": "腾讯控股",
+                                   "vp_tag": "放量上涨"}}}]})
         html = self.pipeline.generate_report(data, "2026年8月2日 · 周日", "20260802",
                                              theme="forum",
                                              research_risk=self._result())

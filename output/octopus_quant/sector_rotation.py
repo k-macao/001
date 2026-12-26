@@ -11,6 +11,9 @@
   但未找到 LICENSE 文件，故仅作概念参考。
 - 相对轮动：AdroitAnandAI/RRG-Sector-Rotation-India 的 RS-Ratio / RS-Momentum 象限思路；
   当前 main 页面未找到 LICENSE 文件，故仅作概念参考。这里实现的是简化代理，不是标准 JdK RRG。
+- 量价结构：Stock-Fund/XCrawler README 的量比口径（量比＝当日量÷前 5 日均量；
+  ≥2.5 明显放量、5–10 剧烈放量；放量 >1.5× 基准、缩量 <0.7× 基准；量价背离定义）；
+  仅作概念/阈值参考，分类与龙头选取为本地确定性实现（2026-12-26）。
 """
 from __future__ import annotations
 
@@ -18,7 +21,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from email.utils import parsedate_to_datetime
 import math
 import re
-from statistics import mean
+from statistics import mean, median
 
 CST = timezone(timedelta(hours=8))
 
@@ -34,6 +37,15 @@ MIN_SCORE_DIMENSIONS = 3
 MIN_SCORE_WEIGHT = 0.70
 MIN_STRATEGY_STOCKS = 2
 EVENT_WINDOW_HOURS = 72
+
+# 量价结构口径（2026-12-26 新增；阈值概念参考 XCrawler README，本地实现分类）：
+VP_VOL_UP = 1.5        # 量比 ≥1.5 视为放量
+VP_VOL_DOWN = 0.7      # 量比 ≤0.7 视为缩量
+VP_RET_EPS = 0.5       # |当日涨跌| ≤0.5% 视为横盘/滞涨
+VP_TAG_BONUS = {       # 龙头评分的量价结构加成（加在个股技术分上）
+    "放量上涨": 10.0, "缩量上涨": 4.0, "上涨": 3.0, "平稳": 0.0,
+    "缩量横盘": 0.0, "下跌": -3.0, "缩量回调": -2.0, "放量滞涨": -6.0, "放量下跌": -10.0,
+}
 
 # 每条证券保留名称、Yahoo 日线代码与新闻别名。港股 5 位标准代码用作内部 join key。
 _HK_STOCK_ROWS = (
@@ -232,6 +244,102 @@ def _sma(values, n):
     return sum(values[-n:]) / n
 
 
+def _vp_tag(ret_1, vol_ratio):
+    """单股量价四象限：当日涨跌（ret_1）× 量比。任一缺失 → None（结构未知，不猜）。"""
+    if ret_1 is None or vol_ratio is None:
+        return None
+    if vol_ratio >= VP_VOL_UP:
+        if ret_1 > VP_RET_EPS:
+            return "放量上涨"
+        if ret_1 < -VP_RET_EPS:
+            return "放量下跌"
+        return "放量滞涨"
+    if vol_ratio <= VP_VOL_DOWN:
+        if ret_1 > VP_RET_EPS:
+            return "缩量上涨"
+        if ret_1 < -VP_RET_EPS:
+            return "缩量回调"
+        return "缩量横盘"
+    if ret_1 > VP_RET_EPS:
+        return "上涨"
+    if ret_1 < -VP_RET_EPS:
+        return "下跌"
+    return "平稳"
+
+
+def _sector_vp_structure(stock_metrics):
+    """板块量价结构解构 + 篮子龙头选取（纯计算；缺数据如实缺席）。
+
+    结构标签由篮子聚合量比中位数 × 20 日平均涨跌决定；无量价数据时退回
+    均线排列口径（多头/空头排列），仍无则 label=None。龙头＝篮子内
+    技术分 + 量价结构加成最高者（平分时比 20 日涨幅、再按代码升序保证确定性）。
+    """
+    rows = [r for r in (stock_metrics or []) if isinstance(r, dict)]
+    vrs = [r["vol_ratio"] for r in rows if r.get("vol_ratio") is not None]
+    r20s = [r["ret_20"] for r in rows if r.get("ret_20") is not None]
+    r1s = [r["ret_1"] for r in rows if r.get("ret_1") is not None]
+    ma_rows = [r for r in rows if r.get("ma_state") is not None]
+    bull_share = (mean([1.0 if r["ma_state"] == "bull" else 0.0 for r in ma_rows])
+                  if ma_rows else None)
+    bear_share = (mean([1.0 if r["ma_state"] == "bear" else 0.0 for r in ma_rows])
+                  if ma_rows else None)
+    vr = round(median(vrs), 2) if vrs else None
+    r20 = round(mean(r20s), 2) if r20s else None
+    r1 = round(mean(r1s), 2) if r1s else None
+    if vr is not None and r20 is not None:
+        if vr >= VP_VOL_UP and r20 > 3:
+            label = "放量滞涨" if (r1 is not None and r1 <= -VP_RET_EPS) else "放量上攻"
+        elif vr >= VP_VOL_UP and r20 <= -3:
+            label = "放量杀跌"
+        elif vr <= VP_VOL_DOWN and r20 > 3:
+            label = "缩量强势"
+        elif vr <= VP_VOL_DOWN and r20 < -3:
+            label = "缩量探底"
+        elif vr >= VP_VOL_UP:
+            label = "放量异动"
+        elif vr <= VP_VOL_DOWN:
+            label = "缩量观望"
+        elif r20 > 3:
+            label = "趋势上行"
+        elif r20 < -3:
+            label = "趋势下行"
+        else:
+            label = "横盘整理"
+    elif bull_share is not None:
+        if bull_share >= 0.6:
+            label = "多头排列"
+        elif bear_share is not None and bear_share >= 0.6:
+            label = "空头排列"
+        else:
+            label = "震荡整理"
+    else:
+        label = None
+    candidates = []
+    for r in rows:
+        if r.get("technical_score") is None or not r.get("code"):
+            continue
+        score = float(r["technical_score"]) + VP_TAG_BONUS.get(r.get("vp_tag"), 0.0)
+        candidates.append((score, r.get("ret_20") if r.get("ret_20") is not None else -1e9,
+                           str(r["code"]), r))
+    leader = None
+    if candidates:
+        candidates.sort(key=lambda t: (-t[0], -t[1], t[2]))
+        r = candidates[0][3]
+        leader = {
+            "code": str(r["code"]),
+            "name": str(r.get("name") or r["code"]),
+            "vol_ratio": r.get("vol_ratio"),
+            "vp_tag": r.get("vp_tag"),
+            "technical_score": r.get("technical_score"),
+            "ret_20": r.get("ret_20"),
+            "ret_1": r.get("ret_1"),
+            "vp_score": round(candidates[0][0], 1),
+        }
+    return {"label": label, "vol_ratio": vr, "ret20_mean": r20, "ret1_mean": r1,
+            "bull_share": round(bull_share, 2) if bull_share is not None else None,
+            "valid_n": len(vrs), "leader": leader}
+
+
 def price_metrics(bars):
     """从日线取固定周期收益和均线；不足样本的字段为 None。"""
     clean = _clean_bars(bars)
@@ -253,6 +361,19 @@ def price_metrics(bars):
             result["ma_state"] = "flat"
     else:
         result["ma_state"] = None
+
+    result["ret_1"] = ((closes[-1] / closes[-2] - 1.0) * 100.0
+                       if len(closes) > 1 and closes[-2] else None)
+    vols = [_num(bar.get("volume")) for bar in clean]
+    result["vol"] = vols[-1] if vols else None
+    result["vol_ratio"] = None
+    if vols and vols[-1] is not None:
+        prior = [v for v in vols[:-1] if v is not None]
+        if len(prior) >= 2:
+            _base = mean(prior[-5:])   # 前 5 日均量（样本不足时用已有前序日）
+            if _base and _base > 0:
+                result["vol_ratio"] = round(vols[-1] / _base, 2)
+    result["vp_tag"] = _vp_tag(result["ret_1"], result["vol_ratio"])
 
     ret20, ret60 = result["ret_20"], result["ret_60"]
     if ret20 is not None and ret60 is not None and ma20 is not None and ma60 is not None:
@@ -614,6 +735,9 @@ def build_rotation(concepts, stock_data=None, benchmark_bars=None, headlines=Non
                 "quote_as_of": record.get("quote_as_of") or record.get("as_of"),
                 "bar_count": metrics.get("bar_count", 0),
                 "technical_score": metrics.get("technical_score"),
+                "ret_1": metrics.get("ret_1"),
+                "vol_ratio": metrics.get("vol_ratio"),
+                "vp_tag": metrics.get("vp_tag"),
                 "flow_pct": round(flow_pct, 2) if flow_pct is not None else None,
                 "pe_ttm": _num(record.get("pe_ttm")),
                 "pb": _num(record.get("pb")),
@@ -717,6 +841,7 @@ def build_rotation(concepts, stock_data=None, benchmark_bars=None, headlines=Non
             "strategy_votes": votes,
             "strategy_summary": vote_summary,
             "event_evidence": event.get("evidence") or [],
+            "vp": _sector_vp_structure(stock_metrics),
         })
 
     # 有分的排在前面；不足门槛的项仍返回给页面披露，不参与排名。
@@ -782,4 +907,5 @@ def strategy_reference_links():
         ("MA 趋势模板（MIT）", "https://github.com/tradevectorsrobots/trading-strategy-templates-python"),
         ("多周期板块动量（仅概念参考）", "https://github.com/RaajitSingh1306/Nifty-Sector-Rotation"),
         ("RRG 相对轮动（仅概念参考）", "https://github.com/AdroitAnandAI/RRG-Sector-Rotation-India"),
+        ("量价结构（量比口径，仅概念参考）", "https://github.com/Stock-Fund/XCrawler"),
     )
