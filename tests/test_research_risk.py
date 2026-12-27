@@ -375,21 +375,19 @@ class ResearchRiskReportTests(unittest.TestCase):
                                  f"{theme}: 整篇只能出现一处")
                 self.assertNotIn("研报 AI 风险点提示", visible,
                                  f"{theme}: 2026-11-30 更名后旧栏目名不得再出现在可见版面")
-                # 置顶：风险 → 今日预判 → 速查卡
+                # 置顶：风险 → 速查卡（2026-12-27 今日预判删除后紧随风险栏）
                 self.assertLess(html.index(self.pipeline.SECTION_TITLE_RESEARCH_RISK),
-                                html.index(self.pipeline.SECTION_TITLE_FORECAST),
-                                f"{theme}: 风浪预警必须排在今日预判之前（正文最开头）")
-                self.assertLess(html.index(self.pipeline.SECTION_TITLE_FORECAST),
                                 html.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
-                                f"{theme}: 速查卡必须紧随今日预判之后")
+                                f"{theme}: 风浪预警必须排在速查卡之前（正文最开头）")
+                self.assertNotIn(self.pipeline.SECTION_TITLE_FORECAST, html)
                 parts = self.pipeline._collect_report_parts(
                     data, self.pipeline.GUIZANG_KIT, date_str="20260802",
                     research_risk=self._result())
                 kickers = [s[0] for s in parts["sections"]]
                 self.assertEqual(kickers[0], "RESEARCH RISK")
-                self.assertEqual(kickers[1], "FORECAST")
-                self.assertEqual(kickers[2], "SHORT CARD")
-                self.assertLess(kickers.index("RESEARCH RISK"), kickers.index("FORECAST"))
+                self.assertEqual(kickers[1], "SHORT CARD")
+                self.assertNotIn("FORECAST", kickers)
+                self.assertLess(kickers.index("RESEARCH RISK"), kickers.index("SHORT CARD"))
                 if "LIQUIDITY FLOW" in kickers:
                     self.assertLess(kickers.index("RESEARCH RISK"),
                                     kickers.index("LIQUIDITY FLOW"))

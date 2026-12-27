@@ -57,7 +57,7 @@ class TestBagua(unittest.TestCase):
 
     @staticmethod
     def _data_with_conclusion(pipeline):
-        """最小真实数据：一条实时行情就足以让「今日预判」有结论行（八卦只附在结论之后）。"""
+        """最小真实数据：一条实时行情足以让风浪预警 / 行情复盘等正文栏目渲染。"""
         return {"实时行情": pipeline._source_result(
             "test quote", "success",
             quotes={"标普500": {"price": 6123.45, "change_pct": 1.25, "currency": "USD"}})}
@@ -78,7 +78,8 @@ class TestBagua(unittest.TestCase):
                 self.assertEqual(pipeline._poetry_sea_section(parts, pipeline.LIME_KIT), "")
 
     def test_pipeline_full_render_no_opening_in_any_theme(self):
-        # 真渲染（含各主题的后处理）：五套主题都不再出现卷首/卦象字样，预判照常渲染。
+        # 真渲染（含各主题的后处理）：五套主题都不再出现卷首/卦象字样；
+        # 2026-12-27【结论】今日预判整栏删除后同样不再渲染。
         pipeline = self._import_pipeline()
         data = self._data_with_conclusion(pipeline)
         for theme in pipeline.PUSH_THEMES:
@@ -90,7 +91,7 @@ class TestBagua(unittest.TestCase):
                 self.assertNotIn('aria-label="算卦"', html)
                 self.assertNotIn("山火贲", html)
                 self.assertNotIn("山天大畜", html)
-                self.assertIn(pipeline.SECTION_TITLE_FORECAST, html)
+                self.assertNotIn(pipeline.SECTION_TITLE_FORECAST, html)
 
     def test_no_bagua_without_market_data_either(self):
         # 没有行情 / 量化 / 政策结论时同样不出卦象（2026-12-24 整栏删除后恒然），
@@ -135,8 +136,9 @@ class TestBagua(unittest.TestCase):
         self.assertNotIn("今日八卦运程与利忌", html)
         self.assertNotIn('aria-label="算卦"', html)
 
-    def test_failed_bagua_render_does_not_hide_forecast(self):
-        # 卦象渲染已不在流水线路径上；即便 patched 出错，预判照常、卷首照常缺席。
+    def test_failed_bagua_render_does_not_hide_summary(self):
+        # 卦象渲染已不在流水线路径上；即便 patched 出错，总结照常、卷首照常缺席
+        # （2026-12-27 今日预判删除后改以总结栏守「正文不被卦象错误拖累」）。
         pipeline = self._import_pipeline()
         data = self._data_with_conclusion(pipeline)
         with patch.object(bagua, "render_bagua_html", side_effect=ValueError("bad bagua")):
@@ -144,7 +146,8 @@ class TestBagua(unittest.TestCase):
         self.assertNotIn("【卷首】诗与卦象", html)
         self.assertNotIn("今日一首诗", html)
         self.assertNotIn("今日八卦运程与利忌", html)
-        self.assertIn(pipeline.SECTION_TITLE_FORECAST, html)
+        self.assertIn(pipeline.SECTION_TITLE_SUMMARY, html)
+        self.assertNotIn(pipeline.SECTION_TITLE_FORECAST, html)
 
 if __name__ == "__main__":
     unittest.main()

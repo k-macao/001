@@ -313,10 +313,10 @@ class WeeklyPipelineIntegrationTests(unittest.TestCase):
         self.assertLess(order.index("MARKET REVIEW"), order.index("LIQUIDITY FLOW"))
         self.assertLess(order.index("LIQUIDITY FLOW"), order.index("SUMMARY"))
 
-    def test_section_removed_but_weekly_line_still_feeds_forecast(self):
+    def test_section_removed_but_weekly_line_still_counted(self):
         # 2026-12-01 删除整栏：即使带 weekly 结果，栏目头 / 逐日表格 / P(7日涨) 都不再出现；
-        # 但每周走势预测数据线保留采集，今日预判「七日预测」方向与数据覆盖审计照旧
-        # （同 MACD 日线 2026-11-10 保留口径）。
+        # 每周走势预测数据线保留采集并计入数据覆盖审计（同 MACD 日线 2026-11-10 保留口径）；
+        # 其正文消费者「今日预判」亦已于 2026-12-27 整栏删除，「七日预测」方向行同步消失。
         source = self._source()
         data = {"每周走势预测": source}
         date_display = "2026年4月10日 · 周五"
@@ -326,10 +326,11 @@ class WeeklyPipelineIntegrationTests(unittest.TestCase):
             self.assertNotIn("逐日表格", html, theme)
             if theme == "pixel":
                 self.assertNotIn("WEEKLY FORECAST", html)
-            # 数据线仍供今日预判「七日预测」方向（2026-09-29 起视界 5→7）
-            self.assertIn("七日预测", html, theme)
+            # 今日预判删除（2026-12-27）后，「七日预测」方向行不再出现在页面
+            self.assertNotIn("七日预测", html, theme)
+            self.assertNotIn(pipeline.SECTION_TITLE_FORECAST, html, theme)
             # 2026-12-26：短线速查卡改版为「量价结构 + 龙头代码」，不再复用 weekly
-            # 整段概率（旧「七日风」行随定版删除）；weekly 数据线仍供今日预判方向。
+            # 整段概率（旧「七日风」行随定版删除）。
             self.assertNotIn("七日风", html, theme)
             # 审计口径：元数据总源数仍含每周预测（9 个基础源 + 每周走势预测 = 10）
             self.assertIn('octopus-total-sources" content="9"', html, theme)

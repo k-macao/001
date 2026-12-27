@@ -184,7 +184,8 @@ DATA_LINES: Dict[str, Dict[str, Any]] = {
         "name": "实时行情 · Yahoo 日线快照",
         # 2026-09-30 起「行情速览」与「全球大盘全景复盘」合并为【事实】行情复盘；
         # 原全景首块「全球指数概览」复用的就是本数据线的同一份 Yahoo 快照，已随合并删除。
-        "used_by": ("【事实】行情复盘·报价", "【结论】今日预判"),
+        # 2026-12-27【结论】今日预判整栏删除：本数据线现行消费者只剩行情复盘报价块
+        "used_by": ("【事实】行情复盘·报价",),
         "primary": ("Yahoo Finance query1", "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"),
         "backups": (
             ("Yahoo Finance query2（同格式镜像）",

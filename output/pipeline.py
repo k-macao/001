@@ -644,6 +644,17 @@
       · 呈现新增「传导链」行（官方发布 → 主政策工具 → 宽基 PSI → 行业分化）与
         分维度宽基贡献、每条平均冲击，PSI 原始值口径不变（下游定调引用兼容）。
 
+  47. 删除「【结论】今日预判」整栏（2026-12-27 按用户要求，原 SECTION 01 · FORECAST）：
+      · kicker FORECAST 不再进正文顺序表（REPORT_REMOVED_SECTIONS_20261227 登记）、
+        _collect_report_parts 不再建块——现行正文顺序为：风浪预警（00，先看风险）
+        → 短线速查卡（紧随其后，先行动）→ 行情复盘 → 五地联动 → 政策 / 美联储 /
+        时间节点 → 媒体热点 → 资讯跟踪 → 资金流动性 → 板块轮动 → 今日总结；
+        速查卡插卡位置改为「风浪预警之后」（无风险栏时仍居首）；
+      · 只删栏目不删数据线与底层函数（同第 32/38/43 条下线先例）：
+        _conclusion_pairs / _conclusion_panel / _forecast_dir_text、标题常量、
+        分类与图标注册、逐栏解读生成器全部保留休眠；ai / quant / weekly /
+        policy 等数据线照常采集，仍供速查卡、总结与逐栏研判复用，审计口径不变。
+
 退出码约定：
   0 = 正常完成（含 --no-push / --dry-run 等有意的跳过，或检验未通过但告警已送达）；
   1 = 应当推送却失败，或用法错误。
@@ -9283,6 +9294,14 @@ REPORT_REMOVED_SECTIONS_20261110 = (
 REPORT_REMOVED_SECTIONS_20261224 = (
     "GEO TREND", "NEWS SENTIMENT", "RETAIL SENTIMENT", "POETRY & SEA",
 )
+# 2026-12-27 用户要求删除「【结论】今日预判」（原 SECTION 01 · FORECAST）：
+# kicker 不再进正文顺序表、正文不再建块（见 _collect_report_parts）。数据线与
+# 底层函数保留休眠（同第 32/38/43 条先例）：_conclusion_pairs / _conclusion_panel /
+# _forecast_dir_text 仍可复用，ai / quant / weekly / policy 数据照常供速查卡 /
+# 总结 / 逐栏研判与审计使用；速查卡改插到风浪预警之后。
+REPORT_REMOVED_SECTIONS_20261227 = (
+    "FORECAST",
+)
 REPORT_ACTION_SECTIONS = (                     # ④ 我们该怎么办
     "SECTOR ROTATION",
 )
@@ -9295,16 +9314,16 @@ REPORT_ANALYSIS_SECTIONS = (
     *REPORT_FACT_SECTIONS, *REPORT_SPREAD_SECTIONS,
     *REPORT_OUTLOOK_SECTIONS, *REPORT_ACTION_SECTIONS,
 )
-# 正文顺序表：AI 风浪预警信号提示（置顶，先看风险）→ 今日预判 → ①发生了什么 →
+# 正文顺序表：AI 风浪预警信号提示（置顶，先看风险）→ ①发生了什么 →
 # ②传播得怎么样 → ③可能会怎样 → ④我们该怎么办 → 总结。【行动】短线速查卡
-# （原 24 号）不在此表内——2026-12-22 起由 _collect_report_parts 插到今日预判
-# 之后（先结论后行动；无预判栏时插到风险提示之后）。【卷首】诗与卦象已于
+# （原 24 号）不在此表内——2026-12-22 起由 _collect_report_parts 插入正文
+# （2026-12-27 今日预判删除后插到风险提示之后；无风险栏时居首）。【卷首】诗与卦象已于
 # 2026-12-24 整栏删除：文件版刊头后直接进入正文，微信版第一栏即风浪预警
 # （_move_opening_section_to_end 保留但不再触发，模块说明第 43 条）。
 # 「AI 风浪预警信号提示」（2026-11-30 前名「研报 AI 风险点提示」，007 原文直搬，
 # kicker RESEARCH RISK）：2026-12-22 独立成栏（原为卷首子块），2026-12-23
 # 按用户要求「放最开头」移到正文顺序表首位（模块说明第 42 条）；分类仍登记「推演」。
-REPORT_HEAD_SECTIONS = ("RESEARCH RISK", "FORECAST")
+REPORT_HEAD_SECTIONS = ("RESEARCH RISK",)
 REPORT_TAIL_SECTIONS = ("SUMMARY",)
 REPORT_SECTION_ORDER = (
     *REPORT_HEAD_SECTIONS,
@@ -11188,23 +11207,21 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
                                             sentiment_history,
                                             news_corpus=news_corpus)
 
-    # 最终结论 / 前置盘点：核心判断放大显示，关键市场数字保留在同一栏核对。
-    conclusion = _conclusion_pairs(kit, ai_result, market, pan, policy,
-                                   quant=quant, weekly=weekly_res)
-    # ☯ 今日卦象已移到卷首「【卷首】诗与卦象」，不属于市场预判：此栏只保留真实数据结论。
-    if conclusion:
-        blocks["FORECAST"] = ("FORECAST", SECTION_TITLE_FORECAST,
-                               _conclusion_panel(kit, conclusion), "", "")
+    # ---- 【结论】今日预判：2026-12-27 用户要求删除整栏（原 SECTION 01 · FORECAST）----
+    # 此处不再建块、顺序表也不再登记（REPORT_REMOVED_SECTIONS_20261227），即使
+    # ai / quant / weekly / policy 数据齐备也不渲染该栏（同第 38/43 条下线口径）。
+    # _conclusion_pairs / _conclusion_panel 与各数据线照常保留：ai_result / quant /
+    # weekly_res / policy 仍供速查卡、总结与逐栏研判复用，审计口径不变。
     summary = _summary_pairs(ai_result, pan, policy, source_items, today_n, total,
                              quant=quant, media_risk=None,
                              backup_events=(data.get("_backup_info") or {}).get("events"))
     blocks["SUMMARY"] = ("SUMMARY", SECTION_TITLE_SUMMARY, kit.kv(summary), "", "")
 
-    # 栏目顺序固定为：（速查卡前置，见下方插卡处）→ 今日预判 → ①发生了什么 → ②传播得怎么样 → ③可能会怎样 → ④我们该怎么办 → 总结；
+    # 栏目顺序固定为：（速查卡在下方插到风浪预警之后）→ ①发生了什么 → ②传播得怎么样 → ③可能会怎样 → ④我们该怎么办 → 总结；
     # 没有采集到社区样本时情绪因子缺席。
     # ⚠️ AI 风浪预警信号提示：2026-12-22 起从卷首子块改为独立栏目（kicker RESEARCH RISK），
     # 2026-12-23 按用户要求「放最开头」排在正文顺序表首位（REPORT_HEAD_SECTIONS 第一位，
-    # 见模块说明第 42 条）——先看风险，再看结论与行动。
+    # 见模块说明第 42 条）——先看风险，再看行动；【结论】今日预判已于 2026-12-27 删除。
     research_risk_html = ""
     if RESEARCH_RISK_ENABLED:
         try:
@@ -11299,10 +11316,9 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
     # 【卷首】诗与卦象 + 🐣 新手三句话 2026-12-24 整栏删除（模块说明第 43 条）：
     # poem / bagua_html / beginner_tips_html 恒空（保留 return 键兼容既有调用方），
     # _poetry_sea_section 因此恒返回 ""；速查卡也不再附带三句话。
-    # 短线速查卡（原 24 号栏）：2026-12-22 起插到【结论】今日预判之后（先结论后行动），
-    # 不再像 2026-11-04 那版压在预判前面。
-    # 取材全部是上面渲染正文用的同一批对象，缺数据自动缺席（LITE=0 / --full 整卡不出，
-    # 此时今日预判回到 00 号）。
+    # 短线速查卡（原 24 号栏）：2026-12-22 起插到【结论】今日预判之后（先结论后行动）；
+    # 2026-12-27 今日预判删除后，改插到正文第一栏风浪预警之后（无风险栏时居首）。
+    # 取材全部是上面渲染正文用的同一批对象，缺数据自动缺席（LITE=0 / --full 整卡不出）。
     beginner_tips_html = ""
     if LITE_ENABLED:
         card_ctx = {
@@ -11320,9 +11336,10 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
         card = _short_card_section(card_ctx, kit, today_n, total,
                                    tips=None, tips_in_card=False)
         if card:
-            # 2026-12-22：先结论后行动——插到今日预判之后（无预判栏时仍居首），
-            # 不再压在预判前面（模块说明第 41 条）。
-            at = next((i + 1 for i, sec in enumerate(sections) if sec[0] == "FORECAST"), 0)
+            # 2026-12-27：今日预判已删除——插到风浪预警之后（先风险后行动；
+            # 无风险栏时仍居首），替代 2026-12-22「插到今日预判之后」口径。
+            at = next((i + 1 for i, sec in enumerate(sections)
+                       if sec[0] == "RESEARCH RISK"), 0)
             sections.insert(at, card)
     # ⚠️ AI 风浪预警信号提示已在上方建块处建成独立栏目
     # （blocks["RESEARCH RISK"]，2026-12-23 起排正文最开头），不在此重复建块；
@@ -11348,8 +11365,8 @@ def _poetry_sea_section(parts, kit):
     空诗/空卦/空三句话，本函数恒返回 ""；保留函数体供潜在恢复时复用。
 
     用主题自己的 section 渲染头部与 SECTION_BODY_MARK，分条时诗和卦先按一个
-    栏目装箱；卷首编号「序」不占正文编号，其后正文第 00 栏是【结论】今日预判，
-    【行动】短线速查卡紧随其后（2026-12-22 先结论后行动）。
+    栏目装箱；卷首编号「序」不占正文编号，其后正文第 00 栏是风浪预警，
+    【行动】短线速查卡紧随其后（2026-12-27 今日预判删除后插到风险栏之后）。
     三块都不可用时不出空栏目。
 
     🐣 新手三句话（2026-10-16 用户要求「放在卦象后」）：三句话紧跟卦象之后，

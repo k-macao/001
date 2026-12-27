@@ -372,17 +372,17 @@ class ForecastDatesRenderingTests(unittest.TestCase):
         self.assertIn("恒生指数（东财）", text)
         self.assertNotIn("滞后", text.split("港股双指数")[1])
 
-    def test_generated_report_forecast_block_shows_dates(self):
+    def test_generated_report_forecast_block_removed_dates_elsewhere(self):
+        # 2026-12-27【结论】今日预判整栏删除：生成报告里不再有预判块；
+        # 行情栏日期标注照旧（_conclusion_pairs 函数级日期口径仍由上方用例守住）。
         m = self._market()
         data = {"实时行情": m}
         for theme in ("guizang", "pixel"):
             html = pipeline.generate_report(data, "2026年9月29日 · 周二", "20260929", theme=theme)
             text = _strip(html)
-            i = text.find("【结论】今日预判")
-            self.assertGreater(i, -1)
-            self.assertIn("截至 09-28", text[i:i + 1500])
-            self.assertIn("恒指 ▲ +0.54%", text[i:i + 1500])
+            self.assertEqual(text.find("【结论】今日预判"), -1)
             self.assertIn("全球与美股 · 截至 09-28", text)
+            self.assertIn("港股双指数 · 截至 09-28", text)
 
 
 if __name__ == "__main__":

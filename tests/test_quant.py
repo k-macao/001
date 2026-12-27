@@ -702,8 +702,10 @@ class RenderIntegrationTests(unittest.TestCase):
         # 2026-10-23 起「量化分析总览」下线，「预测概括 / 指数概率」等块随该栏一并消失
         self.assertNotIn("预测概括", html)
 
-    def test_forecast_section_never_shows_updown_probability(self):
-        """2026-10-23 用户要求：今日预判只给方向，不显示涨跌概率 / 几率条。"""
+    def test_forecast_section_absent_and_never_shows_probability(self):
+        """2026-10-23 用户要求今日预判不显示涨跌概率；2026-12-27 该栏整栏删除后
+        直接断言整栏缺席（函数级 _conclusion_pairs 的无概率口径仍由
+        test_daily_conclusion_labels_quantitative_forecast_as_analysis 守住）。"""
         with tempfile.TemporaryDirectory() as tmp:
             res = run_engine(tmpdir=tmp)
         data = {
@@ -719,11 +721,11 @@ class RenderIntegrationTests(unittest.TestCase):
         }
         parts = pipeline._collect_report_parts(
             data, pipeline.GUIZANG_KIT, date_str=res["as_of"].replace("-", ""))
-        content = next(s[2] for s in parts["sections"] if s[0] == "FORECAST")
-        self.assertIn("量化分析", content)
-        self.assertIn("▲ 看涨", content)          # 七日预测只留方向定调
-        for token in ("ODDS METER", "上涨概率", "P(7日涨)", "几率"):
-            self.assertNotIn(token, content)
+        kickers = [s[0] for s in parts["sections"]]
+        self.assertNotIn("FORECAST", kickers)
+        self.assertIn("FORECAST", pipeline.REPORT_REMOVED_SECTIONS_20261227)
+        joined = "".join(s[2] for s in parts["sections"])
+        self.assertNotIn(pipeline.SECTION_TITLE_FORECAST, joined)
 
     def test_report_without_quant_source_does_not_break(self):
         data = {"实时行情": pipeline._source_result("test quote", "unavailable",
