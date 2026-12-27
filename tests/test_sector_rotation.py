@@ -501,7 +501,7 @@ class VolumePriceStructureTests(unittest.TestCase):
 
 
 class SectorLeaderWeekTableTests(unittest.TestCase):
-    """板块轮动栏「三十龙头 · 一周量价」：前30截断、周字段列示、缺数据如实标注。"""
+    """板块轮动栏「三十龙头 · 一周量价表现」：30只代表股去重补位、量价+字符同行、缺数据如实标注。"""
 
     def _item(self, i, leader_code=None):
         leader = None
@@ -533,13 +533,14 @@ class SectorLeaderWeekTableTests(unittest.TestCase):
         # 前 5 详细榜保留并存（综合分靠前 + 篮子名单）
         self.assertIn("综合分靠前", html)
         self.assertIn("港股观察篮子", html)
-        # 口径说明如实写明三十榜与前5详细榜的分工
-        self.assertIn("列综合分前 30", html)
-        # 龙头一周字符图子块：30 只逐只拎出、同一批前 30（第 31 名不进字符图块）
-        self.assertIn("龙头一周字符图", html)
+        # 口径说明如实写明代表股选取（去重补位）与详细榜的分工
+        self.assertIn("去重补位凑满 30 只", html)
+        # 定版（2026-12-27）：量价与字符合并同一行，不再有独立字符图子块；
+        # 一周量价数字与收盘箭头同行出现
+        self.assertNotIn("龙头一周字符图", html)
         self.assertIn("▲▲▼▲－", html)
         self.assertIn("▼▼▲▼▼", html)
-        self.assertEqual(html.count("龙头一周字符图"), 1)
+        self.assertIn("三十龙头 · 一周量价表现", html)
 
     def test_fewer_than_30_lists_all_scored(self):
         items = [self._item(i) for i in range(1, 4)]
@@ -547,7 +548,7 @@ class SectorLeaderWeekTableTests(unittest.TestCase):
             html = pipeline._render_sector_rotation(self._source(items), pipeline.GUIZANG_KIT)
         self.assertIn("00701", html)
         self.assertIn("00703", html)
-        self.assertIn("不足 30 个则全列", html)
+        self.assertIn("不足则全列", html)
 
     def test_missing_leader_and_missing_week_data_are_labeled(self):
         items = [self._item(1, leader_code=False),
@@ -555,17 +556,36 @@ class SectorLeaderWeekTableTests(unittest.TestCase):
         items[1]["vp"]["leader"].update({"ret_5": None, "vol5_ratio": None,
                                          "vp_week_tag": None, "week_arrows": None})
         html = pipeline._render_sector_rotation(self._source(items), pipeline.GUIZANG_KIT)
-        self.assertIn("篮子龙头数据不足", html)
+        # 无龙头的概念不占代表股名额（直接跳过）；有龙头但一周字段缺失的行内如实标注
         self.assertIn("一周数据不足", html)
-        # 字符图块同样如实标注：无箭头不出假图
-        self.assertIn("收盘样本不足（需至少 6 根收盘），字符图不出", html)
+        self.assertIn("收盘样本不足", html)
+        self.assertIn("00702", html)
+
+    def test_representative_selection_dedupes_and_backfills(self):
+        # 同一股票是多个概念的龙头 → 只留首次所属概念，并往后补位到 30 只不同股票
+        items = [self._item(i) for i in range(1, 36)]
+        items[1]["vp"]["leader"]["code"] = items[0]["vp"]["leader"]["code"]
+        items[2]["vp"]["leader"]["code"] = items[0]["vp"]["leader"]["code"]
+        picks = pipeline._sector_representative_leaders(items)
+        codes = [ld["code"] for _sec, ld in picks]
+        self.assertEqual(len(picks), 30)
+        self.assertEqual(len(set(codes)), 30)               # 30 只互不重复
+        self.assertEqual(codes[0], "00701")
+        self.assertEqual(picks[0][0], "概念01")              # 首次所属概念保留
+        self.assertEqual(codes[-1], "00732")                 # 跳过2只重复后补位到的第30只
+        self.assertIn("00732", codes)
+        with patch.object(pipeline, "NOTES_REQUESTED", True):
+            html = pipeline._render_sector_rotation(self._source(items), pipeline.GUIZANG_KIT)
+        self.assertIn("00732", html)                         # 补位股在榜
+        self.assertNotIn("00733", html)                      # 第31只不同股不进榜
 
     def test_table_present_in_plain_mode(self):
         items = [self._item(i) for i in range(1, 6)]
         with patch.object(pipeline, "NOTES_REQUESTED", False):
             html = pipeline._render_sector_rotation(self._source(items), pipeline.GUIZANG_KIT)
-        self.assertIn("三十龙头 · 一周量价", html)
+        self.assertIn("三十龙头 · 一周量价表现", html)
         self.assertIn("00705", html)
+        self.assertIn("▲▲▼▲－", html)   # 入门版同样量价+字符同行
 
 
 if __name__ == "__main__":
