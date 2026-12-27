@@ -632,7 +632,10 @@
   45. 板块轮动栏新增「三十龙头 · 一周量价」（2026-12-27 按用户要求）：综合分前 30 个
       概念逐行紧凑列示港股观察篮子龙头代码 + 龙头个股近 5 交易日量价（涨跌幅 /
       本周均量相对上周均量 / 周量价四象限标签，字段在轮动层 price_metrics 一次算好）；
-      前 5 详细榜与后 3 对照保留并存，三十榜只列代码与一周数字、不重复五维与三策明细。
+      前 5 详细榜与后 3 对照保留并存，三十榜只列代码与一周数字、不重复五维与三策明细；
+      榜下方另设「龙头一周字符图」子块，把每只龙头的近 5 交易日收盘方向逐只拎成人一行
+      箭头字符图（▲涨 · ▼跌 · －平，左旧右新，只表方向不表幅度；需 ≥6 根收盘，
+      不足如实标注不出图）。
 
   46. 政策因子逻辑优化（2026-12-27，按用户要求「逻辑合理性数据呈现优化；政治决定经济」）：
       · 三本账分离：方向账只看归一化 PSI，力度（条数/维度覆盖）只作置信度相乘、
@@ -10810,6 +10813,28 @@ def _sector_leader_week_row(item, kit, index):
     return kit.item_row(f"{index:02d}", " · ".join(head), detail)
 
 
+def _sector_leader_week_chart_row(item, kit, index):
+    """「龙头一周字符图」行：代码简称 + 近 5 交易日收盘方向箭头（2026-12-27 按用户要求
+    「龙头每个字符图拎出来」——文字榜之外把每只龙头的字符图逐只单独拎一行，集中成块）。
+
+    箭头口径同三十龙头榜的数据线（vp.leader.week_arrows，轮动层 price_metrics 一次算好）：
+    每日收盘对前收，▲涨 / ▼跌 / －平，左为旧、右为最近交易日；只表方向不表幅度
+    （幅度与量能看上方「三十龙头 · 一周量价」文字榜）。收盘样本不足 6 根时
+    week_arrows 为 None，如实写明不出图，绝不补箭头。
+    """
+    esc = kit.esc
+    leader = (item.get("vp") or {}).get("leader") or {}
+    code = str(leader.get("code") or "").strip()
+    arrows = str(leader.get("week_arrows") or "").strip()
+    if code:
+        head = f"{esc(code)} {esc(str(leader.get('name') or ''))}".strip()
+        detail = _esc(arrows) if arrows else _esc("收盘样本不足（需至少 6 根收盘），字符图不出")
+    else:
+        head = esc(str(item.get("name") or "未命名概念"))
+        detail = _esc("篮子龙头数据不足")
+    return kit.item_row(f"{index:02d}", head, detail)
+
+
 def _sector_rotation_rows(item, kit, rank_label=None, plain=None, basket_seen=None):
     """一条映射概念的窄屏渲染行：名称、可用总分、港股观察股、五维和三票。
 
@@ -10957,6 +10982,16 @@ def _render_sector_rotation(source, kit):
             "龙头为各概念港股观察篮子龙头（技术分 + 量价加成选取）；"
             "一周量价取龙头个股近 5 个交易日：涨跌幅、本周均量相对上周均量、周量价四象限标签。"
             + ("" if plain else "板块口径仍是本地关键词映射的观察篮子，不是官方成分。"))))
+        # 龙头一周字符图（2026-12-27 按用户要求「龙头每个字符图拎出来」）：
+        # 与文字榜同一批前 30 逐只一行——代码简称 + 近 5 交易日收盘方向箭头集中拎出，
+        # 只表方向不表幅度；收盘样本不足的龙头在行内如实标注，不补箭头。
+        out.append(kit.sub("龙头一周字符图"))
+        for index, item in enumerate(scored[:30], 1):
+            out.append(_sector_leader_week_chart_row(item, kit, index))
+        out.append(kit.note(_esc(
+            "字符图逐只拎出：近 5 个交易日每日收盘对前收的方向（▲涨 · ▼跌 · －平），"
+            "左为旧、右为最近交易日，只表方向不表幅度；"
+            "本周涨跌幅与量能看上方「三十龙头 · 一周量价」文字榜。")))
     else:
         out.append(kit.item_row("!", "没有概念满足综合评分门槛",
                                 "" if plain else "保留板块行情与单项可用分；不会用缺失维度补 0 或 50 分。"))
