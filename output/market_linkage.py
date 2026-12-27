@@ -81,7 +81,10 @@ SOURCE_LABEL = "同花顺（A股/港股） + Yahoo Finance（美股/韩国/日�
 # 同花顺金融数据服务（官方 GitHub 仓库 Hithink-Tech-Org/Financial-API；
 # 01-kindle / 04-kindle 用的就是这一套）。Key 只从环境变量读，绝不写进日志或产物。
 DEFAULT_BASE_URL = "https://fuyao.aicubes.cn"
-API_KEY_ENV_VARS = ("HITHINK_FINANCE_API_KEY", "THS_API_KEY", "THS_KEY", "API_KEY")
+# 2026-12-27 按用户要求：ths_token 兼容——secret ths_token 经 workflow 注入为
+# THS_TOKEN（本地直传可用小写 ths_token），排在官方名之后、旧名之前，旧配置不破。
+API_KEY_ENV_VARS = ("HITHINK_FINANCE_API_KEY", "THS_TOKEN", "THS_API_KEY",
+                    "THS_KEY", "ths_token", "API_KEY")
 RETRYABLE_CODES = (4001, 5001, 5002, 5003)
 MAX_ATTEMPTS = 3
 USER_AGENT = "001-daily/linkage/1.0"

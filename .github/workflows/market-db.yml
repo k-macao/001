@@ -82,10 +82,13 @@ jobs:
         timeout-minutes: 8        # 兜底：真卡住就快速失败，别耗满整作业的 20 分钟
         env:
           SLOT: ${{ github.event.inputs.slot || 'auto' }}
+          # 2026-12-27：ths_token/sina_token 为本轮新增数据源的 secret 名（缺失为空 → 对应数据线在数据覆盖点名暂缺）
+          SINA_TOKEN: ${{ secrets.sina_token }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
           OCTOPUS_DB_SYMBOLS: ${{ vars.OCTOPUS_DB_SYMBOLS }}
           # 可选：OCTOPUS_DB_TDX_SERVERS 指定通达信主站（host:port,host:port）
           OCTOPUS_DB_TDX: ${{ vars.OCTOPUS_DB_TDX || '1' }}
+          THS_TOKEN: ${{ secrets.ths_token }}
           OCTOPUS_DB_TDX_BUDGET: ${{ vars.OCTOPUS_DB_TDX_BUDGET || '90' }}   # 通达信通道总预算（秒）
           # 可选：OCTOPUS_DB_TDX_CONFIG 指定 mootdx 配置文件路径（默认 $HOME/.mootdx/config.json）
         run: |

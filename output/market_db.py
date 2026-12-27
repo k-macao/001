@@ -86,7 +86,9 @@ SLOT_LABELS = {"0800": "盘前 08:00", "1230": "午间 12:30", "1700": "盘后 1
 SLOT_HM = {"0800": (8, 0), "1230": (12, 30), "1700": (17, 0)}
 
 PRIMARY_SOURCE = "yahoo"
-BACKUP_SOURCES: Tuple[str, ...] = ("eastmoney", "tencent", "sina", "tdx", "em_kline")
+# 2026-12-27 新增末位备用源 sina_mcp（新浪财经 MCP 日K）：仅在前面各源
+# 全部缺失某标的且配置了 SINA_TOKEN 时才会被启用（见 fetch_sina_mcp_kline）。
+BACKUP_SOURCES: Tuple[str, ...] = ("eastmoney", "tencent", "sina", "tdx", "em_kline", "sina_mcp")
 SOURCE_ORDER: Tuple[str, ...] = (PRIMARY_SOURCE, *BACKUP_SOURCES)
 
 CONF_HIGH, CONF_MID, CONF_LOW, CONF_SINGLE = 3, 2, 1, 0
@@ -106,7 +108,7 @@ TDX_BUDGET_SEC = 90        # 整个通达信通道的墙钟预算（秒）：到
 
 
 # ------------------------------------------------------------
-# 数据源注册表（1 个主源 + 5 个备用源待命；每路内部可换镜像主机）
+# 数据源注册表（1 个主源 + 6 个备用源待命；每路内部可换镜像主机）
 # ------------------------------------------------------------
 SOURCES: Dict[str, Dict[str, Any]] = {
     "yahoo": {
@@ -140,6 +142,13 @@ SOURCES: Dict[str, Dict[str, Any]] = {
         "role": "backup", "kind": "close", "delay": "收盘后",
         "hosts": ("push2his.eastmoney.com", "91.push2his.eastmoney.com", "63.push2his.eastmoney.com"),
     },
+    # 新浪财经 MCP 日K（2026-12-27 新增，末位兜底）：globalStockKlineDaily 前复权日K，
+    # 需 SINA_TOKEN（secret sina_token）；无 token 时本源直接 failed 不发请求。
+    "sina_mcp": {
+        "label": "新浪财经 MCP 日K（末位备用源 · 需 SINA_TOKEN）",
+        "role": "backup", "kind": "close", "delay": "收盘后",
+        "hosts": ("mcp.finance.sina.com.cn",),
+    },
 }
 
 DEFAULT_HEADERS = {
@@ -149,6 +158,20 @@ DEFAULT_HEADERS = {
     "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
 }
 SINA_HEADERS = {"Referer": "https://finance.sina.com.cn/"}
+
+
+def _sina_headers() -> Dict[str, str]:
+    """hq.sinajs.cn 请求头：Referer 必需；配了 SINA_TOKEN 时附 Bearer 鉴权位
+    （2026-12-27，契约同 output/sina_mcp.hq_headers：公开端点实测不校验）。"""
+    headers = dict(SINA_HEADERS)
+    try:
+        import sina_mcp as _sina_mcp  # 懒加载：本文件独立运行时同目录可达
+        token = _sina_mcp.token_from_env()
+    except Exception:  # noqa: BLE001 模块不可达时退回裸头（端点本身仍可用）
+        token = ""
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
 
 # ------------------------------------------------------------
 # 标的池：指数 + 港股蓝筹 + 美股龙头（可用 OCTOPUS_DB_SYMBOLS 覆盖）
@@ -538,7 +561,7 @@ def fetch_sina(symbols: Sequence[str], http, timeout: int = DEFAULT_TIMEOUT,
     if not code_to_sym:
         return _source_result("sina", "failed", error="无可用 hq 代码映射")
     url = "https://hq.sinajs.cn/list=" + ",".join(code_to_sym)
-    text, err = http.get(url, headers=SINA_HEADERS, timeout=timeout, is_text=True)
+    text, err = http.get(url, headers=_sina_headers(), timeout=timeout, is_text=True)
     if err:
         return _source_result("sina", "failed", error=err, elapsed_ms=(time.time() - started) * 1000)
     quotes, stamps = {}, []
@@ -1236,9 +1259,81 @@ def fetch_tdx(symbols: Sequence[str], http=None, timeout: int = DEFAULT_TIMEOUT,
     return _source_result("tdx", status, error=last_err, elapsed_ms=(time.time() - started) * 1000)
 
 
+def _sina_mcp_symbol(sym: str):
+    """Yahoo 代码 → (market, MCP symbol)；指数/美股等无映射返回 None（不猜）。"""
+    text = str(sym or "").strip()
+    if text.endswith(".SS") and text[:-3].isdigit():
+        return ("cn", f"sh{text[:-3]}")
+    if text.endswith(".SZ") and text[:-3].isdigit():
+        return ("cn", f"sz{text[:-3]}")
+    if text.endswith(".HK") and text[:-3].isdigit():
+        return ("hk", text[:-3])
+    return None
+
+
+def fetch_sina_mcp_kline(symbols: Sequence[str], http=None, timeout: int = DEFAULT_TIMEOUT,
+                         **_kw) -> Dict[str, Any]:
+    """③ 新浪财经 MCP 日K（末位备用源）：globalStockKlineDaily 前复权日K → 最新收盘报价。
+
+    2026-12-27 新增数据源「全面覆盖」时接入：仅当排在它前面的各源仍缺标的、
+    且环境配了 SINA_TOKEN（secret sina_token）时才会被 _fetch_with_failover 调到；
+    无 token / 无会话直接 failed（不发请求、不伪造）。只补 A股/港股个股与指数代码
+    映射得到的标的（.SS/.SZ/.HK），取最新一根 K 线的收盘与前收成报价。
+    """
+    started = time.time()
+    try:
+        import sina_mcp as _sina_mcp  # 懒加载：保持本文件独立可运行
+    except Exception as exc:  # noqa: BLE001
+        return _source_result("sina_mcp", "failed",
+                              error=f"sina_mcp 模块不可用：{exc}",
+                              elapsed_ms=int((time.time() - started) * 1000))
+    if not _sina_mcp.has_token():
+        return _source_result("sina_mcp", "failed", error="未配置 SINA_TOKEN",
+                              elapsed_ms=int((time.time() - started) * 1000))
+    targets = {}
+    for sym in symbols:
+        mapped = _sina_mcp_symbol(sym)
+        if mapped:
+            targets[sym] = mapped
+    if not targets:
+        return _source_result("sina_mcp", "failed", error="无可用 MCP 代码映射",
+                              elapsed_ms=int((time.time() - started) * 1000))
+    try:
+        session, token = _sina_mcp.open_session()
+    except Exception as exc:  # noqa: BLE001 会话失败整源降级
+        return _source_result("sina_mcp", "failed", error=f"MCP 会话失败：{exc}",
+                              elapsed_ms=int((time.time() - started) * 1000))
+    quotes, stamps = {}, []
+    for sym, (market, msym) in targets.items():
+        try:
+            bars = _sina_mcp.fetch_kline_bars(market, msym, num=140,
+                                              session=session, token=token)
+        except Exception:  # noqa: BLE001 单标的失败跳过，不拖垮整源
+            continue
+        if len(bars) < 2:
+            continue
+        last, prev = bars[-1], bars[-2]
+        item = _quote(last.get("close"), prev_close=prev.get("close"),
+                      open_=last.get("open"), high=last.get("high"),
+                      low=last.get("low"), volume=last.get("volume"),
+                      amount=last.get("amount"),
+                      quote_time=f"{last['day']} 15:00:00")
+        if item is not None:
+            quotes[sym] = item
+            stamps.append(item["quote_time"])
+    if not quotes:
+        return _source_result("sina_mcp", "failed", error="返回内容无可用行情",
+                              elapsed_ms=int((time.time() - started) * 1000))
+    return _source_result("sina_mcp", "ok", quotes=quotes,
+                          host="mcp.finance.sina.com.cn",
+                          quote_time=max(stamps) if stamps else None,
+                          elapsed_ms=int((time.time() - started) * 1000))
+
+
 FETCHERS: Dict[str, Callable[..., Dict[str, Any]]] = {
     "yahoo": fetch_yahoo, "eastmoney": fetch_eastmoney, "tencent": fetch_tencent,
     "sina": fetch_sina, "tdx": fetch_tdx, "em_kline": fetch_em_kline,
+    "sina_mcp": fetch_sina_mcp_kline,
 }
 
 

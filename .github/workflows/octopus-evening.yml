@@ -77,6 +77,9 @@ jobs:
           #   美股 / 韩国 / 日本走 Yahoo Finance 免费源（无需 Key）。同花顺 Key 按官方名透传；
           #   没配 Key 时 A股自动落到东方财富日K，栏目照常出，只在「数据覆盖」点名走了备用源。
           HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
+          # 2026-12-27：ths_token/sina_token 为本轮新增数据源的 secret 名（缺失为空 → 对应数据线在数据覆盖点名暂缺）
+          THS_TOKEN: ${{ secrets.ths_token }}
+          SINA_TOKEN: ${{ secrets.sina_token }}
           OCTOPUS_LLM_API_KEY: ${{ secrets.OCTOPUS_LLM_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

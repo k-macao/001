@@ -655,6 +655,21 @@
         分类与图标注册、逐栏解读生成器全部保留休眠；ai / quant / weekly /
         policy 等数据线照常采集，仍供速查卡、总结与逐栏研判复用，审计口径不变。
 
+  48. 新增两条 token 数据源并全面覆盖现有栏目（2026-12-27 按用户要求
+      「新增数据源。全面覆盖数据」）：
+      · 新浪财经 MCP（output/sina_mcp.py，secret sina_token → SINA_TOKEN，
+        X-Auth-Token + Streamable HTTP 会话，契约经 002 三轮探针实测）：
+        A股/美股涨跌分布、港股热榜、股票热搜、重大事项、信披考评、美股资金七组
+        喂进现有栏目（行情复盘尾注 / 媒体热点尾注 / 总结「重大事项」行），
+        日K 工具进市场数据库备用源链末位（仅补缺标的，无 token 不发请求）；
+        hq.sinajs 请求附 Bearer 鉴权位（公开端点实测不校验，留作收紧预留）；
+      · 同花顺 hithink 扩展（output/ths_data.py，复用 market_linkage.ThsClient）：
+        涨停/跌停/炸板三池、热股榜、专题热榜、估值快照（30 只大盘篮子中位与区间，
+        不作高低估结论）、异动四类、龙虎榜，分别落行情复盘 / 媒体热点 / 板块轮动尾注；
+        key 链追加 THS_TOKEN/ths_token 别名，三个 workflow 注入 secrets.ths_token；
+      · 两线均 OCTOPUS_*=0 可关、无 token 时 unavailable 并在「数据覆盖」点名
+        （沿用现行口径）、组级降级永不阻塞推送；不新增栏目、不改栏目序号。
+
 退出码约定：
   0 = 正常完成（含 --no-push / --dry-run 等有意的跳过，或检验未通过但告警已送达）；
   1 = 应当推送却失败，或用法错误。
@@ -736,6 +751,8 @@ import backup_sources as _backup  # noqa: E402
 import dedup as _dedup  # noqa: E402
 import shiquan_poem as _shiquan  # noqa: E402  # 📜 诗泉（palemoky/chinese-poetry-api）卷首随机一首古诗词
 import market_linkage as _linkage  # noqa: E402  # 🌏 五地股市联动（A股/港股同花顺 + 美股/韩国/日本免费源）
+import sina_mcp as _sina_mcp  # noqa: E402  # 📰 新浪财经 MCP 市场透视（sina_token · X-Auth-Token）
+import ths_data as _ths_data  # noqa: E402  # 🐠 同花顺 hithink 扩展端点（ths_token 兼容）
 import finance_analysis as _finance  # noqa: E402  # 🧩 本地 jieba 财经标题分析（情绪热点因子量化分析增强：词汇 + 情绪 + 风险词表）
 import octopus_bagua as _bagua  # noqa: E402  # ☯ 今日八卦运程与利忌（「【卷首】诗与卦象」卷首栏）
 try:
@@ -765,6 +782,19 @@ SECTOR_ROTATION_SOURCE_NAME = "板块轮动量化策略"
 # OCTOPUS_MARKET_LINKAGE=0 可整栏关闭；全市场取不到时整栏缺席（不补零、不用旧值）。
 MARKET_LINKAGE_ENABLED = str(os.environ.get("OCTOPUS_MARKET_LINKAGE", "1")).strip().lower() not in ("0", "false", "no")
 MARKET_LINKAGE_SOURCE_NAME = "五地股市联动"
+# 📰 新浪财经 MCP（2026-12-27 按用户要求新增数据源「全面覆盖」）：token=SINA_TOKEN
+# （secret sina_token 注入；MCP 端点用 X-Auth-Token，hq.sinajs 另有 Bearer 鉴权位）。
+# 七组喂进现有栏目（不新增栏目）：涨跌分布→行情复盘尾注，港股/股票热榜→媒体热点尾注，
+# 重大事项→总结，信披考评/美股资金→行情复盘尾注，日K→市场库备用源（market_db）。
+# OCTOPUS_SINA_MCP=0 关闭；无 token 时整线 unavailable 并在数据覆盖点名，绝不阻塞推送。
+SINA_MCP_ENABLED = str(os.environ.get("OCTOPUS_SINA_MCP", "1")).strip().lower() not in ("0", "false", "no")
+SINA_MCP_SOURCE_NAME = "新浪财经MCP"
+# 🐠 同花顺金融数据扩展（2026-12-27）：同一套 hithink 契约的公开端点组（涨停三池/
+# 热股榜/专题热榜/估值快照/异动四类/龙虎榜），复用 market_linkage 的 ThsClient 与
+# key 链（HITHINK_FINANCE_API_KEY → THS_TOKEN(ths_token) → …）。落点见模块说明第 48 条。
+# OCTOPUS_THS_DATA=0 关闭；无 key 时整线 unavailable 并在数据覆盖点名。
+THS_DATA_ENABLED = str(os.environ.get("OCTOPUS_THS_DATA", "1")).strip().lower() not in ("0", "false", "no")
+THS_DATA_SOURCE_NAME = "同花顺金融数据"
 # 申万一级行业轮动（A股 31 个行业 · 周度评分 + 月度纯多头组合）：与港股「板块轮动」
 # 完全独立（不同股票池、不同数据线、不同存档键），OCTOPUS_INDUSTRY_ROTATION=0 可关闭。
 INDUSTRY_ROTATION_ENABLED = str(os.environ.get("OCTOPUS_INDUSTRY_ROTATION", "1")).strip().lower() not in ("0", "false", "no")
@@ -2782,9 +2812,13 @@ def _sina_index_rows(codes=None):
     响应形如 var hq_str_sh000001="上证指数,开盘,昨收,最新,最高,最低,,,成交量(股),成交额(元),…,日期,时间,";
     """
     mapping = codes or _backup.SINA_CODE_FOR_EM
+    # 2026-12-27：配了 SINA_TOKEN 时附 Bearer 鉴权位（公开端点实测不校验，留作预留）
+    _hq_headers = dict(_backup.SINA_HQ_HEADERS)
+    _hq_headers.update({k: v for k, v in _sina_mcp.hq_headers().items()
+                        if k == "Authorization"})
     text, _, _ = safe_request_with_fallback(
         [_backup.SINA_HQ_URL.format(codes=",".join(mapping.values()))],
-        headers=_backup.SINA_HQ_HEADERS, timeout=12, is_json=False,
+        headers=_hq_headers, timeout=12, is_json=False,
         validate=lambda t: "hq_str_" in str(t))
     if not text:
         return {}, None
@@ -5374,6 +5408,77 @@ def fetch_market_linkage():
                           content_date=today or None, result=result)
 
 
+def fetch_sina_mcp_data():
+    """📰 新浪财经 MCP 市场透视七组（涨跌分布/热榜/重大事项/信披考评/美股资金）。
+
+    取数全部在 output/sina_mcp.py（会话 + 组级降级 + 300s 组缓存）；本函数只负责
+    开关、异常隔离与审计口径（同 fetch_market_linkage 的分工）。无 SINA_TOKEN →
+    unavailable 并在数据覆盖点名（不发请求）；is_today 只在 A股分布日期为今天时为真。
+    OCTOPUS_SINA_MCP=0 关闭。
+    """
+    if not SINA_MCP_ENABLED:
+        return _source_result(SINA_MCP_SOURCE_NAME, "unavailable", result=None,
+                              error="新浪财经MCP已关闭（OCTOPUS_SINA_MCP=0）")
+    print("📡 正在拉取新浪财经 MCP 市场透视（涨跌分布/热榜/重大事项/信披考评/美股资金）...")
+    try:
+        result = _sina_mcp.overview()
+    except Exception as exc:  # noqa: BLE001 整线失败不拖垮日报
+        print(f"  ⚠️ 新浪财经MCP异常：{type(exc).__name__}")
+        return _source_result(SINA_MCP_SOURCE_NAME, "unavailable", result=None,
+                              error=f"新浪财经MCP异常（{type(exc).__name__}）")
+    if not result.get("available"):
+        reason = result.get("error") or "七组全部未取到"
+        print(f"  ⚠️ 新浪财经MCP暂不可用：{reason}")
+        return _source_result(SINA_MCP_SOURCE_NAME, "unavailable", result=result,
+                              error=reason)
+    groups = result.get("groups") or {}
+    cn_date = str((groups.get("cn_breadth") or {}).get("date") or "")[:10]
+    is_today = cn_date == datetime.now(CST).strftime("%Y-%m-%d")
+    print(f"  ✅ 新浪财经MCP：{len(groups)} 组可用"
+          + (f" · A股分布日 {cn_date}" if cn_date else ""))
+    return _source_result(SINA_MCP_SOURCE_NAME, "success", is_today=is_today,
+                          content_date=cn_date or None, result=result)
+
+
+def fetch_ths_data():
+    """🐠 同花顺 hithink 扩展端点六组（涨停三池/热股榜/专题热榜/估值/异动/龙虎榜）。
+
+    取数全部在 output/ths_data.py（复用 market_linkage.ThsClient 信封与重试约定，
+    组级降级）；本函数只负责开关、异常隔离与审计口径。无 key → unavailable 并在
+    数据覆盖点名；is_today 恒 False（盘中快照不单独推过当天检验闸门）。
+    OCTOPUS_THS_DATA=0 关闭。
+    """
+    if not THS_DATA_ENABLED:
+        return _source_result(THS_DATA_SOURCE_NAME, "unavailable", result=None,
+                              error="同花顺金融数据已关闭（OCTOPUS_THS_DATA=0）")
+    if not _ths_data.has_key():
+        # 无 key 不发请求（沿用现行口径）：整线 unavailable 并在数据覆盖点名，
+        # 旧名 HITHINK_FINANCE_API_KEY 仍优先，THS_TOKEN/ths_token 为兼容别名。
+        _err = "未配置 THS_TOKEN / HITHINK_FINANCE_API_KEY（同花顺金融数据未接入）"
+        print(f"  ⚠️ 同花顺金融数据暂不可用：{_err}")
+        return _source_result(THS_DATA_SOURCE_NAME, "unavailable",
+                              result={"available": False, "source": _ths_data.SOURCE,
+                                      "key_configured": False, "groups": {},
+                                      "errors": {}},
+                              error=_err)
+    print("📡 正在拉取同花顺金融数据扩展（涨停池/热榜/估值温度/异动/龙虎榜）...")
+    try:
+        result = _ths_data.fetch_all(fetch=_linkage_safe_fetch)
+    except Exception as exc:  # noqa: BLE001 整线失败不拖垮日报
+        print(f"  ⚠️ 同花顺金融数据异常：{type(exc).__name__}")
+        return _source_result(THS_DATA_SOURCE_NAME, "unavailable", result=None,
+                              error=f"同花顺金融数据异常（{type(exc).__name__}）")
+    if not result.get("available"):
+        reason = "；".join(f"{k}: {v}" for k, v in (result.get("errors") or {}).items()) \
+            or "六组全部未取到"
+        print(f"  ⚠️ 同花顺金融数据暂不可用：{reason}")
+        return _source_result(THS_DATA_SOURCE_NAME, "unavailable", result=result,
+                              error=reason)
+    print(f"  ✅ 同花顺金融数据：{len(result.get('groups') or {})} 组可用")
+    return _source_result(THS_DATA_SOURCE_NAME, "success", is_today=False,
+                          content_date=None, result=result)
+
+
 def fetch_sector_rotation(data=None):
     """采集 A 股概念库与映射港股输入，运行五维评分和三策略投票。
 
@@ -6538,6 +6643,16 @@ def collect_all_data():
     # 🌏 五地股市联动（2026-12-07 新增）：A股 / 港股走同花顺，美股 / 韩国 / 日本走免费源；
     # 独立数据线，失败只让本栏缺席并在数据覆盖点名，不影响其它栏目。
     data[MARKET_LINKAGE_SOURCE_NAME] = fetch_market_linkage()
+    time.sleep(0.5)
+
+    # 📰 新浪财经 MCP（2026-12-27 新增）：sina_token 的真实用途（X-Auth-Token 会话），
+    # 七组喂现有栏目、无 token 时整线在数据覆盖点名，不影响其它栏目。
+    data[SINA_MCP_SOURCE_NAME] = fetch_sina_mcp_data()
+    time.sleep(0.5)
+
+    # 🐠 同花顺金融数据扩展（2026-12-27 新增）：hithink 公开端点六组（ths_token 兼容），
+    # 组级降级；与五地联动共用同一把 key 与客户端约定。
+    data[THS_DATA_SOURCE_NAME] = fetch_ths_data()
     time.sleep(0.5)
 
     # A股全量概念库 → 明确关键词映射到港股观察篮子；失败 / 无映射不伪造信号。
@@ -8963,8 +9078,143 @@ def _missing_source_names(source_items):
             if name not in _HIDDEN_REPORT_SOURCES and s.get("status") != "success"]
 
 
+def _sina_ths_market_tail(kit, sina_res, ths_res):
+    """行情复盘尾注（2026-12-27 新增数据源全面覆盖）：
+
+    新浪 MCP 的 A股涨跌分布（全市场家数口径）+ 同花顺涨停三池计数/最高连板/归因
+    为核心行（两版面都出）；入门版（PLAIN）压掉次级行——个股异动四类、估值温度
+    （30 只大盘篮子 PE/PB 中位与区间，只报中位与区间、不作高低估结论）、
+    美股涨跌分布、信披考评、美股资金。任一组缺失只少一行，全部缺失返回 ""。
+    """
+    pairs = []
+    sgroups = (sina_res or {}).get("groups") or {}
+    tgroups = (ths_res or {}).get("groups") or {}
+    cn = sgroups.get("cn_breadth") or {}
+    if cn.get("total"):
+        date_txt = f"·{cn.get('date')}" if cn.get("date") else ""
+        pairs.append((f"A股涨跌分布（新浪MCP{date_txt}）",
+                      f"涨 {int(cn.get('up') or 0):,} · 平 {int(cn.get('flat') or 0):,} · "
+                      f"跌 {int(cn.get('down') or 0):,}（共 {int(cn['total']):,} 家）"))
+    ls = tgroups.get("limit_stats") or {}
+    if ls.get("ok"):
+        bits = []
+        if ls.get("up") is not None:
+            bits.append(f"涨停 {ls['up']}")
+        if ls.get("down") is not None:
+            bits.append(f"跌停 {ls['down']}")
+        if ls.get("broken") is not None:
+            bits.append(f"炸板 {ls['broken']}")
+        if ls.get("max_streak"):
+            bits.append(f"最高 {ls['max_streak']} 连板")
+        line = " · ".join(bits)
+        reasons = ls.get("reasons") or []
+        if reasons:
+            line += " · 归因 " + "、".join(
+                f"{r.get('reason')}×{r.get('count')}" for r in reasons if r.get("reason"))
+        if ls.get("partial"):
+            line += "（涨停归因按首页样本）"
+        if line:
+            pairs.append(("涨跌停池（同花顺）", _esc(line)))
+    if not PLAIN():
+        an = tgroups.get("anomaly_counts") or {}
+        if an.get("ok") and an.get("counts"):
+            line = " · ".join(f"{k} {v}" for k, v in an["counts"].items())
+            pairs.append(("个股异动（同花顺）", _esc(line)))
+        vs = ((tgroups.get("valuations") or {}).get("summary") or {})
+        if vs.get("n"):
+            bits = []
+            if vs.get("pe_median") is not None:
+                bits.append(f"PE-TTM 中位 {vs['pe_median']:.1f}"
+                            f"（{vs['pe_min']:.1f}–{vs['pe_max']:.1f}）")
+            if vs.get("pb_median") is not None:
+                bits.append(f"PB 中位 {vs['pb_median']:.2f}"
+                            f"（{vs['pb_min']:.2f}–{vs['pb_max']:.2f}）")
+            if bits:
+                pairs.append((f"估值温度（同花顺·{vs['n']}只大盘篮子）",
+                              _esc(" · ".join(bits)) + "（只报中位与区间）"))
+        us = sgroups.get("us_breadth") or {}
+        if us.get("rise") is not None:
+            pairs.append(("美股涨跌分布（新浪MCP）",
+                          f"涨 {int(us.get('rise') or 0):,} · 平 {int(us.get('ping') or 0):,} · "
+                          f"跌 {int(us.get('fall') or 0):,}"))
+        rating = sgroups.get("rating") or {}
+        if rating.get("years"):
+            line = " · ".join(
+                f"{y.get('year') or ''} {y.get('level') or ''}".strip()
+                for y in rating["years"])
+            if line.strip():
+                _rsym = str(rating.get("symbol") or "").strip()
+                _rlabel = f"信披考评（新浪MCP·{_rsym}）" if _rsym else "信披考评（新浪MCP）"
+                pairs.append((_rlabel, _esc(line)))
+        uf = sgroups.get("us_flow") or {}
+        if uf.get("amount") is not None:
+            net = uf.get("net")
+            net_txt = f" · 净流入 ${net:+,.0f}" if net is not None else ""
+            pairs.append((f"美股资金（新浪MCP·{uf.get('symbol') or 'AAPL'}）",
+                          _esc(f"今日成交额 ${float(uf['amount']):,.0f}{net_txt}")))
+    if not pairs:
+        return ""
+    return kit.kv(pairs)
+
+
+def _sina_ths_hotlist_tail(kit, sina_res, ths_res):
+    """媒体热点尾注（2026-12-27）：同花顺热股榜 Top5 + 专题热榜 Top3、
+    新浪 MCP 港股热榜 Top5 + 股票热搜 Top5。全缺返回 ""（栏目不变）。"""
+    pairs = []
+    sgroups = (sina_res or {}).get("groups") or {}
+    tgroups = (ths_res or {}).get("groups") or {}
+    hot = (tgroups.get("hot_stocks") or {}).get("items") or []
+    if hot:
+        bits = []
+        for it in hot[:5]:
+            heat = str(it.get("heat") or "").strip()
+            bits.append(f"{it.get('name')}" + (f"（热度 {heat}）" if heat else ""))
+        pairs.append(("热股榜（同花顺）", _esc(" · ".join(bits))))
+    topics = (tgroups.get("topic_topics") or {}).get("items") or []
+    if topics:
+        bits = []
+        for it in topics[:3]:
+            title = str(it.get("title") or "").strip()
+            bits.append(title[:26] + ("…" if len(title) > 26 else ""))
+        pairs.append(("专题热榜（同花顺）", _esc(" · ".join(b for b in bits if b))))
+    hk_hot = sgroups.get("hk_hot") or []
+    if hk_hot:
+        bits = []
+        for it in hk_hot[:5]:
+            pct = it.get("pct")
+            bits.append(f"{it.get('name')}" + (f" {pct:+.2f}%" if pct is not None else ""))
+        pairs.append(("港股热榜（新浪MCP）", _esc(" · ".join(bits))))
+    cn_hot = sgroups.get("cn_hot") or []
+    if cn_hot:
+        bits = []
+        for it in cn_hot[:5]:
+            pv = it.get("pv")
+            bits.append(f"{it.get('name')}" + (f" pv{pv}" if pv is not None else ""))
+        pairs.append(("股票热搜（新浪MCP）", _esc(" · ".join(bits))))
+    if not pairs:
+        return ""
+    return kit.kv(pairs)
+
+
+def _ths_dragon_tail(kit, ths_res):
+    """板块轮动尾注（2026-12-27）：同花顺龙虎榜净买入 Top3（最近交易日盘后榜）。"""
+    dt = ((ths_res or {}).get("groups") or {}).get("dragon_tiger") or {}
+    if not dt.get("ok") or not dt.get("top"):
+        return ""
+    bits = []
+    for it in dt["top"][:3]:
+        net = it.get("net_yi")
+        bit = f"{it.get('name')}" + (f" 净买入 {float(net):+.1f}亿" if net is not None else "")
+        reason = str(it.get("reason") or "").strip()
+        if reason:
+            bit += f"（{reason[:30]}）"
+        bits.append(bit)
+    date_txt = f"·{dt.get('trade_date')}" if dt.get("trade_date") else ""
+    return kit.kv([(f"龙虎榜（同花顺{date_txt}）", _esc(" · ".join(bits)))])
+
+
 def _summary_pairs(ai_result, pan, policy, source_items, today_n, total, quant=None,
-                   backup_events=None, media_risk=None):
+                   backup_events=None, media_risk=None, sina_events=None):
     """前置盘点：结论回顾 → 模型校准与预测追踪 → 明日关注 → 风险 → 数据覆盖。"""
     pairs = []
     if quant and quant.get("available"):
@@ -9001,6 +9251,16 @@ def _summary_pairs(ai_result, pan, policy, source_items, today_n, total, quant=N
         pairs.append(("今日盘点", _esc("｜".join(recap))))
     if ai_result and ai_result.get("themes"):
         pairs.append(("明日关注", _esc(ai_result["themes"])))
+    # 新浪 MCP 重大事项（2026-12-27）：最新日期组前 3 条（名称：标题），无数据不出行
+    if sina_events:
+        bits = []
+        for _it in sina_events[:3]:
+            _nm = str((_it or {}).get("name") or "").strip()
+            _tt = str((_it or {}).get("title") or "").strip()
+            if _nm:
+                bits.append(f"{_nm}：{_tt}" if _tt else _nm)
+        if bits:
+            pairs.append(("重大事项（新浪财经MCP）", _esc(" · ".join(bits))))
     risk_notes = []
     if isinstance(media_risk, dict) and media_risk:
         # 2026-10-21 起即使清洁态也给出监控中说明，避免总结里完全不提媒体风险
@@ -10975,6 +11235,12 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
     # 五地股市联动（2026-12-07）：独立数据线（同花顺 + 免费源），仅在实际采集过时进审计。
     if isinstance(data.get(MARKET_LINKAGE_SOURCE_NAME), dict):
         source_items.append((MARKET_LINKAGE_SOURCE_NAME, data[MARKET_LINKAGE_SOURCE_NAME]))
+    # 新浪 MCP / 同花顺扩展（2026-12-27）：与联动同口径，仅实际采集过时进审计；
+    # 未配 token 时整线 unavailable，会在「数据覆盖」如实点名暂缺。
+    if isinstance(data.get(SINA_MCP_SOURCE_NAME), dict):
+        source_items.append((SINA_MCP_SOURCE_NAME, data[SINA_MCP_SOURCE_NAME]))
+    if isinstance(data.get(THS_DATA_SOURCE_NAME), dict):
+        source_items.append((THS_DATA_SOURCE_NAME, data[THS_DATA_SOURCE_NAME]))
     # 板块轮动是独立的 A股概念库 + 港股观察篮子来源；仅外部调用确实传入时计入审计。
     if isinstance(data.get(SECTOR_ROTATION_SOURCE_NAME), dict):
         source_items.append((SECTOR_ROTATION_SOURCE_NAME, data[SECTOR_ROTATION_SOURCE_NAME]))
@@ -11044,6 +11310,10 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
     # ---- 🌏 五地股市联动（2026-12-07 新增·「发生了什么」组）----
     # 结构化结果与正文严格同一份（同 _trend_section_stats 的「不另算一套」口径）；
     # 取不到任何一个市场时 result.available=False → 不建块、栏目自动缺席。
+    # 📰🐠 新浪 MCP / 同花顺扩展结果（2026-12-27）：与正文尾注渲染同一份结构化结果；
+    # 任一线缺席/无 token 只少对应尾注行，不影响栏目本身。
+    sina_res = (data.get(SINA_MCP_SOURCE_NAME) or {}).get("result") or {}
+    ths_res = (data.get(THS_DATA_SOURCE_NAME) or {}).get("result") or {}
     linkage_src = data.get(MARKET_LINKAGE_SOURCE_NAME) or {}
     if isinstance(linkage_src, dict) and linkage_src.get("status") == "success":
         linkage_html = _linkage.render_section(linkage_src.get("result") or {}, kit)
@@ -11075,6 +11345,7 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
     if rotation_src.get("status") == "success":
         rotation_html = _render_sector_rotation(rotation_src, kit)
         if rotation_html:
+            rotation_html += _ths_dragon_tail(kit, ths_res)
             blocks["SECTOR ROTATION"] = (
                 "SECTOR ROTATION", SECTION_TITLE_SECTOR_ROTATION, rotation_html,
                 kit.source_badge(rotation_src), _short_source(rotation_src))
@@ -11110,6 +11381,7 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
                                      merge_flow=merge_flow_owner)
                    if (market_ok or pan_ok) else "")
     if review_html:
+        review_html += _sina_ths_market_tail(kit, sina_res, ths_res)
         review_badge, review_caption = _market_review_meta(
             kit, market if market_ok else None, pan if pan_ok else None)
         blocks["MARKET REVIEW"] = (
@@ -11175,6 +11447,7 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
         if hotlist_res:
             hot_html = _mainland_hotlist_block(hotlist_res, kit)
             if hot_html:
+                hot_html += _sina_ths_hotlist_tail(kit, sina_res, ths_res)
                 caption = ""
                 if not PLAIN():
                     bits = [f'{hotlist_res["total_sources"]} 家内地财经媒体 · 72 小时窗口 · '
@@ -11214,7 +11487,8 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
     # weekly_res / policy 仍供速查卡、总结与逐栏研判复用，审计口径不变。
     summary = _summary_pairs(ai_result, pan, policy, source_items, today_n, total,
                              quant=quant, media_risk=None,
-                             backup_events=(data.get("_backup_info") or {}).get("events"))
+                             backup_events=(data.get("_backup_info") or {}).get("events"),
+                             sina_events=((sina_res.get("groups") or {}).get("events") or {}).get("items"))
     blocks["SUMMARY"] = ("SUMMARY", SECTION_TITLE_SUMMARY, kit.kv(summary), "", "")
 
     # 栏目顺序固定为：（速查卡在下方插到风浪预警之后）→ ①发生了什么 → ②传播得怎么样 → ③可能会怎样 → ④我们该怎么办 → 总结；
@@ -11275,6 +11549,8 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
             "sector_rotation": (rotation_src.get("result") or {}) if isinstance(rotation_src, dict) else {},
             # 五地股市联动：与正文 blocks["MARKET LINKAGE"] 同一份结构化结果
             "market_linkage": (linkage_src.get("result") or {}) if isinstance(linkage_src, dict) else {},
+            "sina_mcp": sina_res,
+            "ths_data": ths_res,
             "industry_rotation": {},
             "lowfreq": {},
             "macd": ai_result.get("macd") if isinstance(ai_result, dict) else {},
