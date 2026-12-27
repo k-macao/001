@@ -176,12 +176,14 @@ class ReportPlainTests(unittest.TestCase):
             # 「模型自检 / 指数概率」原属量化分析总览（2026-10-23 下线）；
             # 「【推演】七日走势」整栏 2026-12-01 删除，逐日表格随之不再渲染；
             # 2026-12-26 起短线速查卡改为「量价结构解构 + 龙头代码」（旧「七日风」行删除）。
-            for marker in ("结论", "AI帮你提鲜", "活鲜度", pipeline.SECTION_TITLE_FORECAST,
+            for marker in ("结论", "AI帮你提鲜", "活鲜度",
                            pipeline.SECTION_TITLE_SHORT_CARD,
                            "量价结构", "龙头代码",
                            "时间点合计", "最密集日", "数据覆盖", "暂缺：",
                            "当天", "非投资建议"):
                 self.assertIn(marker, text, f"{theme}: {marker}")
+            # 2026-12-27【结论】今日预判整栏删除：入门版同样不得出现该栏
+            self.assertNotIn(pipeline.SECTION_TITLE_FORECAST, text, theme)
             # 新手三句话随卷首删除（2026-12-24）：入门版同样不得出现
             self.assertNotIn("新手三句话", text, theme)
             # 数字不丢：量化表的概率、日程星级、速查卡数据底

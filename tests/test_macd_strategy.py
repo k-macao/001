@@ -359,11 +359,13 @@ class PipelineIntegrationTests(unittest.TestCase):
             self.assertEqual(block_html.count("MACD 量化策略 · 日线"), 1)
             for text in ("DIF / DEA", "MACD柱", "2026-09-30", "EMA12−EMA26", "非投资建议", "信号不等于上涨概率", "36 根"):
                 self.assertIn(text, block_html)
-            # 2026-11-10 用户要求下线 STRATEGY READ，日报正文不再渲染本栏，今日预判与总结仍正常产出
+            # 2026-11-10 用户要求下线 STRATEGY READ，日报正文不再渲染本栏，总结仍正常产出
+            # （今日预判同 2026-12-27 整栏删除）
             self.assertNotIn(f"{pipeline.SECTION_TITLE_STRATEGY}</h2>", html)
             self.assertNotIn("// STRATEGY READ", html)
             self.assertNotIn("MACD 量化策略 · 日线", html)
-            self.assertIn(pipeline.SECTION_TITLE_FORECAST, html)
+            self.assertIn(pipeline.SECTION_TITLE_SUMMARY, html)
+            self.assertNotIn(pipeline.SECTION_TITLE_FORECAST, html)
 
     def test_plain_mode_keeps_macd_table_without_methodology(self):
         """入门版（默认）：底层 MACD 表格与数字照出，计算口径 / 执行规则 / 风险长文不出；整篇日报不再渲染 STRATEGY READ 栏。"""

@@ -218,9 +218,11 @@ class ShiquanPipelineIntegrationTests(unittest.TestCase):
             self.assertNotIn("今日八卦运程与利忌", html, f"{theme} 卦象块已删")
             self.assertNotIn('aria-label="算卦"', html)
             self.assertNotIn("新手三句话", html, f"{theme} 三句话已删")
-            # 正文第一栏仍是风浪预警（独立成栏，不靠卷首存活）
+            # 正文第一栏仍是风浪预警（独立成栏，不靠卷首存活）；
+            # 2026-12-27 起今日预判删除，风险栏之后直接是速查卡 / 行情复盘
+            self.assertNotIn(pipeline.SECTION_TITLE_FORECAST, html)
             self.assertLess(html.index(pipeline.SECTION_TITLE_RESEARCH_RISK),
-                            html.index(pipeline.SECTION_TITLE_FORECAST))
+                            html.index(pipeline.SECTION_TITLE_SUMMARY))
 
     def test_collect_parts_never_carries_poem_or_bagua(self):
         parts = pipeline._collect_report_parts(
@@ -241,7 +243,8 @@ class ShiquanPipelineIntegrationTests(unittest.TestCase):
             self.assertNotIn(pipeline.SECTION_TITLE_POETRY_SEA, html)
             self.assertNotIn("今日一首诗", html)
             self.assertNotIn("今日八卦运程与利忌", html)
-        self.assertIn(pipeline.SECTION_TITLE_FORECAST, html_off)
+        self.assertNotIn(pipeline.SECTION_TITLE_FORECAST, html_off)
+        self.assertIn(pipeline.SECTION_TITLE_SUMMARY, html_off)
 
     def test_both_features_off_hide_opening_without_changing_market_sections(self):
         data = self._sample_data()
@@ -252,19 +255,22 @@ class ShiquanPipelineIntegrationTests(unittest.TestCase):
         self.assertNotIn(pipeline.SECTION_TITLE_POETRY_SEA, html)
         self.assertNotIn("今日一首诗", html)
         self.assertNotIn('aria-label="算卦"', html)
-        self.assertIn(pipeline.SECTION_TITLE_FORECAST, html)
+        self.assertIn(pipeline.SECTION_TITLE_SUMMARY, html)
+        self.assertNotIn(pipeline.SECTION_TITLE_FORECAST, html)
 
     def test_research_risk_survives_as_own_section_when_poem_and_bagua_off(self):
         """卷首整栏删除后：风浪预警信号是独立栏目（RESEARCH RISK），排在正文
-        最开头、今日预判之前，与诗/卦/三句话的存废无关。"""
+        最开头（2026-12-27 今日预判删除后其后直接是速查卡等正文），
+        与诗/卦/三句话的存废无关。"""
         data = self._sample_data()
         html = pipeline.generate_report(data, "2026年10月11日 · 周日", "20261011", theme="lime")
         self.assertNotIn("今日一首诗", html)
         self.assertNotIn('aria-label="算卦"', html)
         self.assertNotIn(pipeline.SECTION_TITLE_POETRY_SEA, html)
         self.assertIn(pipeline.SECTION_TITLE_RESEARCH_RISK, html)
+        self.assertNotIn(pipeline.SECTION_TITLE_FORECAST, html)
         self.assertLess(html.index(pipeline.SECTION_TITLE_RESEARCH_RISK),
-                        html.index(pipeline.SECTION_TITLE_FORECAST))
+                        html.index(pipeline.SECTION_TITLE_SUMMARY))
 
     def test_multipart_split_has_no_opening_poem_anymore(self):
         data = self._cached_poem_data(title="江雪")

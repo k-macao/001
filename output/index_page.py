@@ -19,8 +19,8 @@ def _disclosure(kit, text):
 # 2026-11-04 策略量化五栏（日报原 18–22 号）整栏下线，映射同步移除。
 # 2026-11-10 媒体风险 / MACD 趋势 / 多流派研判 / 行业轮动（申万） / 低频五因子选股整栏下线，映射同步移除。
 # 2026-12-01 七日走势（WEEKLY FORECAST）整栏删除，映射同步移除。
+# 2026-12-27 今日预判（FORECAST）整栏删除，映射同步移除（主日报顺序表同步摘除 kicker）。
 TITLES = {
-    'FORECAST': '今日预判 · 三地指数',
     'MARKET REVIEW': '【事实】三地指数行情复盘',
     'ECON CALENDAR': '时间节点 · 三地指数事件窗口',
     'POLICY SHOCK': '【事实】三地指数政策因子',
@@ -118,7 +118,7 @@ def build_parts(rows, kit, order, *, calendar=None, date_str=None):
             if not body:
                 body = _disclosure(kit, '暂无可核查事件日程；不补造事件日期或影响概率。')
             note = '日程仅作三地指数的背景窗口；未经指数级事件研究，不判定正负影响。'
-        elif key in ('FORECAST', 'SUMMARY'):
+        elif key == 'SUMMARY':
             body = _kit_kv(kit, [('分析范围', 'A股 / 港股 / 美股 · ' + str(len(rows)) + '个指数'),
                                  ('数据覆盖', str(len(checked)) + '/' + str(len(rows)) + '个指数最新收盘可用' + cover_note),
                                  ('判断边界', '缺数或过期的指数暂停判断；不同市场不混排；不输出未经回测校准的涨跌概率')])

@@ -395,18 +395,18 @@ class SentimentFactorTests(unittest.TestCase):
         with patch.object(pipeline, "AI_ANALYSIS_ENABLED", False):
             for kit in (pipeline.GUIZANG_KIT, pipeline.PIXEL_KIT):
                 titles = [s[1] for s in pipeline._collect_report_parts(data, kit)["sections"]]
-                # 正文顺序：风浪预警（2026-12-23 置顶）→ 今日预判 → 行情复盘 → 总结
+                # 正文顺序：风浪预警（2026-12-23 置顶）→ 行情复盘 → 总结
+                # （2026-12-27【结论】今日预判整栏删除）
                 # 2026-09-30 起「行情速览」+「全球大盘全景复盘」合并为「【事实】行情复盘」
                 review = pipeline.SECTION_TITLE_MARKET_REVIEW
                 self.assertEqual(titles[0], pipeline.SECTION_TITLE_RESEARCH_RISK)
                 self.assertLess(titles.index(review),
                                 titles.index(pipeline.SECTION_TITLE_TREND))
-                self.assertLess(titles.index("【结论】今日预判"),
-                                titles.index(review))
+                self.assertNotIn("【结论】今日预判", titles)
                 self.assertNotIn("行情速览", titles)            # 旧栏目名不得回潮
                 self.assertNotIn("全球大盘全景复盘", titles)
                 self.assertNotIn("每日量化策略趋势跟踪线索", titles)  # 旧栏目名不得回潮
-                self.assertLess(titles.index(pipeline.SECTION_TITLE_FORECAST), titles.index(pipeline.SECTION_TITLE_SUMMARY))
+                self.assertNotIn(pipeline.SECTION_TITLE_FORECAST, titles)
                 self.assertEqual(titles[-1], pipeline.SECTION_TITLE_SUMMARY)  # 总结恒收尾
                 # 2026-12-24 删除五栏在本夹具下同样不得出现
                 for gone in (pipeline.SECTION_TITLE_GEO_TREND,

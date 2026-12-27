@@ -459,9 +459,10 @@ class CardRenderingTests(unittest.TestCase):
     def _data(self):
         return pipeline_report_data(self.pipeline)
 
-    def test_card_follows_forecast_and_precedes_summary(self):
+    def test_card_follows_risk_and_precedes_summary(self):
         # 2026-12-23：风浪预警置顶（正文第 00 栏）→ 今日预判 → 短线速查卡（第 02 栏，
-        # 原 24 号，先结论后行动）；【收尾】今日总结仍是全文末栏。
+        # 原 24 号，先结论后行动）；2026-12-27 今日预判删除后，
+        # 速查卡紧随风浪预警（第 01 栏）；【收尾】今日总结仍是全文末栏。
         data = self._data()
         for kit in (self.pipeline.GUIZANG_KIT, self.pipeline.PIXEL_KIT):
             sections = self.pipeline._collect_report_parts(data, kit,
@@ -469,20 +470,18 @@ class CardRenderingTests(unittest.TestCase):
             self.assertNotEqual(sections[0][0], "AI DIGEST")
             self.assertEqual(sections[0][0], "RESEARCH RISK")
             self.assertEqual(sections[0][1], self.pipeline.SECTION_TITLE_RESEARCH_RISK)
-            self.assertEqual(sections[1][0], "FORECAST")
-            self.assertEqual(sections[1][1], self.pipeline.SECTION_TITLE_FORECAST)
-            self.assertEqual(sections[2][0], "SHORT CARD")
-            self.assertEqual(sections[2][1], self.pipeline.SECTION_TITLE_SHORT_CARD)
+            self.assertEqual(sections[1][0], "SHORT CARD")
+            self.assertEqual(sections[1][1], self.pipeline.SECTION_TITLE_SHORT_CARD)
+            self.assertNotIn("FORECAST", [s[0] for s in sections])
             self.assertEqual(sections[-1][0], "SUMMARY")
             titles = [section[1] for section in sections]
             self.assertNotIn(self.pipeline.SECTION_TITLE_STRATEGY, titles)
             self.assertLess(titles.index(self.pipeline.SECTION_TITLE_MARKET_REVIEW),
                             titles.index(self.pipeline.SECTION_TITLE_SUMMARY))
-            # 风险（置顶）→ 今日预判 → 速查卡 → 行情复盘 … → 总结
+            # 风险（置顶）→ 速查卡 → 行情复盘 … → 总结（今日预判 2026-12-27 删除）
             self.assertLess(titles.index(self.pipeline.SECTION_TITLE_RESEARCH_RISK),
-                            titles.index(self.pipeline.SECTION_TITLE_FORECAST))
-            self.assertLess(titles.index(self.pipeline.SECTION_TITLE_FORECAST),
                             titles.index(self.pipeline.SECTION_TITLE_SHORT_CARD))
+            self.assertNotIn(self.pipeline.SECTION_TITLE_FORECAST, titles)
             self.assertLess(titles.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
                             titles.index(self.pipeline.SECTION_TITLE_MARKET_REVIEW))
             self.assertLess(titles.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
@@ -492,13 +491,11 @@ class CardRenderingTests(unittest.TestCase):
                                                 theme=theme)
             self.assertIn(self.pipeline.SECTION_TITLE_SHORT_CARD, html)
             self.assertLess(html.index(self.pipeline.SECTION_TITLE_RESEARCH_RISK),
-                            html.index(self.pipeline.SECTION_TITLE_FORECAST),
-                            f"{theme} 风浪预警必须置顶在今日预判之前")
-            self.assertLess(html.index(self.pipeline.SECTION_TITLE_FORECAST),
                             html.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
-                            f"{theme} 速查卡必须紧随今日预判之后")
+                            f"{theme} 风浪预警必须置顶在速查卡之前")
+            self.assertNotIn(self.pipeline.SECTION_TITLE_FORECAST, html)
             self.assertLess(html.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
-                            html.index(sections[3][1]))
+                            html.index(self.pipeline.SECTION_TITLE_MARKET_REVIEW))
             self.assertLess(html.index(self.pipeline.SECTION_TITLE_SHORT_CARD),
                             html.index("总结<"),
                             f"{theme} 速查卡不得再排在总结之后收尾")
@@ -619,7 +616,8 @@ class BeginnerTipsPlacementTests(unittest.TestCase):
                 self.assertNotIn("今日八卦运程与利忌", html, f"{theme}: 卦象已删除")
                 self.assertNotIn(self.pipeline.SECTION_TITLE_POETRY_SEA, html)
                 self.assertNotIn("① 看方向", html)
-                self.assertIn(self.pipeline.SECTION_TITLE_FORECAST, html)
+                self.assertIn(self.pipeline.SECTION_TITLE_SHORT_CARD, html)
+                self.assertNotIn(self.pipeline.SECTION_TITLE_FORECAST, html)
 
     def test_opening_section_is_empty_after_deletion(self):
         data = self._data()
