@@ -702,6 +702,15 @@
         2 个免费备用源，顺序与分类由 backup_sources.candidate_kinds() 标注、
         tests.test_data_quality 守护。
 
+  51. 【舆情】媒体热点只留结果（2026-12-27 按用户要求「07 栏目，不要图中的内容。
+      只要结果」）：_mainland_hotlist_block 改为结果表——情绪结论（偏多/中性/
+      偏空计数＋净情绪分）→ 偏多主题 → 偏空主题 → 风险结论（最高预警风险点＋
+      风险词命中数，趋势新增/升级附首个变化）；隐藏源头时效体检、暂缺名单、
+      主题榜计数与代表标题、热点聚合、预警风险点证据标题与过程 caption；原
+      明细实现保留休眠（_mainland_hotlist_detail_block），本栏不再加栏首解说/
+      「⌁ AI 研判」行（同第 49 条资讯跟踪口径）；内地 18 家数据线照常采集供
+      背景计数，栏目序号、审计口径与新浪/同花顺热榜尾注不变。
+
 退出码约定：
   0 = 正常完成（含 --no-push / --dry-run 等有意的跳过，或检验未通过但告警已送达）；
   1 = 应当推送却失败，或用法错误。
@@ -4843,6 +4852,101 @@ def _hotlist_risk_trend(news_corpus, date_str):
 
 
 def _mainland_hotlist_block(res, kit):
+    """【舆情】媒体热点 · 结果栏（2026-12-27 按用户要求改造，与资讯跟踪同口径）。
+
+    只出结果，不出过程/明细：情绪结论（偏多/中性/偏空计数＋净情绪分）→
+    偏多主题 → 偏空主题 → 风险结论（最高预警风险点＋风险词命中数，趋势有
+    新增/升级时附首个变化）。原正文（源头时效体检、暂缺名单、主题榜逐行
+    计数与代表标题、热点聚合、预警风险点证据标题、预警趋势逐日 spark）整体
+    隐藏，保留休眠实现 _mainland_hotlist_detail_block 供回退；内地财经媒体
+    数据线照常采集，情绪/主题/风险计数仍由 build_mainland_hotlist 在后台
+    算出（同既有「只删渲染不删数据线」口径）。「其他 / 未归类」只是未命中
+    固定词表的桶，不当作主题结果报出。
+
+    无 themes 返回 ""（整栏缺席口径不变）；情绪聚合缺失时用主题级三档
+    计数之和兜底出结论行（同一批后台数字，不合成新数）。
+    """
+    if not res or not res.get("themes"):
+        return ""
+    themes = [t for t in (res.get("themes") or []) if isinstance(t, dict)]
+    pairs = []
+
+    # ---- 情绪结论：聚合优先，缺失时主题三档之和兜底 ----
+    agg = res.get("sentiment_agg") or {}
+    if agg.get("has_data"):
+        pos_n, neu_n, neg_n = (int(agg.get("pos_n") or 0), int(agg.get("neu_n") or 0),
+                               int(agg.get("neg_n") or 0))
+        label = str(agg.get("label") or "中性")
+        avg = agg.get("avg_score")
+    else:
+        pos_n = sum(int(t.get("pos_n") or 0) for t in themes)
+        neu_n = sum(int(t.get("neu_n") or 0) for t in themes)
+        neg_n = sum(int(t.get("neg_n") or 0) for t in themes)
+        tot = pos_n + neu_n + neg_n
+        label = "偏多" if tot and pos_n > neu_n and pos_n > neg_n else \
+                ("偏空" if tot and neg_n > neu_n and neg_n >= pos_n else "中性")
+        avg = None
+    if pos_n + neu_n + neg_n > 0:
+        bit = (f'<b>{_esc(label)}</b>（多 {pos_n} / 中 {neu_n} / 空 {neg_n} 条')
+        bit += f' · 净情绪分 {avg:+.2f}）' if avg is not None else '）'
+        pairs.append(("情绪结论", bit))
+
+    # ---- 偏多 / 偏空主题：只报主题名＋条数＋家数（不列标题、不列媒体名单） ----
+    def _theme_names(mood, limit=3):
+        out = []
+        for b in themes:
+            if str(b.get("label") or "") == MAINLAND_HOT_OTHER_LABEL:
+                continue                     # 未归类桶不是主题结果
+            if str(b.get("mood") or "") != mood:
+                continue
+            nm = str(b.get("label") or "")
+            if nm:
+                out.append(f'{_esc(nm)}（{int(b.get("count") or 0)} 条 · '
+                           f'{int(b.get("media_n") or 0)} 家）')
+            if len(out) >= limit:
+                break
+        return out
+
+    pos_names = _theme_names("偏多")
+    if pos_names:
+        pairs.append(("偏多主题", "、".join(pos_names)))
+    neg_names = _theme_names("偏空")
+    if neg_names:
+        pairs.append(("偏空主题", "、".join(neg_names)))
+
+    # ---- 风险结论：最高预警风险点；趋势有新增/升级时附首个变化 ----
+    risk = res.get("risk_report") or {}
+    total_titles = int(risk.get("total_titles") or 0)
+    if total_titles:
+        points = [pt for pt in (risk.get("points") or []) if isinstance(pt, dict)]
+        if points:
+            top = points[0]
+            bit = (f'<b>【{_esc(str(top.get("level") or ""))}】'
+                   f'{_esc(str(top.get("category") or ""))}</b>'
+                   f'（{int(top.get("count") or 0)} 条 · {int(top.get("media_n") or 0)} 家）'
+                   f' · 命中风险词 {int(risk.get("hit_n") or 0)}/{total_titles} 条')
+            trend = res.get("risk_trend") or {}
+            if trend.get("has_history"):
+                for c in (trend.get("changes") or []):
+                    if not isinstance(c, dict):
+                        continue
+                    status = str(c.get("status") or "")
+                    if status in ("新增", "升级"):
+                        lv = str(c.get("level") or "")
+                        blv = str(c.get("baseline_level") or "")
+                        cat = str(c.get("category") or "")
+                        bit += (f' · 趋势{status}【{blv}→{lv}】{cat}' if status == "升级"
+                                else f' · 趋势新增【{lv}】{cat}')
+                        break
+            pairs.append(("风险结论", bit))
+        else:
+            pairs.append(("风险结论", f'未命中风险词（{total_titles} 条标题）'))
+    return kit.kv(pairs) if pairs else ""
+
+
+def _mainland_hotlist_detail_block(res, kit):
+    # 休眠明细版（2026-12-27 结果栏改造后保留供回退）：时效体检 + 主题榜 + 代表标题
+    # + 热点聚合 + 预警风险点全量渲染，正文不再调用。
     """情绪热点因子正文：情绪总览 + 源头时效体检行 + 主题榜 + 热点聚合 + 预警风险点
     + 预警趋势 + 今日风险态势。
 
@@ -11564,16 +11668,8 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
             hot_html = _mainland_hotlist_block(hotlist_res, kit)
             if hot_html:
                 hot_html += _sina_ths_hotlist_tail(kit, sina_res, ths_res)
+                # 2026-12-27 结果栏：caption（扫描过程数口径）与明细同批隐藏，不再拼过程说明。
                 caption = ""
-                if not PLAIN():
-                    bits = [f'{hotlist_res["total_sources"]} 家内地财经媒体 · 72 小时窗口 · '
-                            f'扫描 {hotlist_res["scanned"]} 条 · 进榜 {hotlist_res["total"]} 条']
-                    if hotlist_res.get("merged"):
-                        bits.append(f'跨源同题合并 {hotlist_res["merged"]} 条')
-                    bits.append("主题按固定词表命中（第一条命中的主题，不重复计数）")
-                    bits.append("情绪 / 风险为本地词典启发式（标题级，非校准概率）")
-                    bits.append("预警趋势按存档近 7 日逐日重算（同一份风险词表，缺存档不出）")
-                    caption = " ｜ ".join(bits)
                 blocks["MAINLAND HOTLIST"] = (
                     "MAINLAND HOTLIST", SECTION_TITLE_MAINLAND_HOTLIST, hot_html,
                     kit.badge("情绪因子", "ai"), caption)
@@ -11681,10 +11777,11 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
         }
 
     for kick, title, content, badge, caption in sections:
-        if kick in ("RESEARCH RISK", "TREND TRACKING"):
+        if kick in ("RESEARCH RISK", "TREND TRACKING", "MAINLAND HOTLIST"):
             # RESEARCH RISK：007 原文直搬（verbatim），不加栏首 AI 结论 / 研判行。
-            # TREND TRACKING（2026-12-27 结果栏）：同样不加——栏首解说与研判行复述的
-            # 正是已隐藏的源头扫描过程数，结果表本身即结论（模块说明第 49 条）。
+            # TREND TRACKING / MAINLAND HOTLIST（2026-12-27 结果栏）：同样不加——
+            # 栏首解说与研判行复述的正是已隐藏的源头扫描过程数，结果表本身即结论
+            # （模块说明第 49 / 51 条）。
             decorated.append((kick, title, content, badge, caption))
             continue
         if ren_ctx is not None:

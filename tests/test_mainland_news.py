@@ -841,56 +841,62 @@ class HotlistRenderTests(unittest.TestCase):
                                                 theme=theme)
                 self.assertIn(pipeline.SECTION_TITLE_MAINLAND_HOTLIST, html)
                 self.assertNotIn("内地财经热点榜", html, "2026-10-19 更名后旧栏目名不再出现")
-                self.assertIn("A股盘面", html)
-                self.assertIn("情绪总览", html)
-                self.assertIn("热点聚合", html)
-                self.assertIn("预警风险点", html)
-                self.assertIn("半导体", html)
-                self.assertIn("北京商报（北京商报网）", html, "暂缺的媒体要在栏目里点名")
+                # 2026-12-27 结果栏：只出情绪结论/主题/风险结论，明细（时效体检/
+                # 热点聚合/代表标题/暂缺名单）整体隐藏（模块说明第 51 条）。
+                self.assertIn("情绪结论", html)
+                self.assertIn("风险结论", html)
+                self.assertIn("偏空主题", html)
+                self.assertNotIn("时效体检", html)
+                self.assertNotIn("热点聚合", html)
+                self.assertNotIn("预警风险点", html)
+                self.assertNotIn("2026/1013/1.shtml", html, "代表标题原文链接不出")
         hot = pipeline.build_mainland_hotlist(data[pipeline.MAINLAND_NEWS_SOURCE_NAME])
         self.assertEqual(len([t for t in hot["themes"]]), len(set(
             t["label"] for t in hot["themes"])), "主题不重复")
 
-    def test_block_shows_health_and_missing(self):
+    def test_block_is_result_only(self):
+        # 2026-12-27 结果栏（模块说明第 51 条）：情绪结论 → 偏多/偏空主题 →
+        # 风险结论；时效体检/暂缺名单/主题榜明细/代表标题/热点聚合全隐藏。
         data = _hotlist_data(_HOT_ENTRIES)
         hot = pipeline.build_mainland_hotlist(data[pipeline.MAINLAND_NEWS_SOURCE_NAME])
         block = pipeline._mainland_hotlist_block(hot, pipeline.GUIZANG_KIT)
-        self.assertIn("时效体检", block)
-        self.assertIn("滞后", block)
-        self.assertIn("暂缺", block)
-        self.assertIn("https://www.eeo.com.cn/2026/1013/1.shtml", block,
-                      "代表标题要带可点原文链接")
-        self.assertIn(pipeline.MAINLAND_HOT_OTHER_LABEL, block)
-        self.assertNotIn("AI词汇分析", block, "旧词汇分析已升级并入「热点聚合」")
-        self.assertIn("热点聚合", block)
-        self.assertIn("jieba 本地分词", block)
+        self.assertIn("情绪结论", block)
+        self.assertIn("偏空主题", block)
+        self.assertIn("地产与金融", block)
+        self.assertIn("风险结论", block)
+        for absent in ("时效体检", "暂缺", "滞后", "热点聚合", "预警趋势",
+                       "今日风险态势", "https://www.eeo.com.cn/2026/1013/1.shtml",
+                       pipeline.MAINLAND_HOT_OTHER_LABEL, "AI词汇分析", "词汇："):
+            self.assertNotIn(absent, block)
         self.assertNotIn("利好概率", block, "词典分数不能伪装成预测概率")
 
-    def test_block_shows_sentiment_risk_and_hotspot_rows(self):
+    def test_block_shows_sentiment_and_risk_conclusions(self):
         data = _hotlist_data(_HOT_ENTRIES)
         hot = pipeline.build_mainland_hotlist(data[pipeline.MAINLAND_NEWS_SOURCE_NAME])
         block = pipeline._mainland_hotlist_block(hot, pipeline.GUIZANG_KIT)
-        # ⚖ 情绪总览行：三档计数 + 净情绪分 + 「非校准概率」如实标注
-        self.assertIn("情绪总览", block)
+        # 情绪结论行：定调 + 三档计数 + 净情绪分（fixture：多 0 / 中 5 / 空 1）
+        self.assertIn("情绪结论", block)
+        self.assertIn("多 0 / 中 5 / 空 1", block)
         self.assertIn("净情绪分", block)
-        self.assertIn("非校准概率", block)
-        # 🔥 热点聚合行：同题聚合标记 + 主题级情绪折叠
-        self.assertIn("同题聚合", block)
-        self.assertIn("情绪中性", block)
-        # ⚠ 预警风险点行：等级 + 类别 + 命中词（「低开 / 跌超」来自创业板标题）
-        self.assertIn("预警风险点", block)
+        # 偏空主题行：只报主题名＋条数＋家数，不列媒体名单/标题
+        self.assertIn("偏空主题", block)
+        self.assertIn("地产与金融（1 条 · 1 家）", block)
+        # 风险结论行：最高风险点等级＋类别＋命中数（创业板「跌超」标题）
+        self.assertIn("风险结论", block)
         self.assertIn("市场波动风险", block)
         self.assertIn("【关注】", block)
-        self.assertIn("命中词", block)
+        self.assertIn("命中风险词 1/6 条", block)
+        for absent in ("同题聚合", "热点聚合", "预警风险点", "命中词："):
+            self.assertNotIn(absent, block)
 
-    def test_risk_evidence_row_does_not_repeat_theme_headline(self):
+    def test_block_contains_no_headline_urls(self):
+        # 结果栏不出任何代表标题/原文链接（旧明细版的证据行口径已随隐藏一并退场）
         data = _hotlist_data(_HOT_ENTRIES)
         hot = pipeline.build_mainland_hotlist(data[pipeline.MAINLAND_NEWS_SOURCE_NAME])
         with patch.object(pipeline, "LITE_ENABLED", False):
             block = pipeline._mainland_hotlist_block(hot, pipeline.GUIZANG_KIT)
-        # 唯一的风险证据标题（eeo）已在主题榜代表行出现 → 风险点不重复贴同一条原文
-        self.assertEqual(block.count("https://www.eeo.com.cn/2026/1013/1.shtml"), 1,
-                         "栏内同一条原文只列一次")
+        self.assertNotIn("https://", block)
+        self.assertNotIn("↳", block)
 
     def test_block_reports_zero_risk_hits_honestly(self):
         entries = (("白酒板块逆市拉升，多股涨停", "时代财经",
@@ -898,17 +904,20 @@ class HotlistRenderTests(unittest.TestCase):
         hot = pipeline.build_mainland_hotlist(
             _hotlist_data(entries, missing=(), ok_n=1)[pipeline.MAINLAND_NEWS_SOURCE_NAME])
         block = pipeline._mainland_hotlist_block(hot, pipeline.GUIZANG_KIT)
-        self.assertIn("预警风险点", block)
-        self.assertIn("未命中风险词表", block, "0 命中要如实说，不硬造风险")
+        self.assertIn("风险结论", block)
+        self.assertIn("未命中风险词", block, "0 命中要如实说，不硬造风险")
+        self.assertNotIn("预警风险点", block)
 
-    def test_plain_mode_keeps_a_compact_health_row(self):
+    def test_plain_mode_is_also_result_only(self):
+        # 入门版与全量版同为结果表（2026-12-27）：时效体检不再压行保留。
         data = _hotlist_data(_HOT_ENTRIES)
         hot = pipeline.build_mainland_hotlist(data[pipeline.MAINLAND_NEWS_SOURCE_NAME])
         with patch.object(pipeline, "LITE_ENABLED", True):
             block = pipeline._mainland_hotlist_block(hot, pipeline.GUIZANG_KIT)
-            self.assertIn("时效体检", block, "入门版也要报时效，只是压成一行")
-            self.assertIn("当天 6 家", block)
-            self.assertNotIn("窗口内条数 · 最新 / 滞后", block, "入门版不展开逐家清单")
+            self.assertIn("情绪结论", block)
+            self.assertIn("风险结论", block)
+            self.assertNotIn("时效体检", block)
+            self.assertNotIn("当天 6 家", block)
 
     def test_section_absent_without_data(self):
         with patch.object(pipeline, "AI_ANALYSIS_ENABLED", False):
@@ -985,17 +994,17 @@ class HotlistTrendPostureTests(unittest.TestCase):
         self.assertEqual(today["hit_n"], 4, "其他栏目的风险标题不混进本栏趋势")
 
     def test_full_block_renders_trend_and_posture_rows(self):
+        # 结果栏：趋势只以「风险结论 · 趋势升级…」一句出（首个新增/升级变化），
+        # 逐日 spark / 持续 / 解除 / 今日风险态势行整体隐藏（明细版休眠保留）。
         hot = self._hot(corpus=_TREND_CORPUS)
         with patch.object(pipeline, "LITE_ENABLED", False):
             block = pipeline._mainland_hotlist_block(hot, pipeline.GUIZANG_KIT)
-        self.assertIn("预警趋势", block)
-        self.assertIn("近 7 日按日重算", block)
-        self.assertIn("逐日命中 3·4（10-12→10-13）", block)
-        self.assertIn("升级【关注→高】市场波动风险", block)
-        self.assertIn("持续【关注】信用与财务风险", block)
-        self.assertIn("解除 资金流向风险（前日【关注】）", block)
-        self.assertIn("今日风险态势", block)
-        self.assertIn("预警风险点", block, "命中日的预警风险点头行照旧")
+        self.assertIn("风险结论", block)
+        self.assertIn("趋势升级【关注→高】市场波动风险", block)
+        for absent in ("预警趋势", "近 7 日按日重算", "逐日命中",
+                       "信用与财务风险", "解除 资金流向风险", "今日风险态势",
+                       "预警风险点"):
+            self.assertNotIn(absent, block)
 
     def test_full_block_shows_low_sample_caveat(self):
         corpus = _corpus_items(
@@ -1005,19 +1014,19 @@ class HotlistTrendPostureTests(unittest.TestCase):
         self.assertTrue(hot["risk_trend"]["low_sample"])
         with patch.object(pipeline, "LITE_ENABLED", False):
             block = pipeline._mainland_hotlist_block(hot, pipeline.GUIZANG_KIT)
-        self.assertIn("今日存档 2 条样本尚少，对比仅作提示", block)
-        self.assertIn("新增【中】市场波动风险", block)
-        self.assertIn("解除 信用与财务风险（前日【关注】）", block)
+        self.assertIn("趋势新增【中】市场波动风险", block)
+        self.assertNotIn("样本尚少", block, "低样本长注随明细一并隐藏")
+        self.assertNotIn("解除 信用与财务风险", block)
 
     def test_plain_block_compresses_trend_and_posture(self):
+        # 入门版与全量版同一结果表：趋势升级一句出，不带逐日明细与态势长句。
         hot = self._hot(corpus=_TREND_CORPUS)
         with patch.object(pipeline, "LITE_ENABLED", True):
             block = pipeline._mainland_hotlist_block(hot, pipeline.GUIZANG_KIT)
-        self.assertIn("预警趋势", block)
+        self.assertIn("趋势升级【关注→高】市场波动风险", block)
         self.assertNotIn("逐日命中", block, "入门版不出逐日明细")
-        self.assertIn(hot["risk_trend"]["trend_phrase"], block)
-        self.assertIn("今日风险态势", block)
-        self.assertIn(hot["risk_posture"]["plain_text"], block)
+        self.assertNotIn("预警趋势", block)
+        self.assertNotIn("今日风险态势", block)
         self.assertNotIn("近 7 日按日重算", block, "入门版不带口径长注")
 
     def test_trend_row_absent_without_history(self):
@@ -1025,8 +1034,9 @@ class HotlistTrendPostureTests(unittest.TestCase):
         with patch.object(pipeline, "LITE_ENABLED", False):
             block = pipeline._mainland_hotlist_block(hot, pipeline.GUIZANG_KIT)
         self.assertNotIn("预警趋势", block, "缺存档不出趋势行，不硬造变化")
-        self.assertIn("今日风险态势", block)
-        self.assertIn("历史存档不足", block)
+        self.assertNotIn("今日风险态势", block)
+        self.assertIn("风险结论", block)
+        self.assertNotIn("历史存档不足", block)
 
     def test_zero_hit_day_keeps_disclosure_and_gains_posture(self):
         entries = (("白酒板块逆市拉升，多股涨停", "时代财经",
@@ -1034,11 +1044,11 @@ class HotlistTrendPostureTests(unittest.TestCase):
         hot = self._hot(entries=entries, corpus=_TREND_CORPUS)
         self.assertFalse(hot["risk_report"]["has_data"])
         block = pipeline._mainland_hotlist_block(hot, pipeline.GUIZANG_KIT)
-        self.assertIn("未命中风险词表", block, "0 命中披露行保留")
-        self.assertIn("预警风险点", block)
-        self.assertIn("今日风险态势", block)
-        self.assertIn("无预警命中", block)
-        self.assertIn("预警趋势", block, "平时也有趋势对比——这就是「平时也有功能」")
+        self.assertIn("风险结论", block)
+        self.assertIn("未命中风险词（1 条标题）", block, "0 命中在风险结论行如实披露")
+        self.assertNotIn("预警风险点", block)
+        self.assertNotIn("今日风险态势", block)
+        self.assertNotIn("预警趋势", block)
 
     def test_note_and_ren_consume_same_result(self):
         hot = self._hot(corpus=_TREND_CORPUS)
@@ -1064,5 +1074,8 @@ class HotlistTrendPostureTests(unittest.TestCase):
         html = pipeline.generate_report(data, "2026年10月13日 · 周二", "20261013",
                                         news_corpus=_TREND_CORPUS)
         self.assertIn(pipeline.SECTION_TITLE_MAINLAND_HOTLIST, html)
-        self.assertIn("预警趋势", html)
-        self.assertIn("今日风险态势", html)
+        # 结果栏（2026-12-27）：趋势只以风险结论一句出，态势/趋势行隐藏。
+        self.assertIn("风险结论", html)
+        self.assertIn("趋势升级【关注→高】市场波动风险", html)
+        self.assertNotIn("预警趋势", html)
+        self.assertNotIn("今日风险态势", html)
