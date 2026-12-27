@@ -3315,9 +3315,13 @@ class SectionAiJudgeTests(unittest.TestCase):
                 with self.subTest(theme=theme):
                     report = pipeline.generate_report(
                         data, "2026年9月27日 · 周日", "20260927", theme=theme)
-                    # 有数据的 2 个渲染栏目（行情 / 趋势跟踪）各一条研判行；
-                    # 全球头条研判照算（notes 里仍在），但栏目 2026-10-02 起隐藏 → 不成行
-                    self.assertEqual(report.count("⌁ AI 研判"), 2)
+                    # 只有行情栏出研判行；趋势跟踪 2026-12-27 起改结果栏，
+                    # 不再加栏首解说/研判行（只出多空结论结果表），其研判仍照算在
+                    # notes 里供后台计数；全球头条研判照算，但栏目隐藏 → 不成行
+                    self.assertEqual(report.count("⌁ AI 研判"), 1)
+                    self.assertIn("TREND TRACKING", notes)
+                    self.assertIn("多空结论", report)
+                    self.assertNotIn("$TSLA rally to the moon", report)
                     self.assertIn("GLOBAL HEADLINES", notes)
                     self.assertNotIn("条头条", report)
                     # 2026-12-06 按用户要求「判断涨跌的内容不要」：栏首大白话块不再画

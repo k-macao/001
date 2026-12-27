@@ -219,17 +219,20 @@ DATA_LINES: Dict[str, Dict[str, Any]] = {
             ("东方财富 82.push2（同格式镜像）", _em(EM_PUSH2_HOSTS[1], "/api/qt/ulist.np/get"), True),
             ("东方财富 72.push2（同格式镜像）", _em(EM_PUSH2_HOSTS[2], "/api/qt/ulist.np/get"), True),
         ),
-        "note": "A股宽基指数另有独立第三路：新浪 hq（见 sina_index）",
+        "note": "A股宽基指数价格优先走新浪 hq（见 sina_index 主源）；本线作备用并补涨跌家数",
     },
     "sina_index": {
-        "name": "A股宽基指数快照 · 独立第三源",
+        # 2026-12-27 按用户要求「数据源优先 sina」：新浪 hq 升为主源（价格/涨跌幅/
+        # 成交额以新浪为准），东财 ulist 降为备用，只补新浪缺失代码与涨跌家数。
+        # 主源为独立格式（same_format=False），需调用方走适配器，故 primary 用三元组。
+        "name": "A股宽基指数快照 · 新浪财经优先",
         "used_by": ("【事实】行情复盘·A股指数",),
-        "primary": ("东方财富 push2 ulist.np", _em(EM_PUSH2_HOSTS[0], "/api/qt/ulist.np/get")),
+        "primary": ("新浪财经 hq.sinajs（独立源，代码映射）", SINA_HQ_URL, False),
         "backups": (
+            ("东方财富 push2 ulist.np", _em(EM_PUSH2_HOSTS[0], "/api/qt/ulist.np/get"), True),
             ("东方财富 82.push2（同格式镜像）", _em(EM_PUSH2_HOSTS[1], "/api/qt/ulist.np/get"), True),
-            ("新浪财经 hq.sinajs（独立源，代码映射）", SINA_HQ_URL, False),
         ),
-        "note": "适配器 pipeline._sina_index_rows；新浪不提供涨跌家数，启用时 A股全景只报指数与成交额（partial）",
+        "note": "适配器 pipeline._sina_index_rows；价格优先新浪，东财补涨跌家数（新浪不提供，缺失时 A股全景 partial）",
     },
     "em_clist": {
         "name": "东方财富 榜单列表（clist）",
@@ -304,15 +307,18 @@ DATA_LINES: Dict[str, Dict[str, Any]] = {
         "note": "",
     },
     "em_news": {
-        "name": "东方财富 快讯",
+        # 2026-12-27 按用户要求「数据源优先 sina」：新浪 7×24 升为主源，东财两路降为备用。
+        # 主源为独立格式（same_format=False），需调用方走适配器，故 primary 用三元组。
+        "name": "快讯 · 新浪财经 7×24 优先",
         "used_by": ("东方财富快讯", "【舆情】新闻情绪"),
-        "primary": ("东方财富 np-weblist", "https://np-weblist.eastmoney.com/comm/web/getNewsByColumns"),
+        "primary": ("新浪财经 7×24 快讯（独立源）", SINA_LIVE_NEWS_URL, False),
         "backups": (
+            ("东方财富 np-weblist",
+             "https://np-weblist.eastmoney.com/comm/web/getNewsByColumns", True),
             ("东方财富 np-listapi（同格式镜像）",
              "https://np-listapi.eastmoney.com/comm/web/getNewsByColumns", True),
-            ("新浪财经 7×24 快讯（独立源）", SINA_LIVE_NEWS_URL, False),
         ),
-        "note": "适配器 pipeline._sina_live_news_items；启用时栏目来源标注「新浪财经 7×24」",
+        "note": "适配器 pipeline._sina_live_news_items；新浪不可用时依次试东财 np-weblist → np-listapi",
     },
     "google_news": {
         "name": "全球头条 · Google News 财经",
@@ -466,8 +472,10 @@ def candidates(line_id: str, **fmt) -> List[Tuple[str, str, bool]]:
     line = DATA_LINES[line_id]
     if line_id in _YAHOO_SYMBOL_LINES and fmt.get("symbol"):
         fmt = dict(fmt, symbol=_resolve_yahoo_code(fmt["symbol"]))
-    label, url = line["primary"]
-    out = [(label, _fmt(url, fmt), True)]
+    _prim = line["primary"]
+    label, url = _prim[0], _prim[1]
+    _prim_same = bool(_prim[2]) if len(_prim) > 2 else True
+    out = [(label, _fmt(url, fmt), _prim_same)]
     for b_label, b_url, same in line["backups"]:
         out.append((b_label, _fmt(b_url, fmt), bool(same)))
     return out
@@ -596,7 +604,7 @@ def get_reddit_urls(community: str, limit: int = 10, mode: str = "rss") -> List[
 
 
 def get_eastmoney_news_urls() -> List[str]:
-    """东财快讯同格式主备（np-weblist → np-listapi）；新浪 7×24 独立备用由调用方走适配器。"""
+    """东财快讯同格式备用（np-weblist → np-listapi）；新浪 7×24 为主源、由调用方走适配器。"""
     return urls("em_news")
 
 

@@ -674,6 +674,20 @@
       · 两线均 OCTOPUS_*=0 可关、无 token 时 unavailable 并在「数据覆盖」点名
         （沿用现行口径）、组级降级永不阻塞推送；不新增栏目、不改栏目序号。
 
+  49. 【舆情】资讯跟踪只留结果、隐藏新闻列表，数据源优先新浪（2026-12-27 按用户要求
+      「将图片内容隐藏了，替换为刚才叫你做的。数据源优先 sina」）：
+      · 原栏正文（全网新闻源头编号标题行 / 内地财经媒体覆盖行 / 多平台信息员样本行）
+        整体隐藏，改为结果表：多空结论（策略信号＋多空词计数）→ 利好板块（政策受益
+        ＋行情领涨＋轮动靠前）→ 利空板块（政策承压＋行情领跌＋轮动靠后）→ 指数
+        （恒指/恒科/美股＋A股宽基）；不新增栏目、不改栏目序号与审计口径，新闻/平台
+        数据线照常采集并供情绪/政策因子使用（同第 43/47 条下线先例，只删渲染不删数据）；
+      · 数据源优先新浪：A股宽基指数价格先取新浪 hq（sina_index 主源），东财 ulist
+        降为备用、只补缺失代码与涨跌家数；快讯先取新浪 7×24（em_news 主源），
+        东财 np-weblist → np-listapi 依次备用（backup_sources 注册表同步对调，
+        独立源主源用三元组声明 same_format=False）；
+      · 本栏不再加栏首「AI帮你提鲜」解说与「⌁ AI 研判」行（两者均复述源头扫描
+        过程数），正文只出结果表；_trend_section_stats / 逐栏研判生成器保留休眠。
+
 退出码约定：
   0 = 正常完成（含 --no-push / --dry-run 等有意的跳过，或检验未通过但告警已送达）；
   1 = 应当推送却失败，或用法错误。
@@ -2596,65 +2610,70 @@ EASTMONEY_NEWS_URLS = [
 
 
 def fetch_eastmoney_news():
-    """抓取东方财富最新财经新闻（免费接口，无 API Key，取 5 条）。
+    """快讯（2026-12-27 按用户要求数据源优先新浪）：先取新浪财经 7×24，
+    不可用才依次试东财 np-weblist → np-listapi（同格式备用）。
 
-    备用源：np-listapi → np-weblist → panorama
+    函数名与抓取条数（5 条）不变：标题仍供策略研判 / 情绪因子计数使用，
+    本身不进正文栏目（同既有隐藏口径）。
     """
-    print("📡 正在抓取东方财富快讯...")
+    print("📡 正在抓取快讯（新浪财经 7×24 优先）...")
     params = {
         "client": "web", "biz": "web_news_col", "column": "350",
         "order": "1", "needInteractData": "0",
         "page_index": "1", "page_size": "10",
     }
     news, content_dates = [], []
-    # 数据线 em_news：主源 np-weblist → 备用源1 np-listapi（同格式）→ 备用源2 新浪 7×24（独立解析）
-    all_urls = list(dict.fromkeys(list(EASTMONEY_NEWS_URLS) + _backup.get_eastmoney_news_urls()))
-
-    def _news_list(payload):
-        try:
-            return ((payload.get("data") or {}).get("list")) or []
-        except AttributeError:
-            return []
-
-    data, success_url, errors = safe_request_with_fallback(
-        all_urls, params=params, timeout=12, line="em_news",
-        validate=lambda d: bool(_news_list(d)))
-    source_name = "东方财富"
-    for it in _news_list(data)[:10] if data else []:
-        title = re.sub(r"<[^>]+>", "", (it.get("title") or it.get("name") or "")).strip()
-        if not title:
-            continue
-        raw_time = str(it.get("showTime") or it.get("createTime") or it.get("publishTime") or "")
-        news.append({
-            "title": title[:120],
-            "url": it.get("url") or it.get("articleUrl") or "",
-            "time": raw_time[:16],
-            "summary": re.sub(r"<[^>]+>", "", (it.get("summary") or it.get("digest") or ""))[:80],
-            "is_today": raw_time[:10] == _today_display(),
-        })
-        if raw_time[:10]:
-            content_dates.append(raw_time[:10])
+    source_name = "新浪财经 7×24（快讯主源）"
+    # 数据线 em_news：主源 新浪 7×24（独立解析）→ 备用源1 东财 np-weblist → 备用源2 np-listapi
+    news, content_dates = _sina_live_news_items()
+    if news:
+        print(f"  ✅ 新浪财经 7×24（主源）：{len(news)} 条")
     if not news:
-        news, content_dates = _sina_live_news_items()
-        if news:
-            source_name = "新浪财经 7×24（东方财富快讯备用源2）"
-            print("  ✅ 备用源2（新浪财经 7×24）顶上：东财快讯接口不可用")
-            _note_backup_served("em_news", _backup.candidates("em_news")[2][1])
+        # 数据线 em_news 的同格式备用链：np-weblist → np-listapi
+        all_urls = list(dict.fromkeys(list(EASTMONEY_NEWS_URLS) + _backup.get_eastmoney_news_urls()))
+
+        def _news_list(payload):
+            try:
+                return ((payload.get("data") or {}).get("list")) or []
+            except AttributeError:
+                return []
+
+        data, success_url, errors = safe_request_with_fallback(
+            all_urls, params=params, timeout=12, line="em_news",
+            validate=lambda d: bool(_news_list(d)))
+        source_name = "东方财富"
+        for it in _news_list(data)[:10] if data else []:
+            title = re.sub(r"<[^>]+>", "", (it.get("title") or it.get("name") or "")).strip()
+            if not title:
+                continue
+            raw_time = str(it.get("showTime") or it.get("createTime") or it.get("publishTime") or "")
+            news.append({
+                "title": title[:120],
+                "url": it.get("url") or it.get("articleUrl") or "",
+                "time": raw_time[:16],
+                "summary": re.sub(r"<[^>]+>", "", (it.get("summary") or it.get("digest") or ""))[:80],
+                "is_today": raw_time[:10] == _today_display(),
+            })
+            if raw_time[:10]:
+                content_dates.append(raw_time[:10])
+        if news and success_url:
+            # 新浪主源不可用、东财顶上：在「数据覆盖」如实点名（备用源1/2 按实际主机）
+            _note_backup_served("em_news", success_url)
+            print("  ✅ 东财快讯（备用源）顶上：新浪 7×24 不可用")
 
     if not news:
-        print("  ⚠️ 东方财富快讯暂不可用，不显示历史兜底资讯")
-        return _source_result("东方财富", "unavailable", headlines=[], error="未取得有效资讯")
+        print("  ⚠️ 快讯暂不可用（新浪 7×24 与东财均未返回），不显示历史兜底资讯")
+        return _source_result("快讯（新浪7×24优先）", "unavailable", headlines=[], error="未取得有效资讯")
     content_date = max(content_dates) if content_dates else None
     is_today = any(n["is_today"] for n in news)
-    print(f"  ✅ 成功抓取 {len(news)} 条{'东财快讯' if source_name == '东方财富' else '快讯（新浪备用）'}"
-          f"（最新 {content_date or '—'}）")
+    print(f"  ✅ 成功抓取 {len(news)} 条快讯（{source_name}，最新 {content_date or '—'}）")
     return _source_result(source_name, "success",
                           is_today=is_today, content_date=content_date,
                           headlines=news[:5])
 
 
 def _sina_live_news_items(limit=10):
-    """新浪财经 7×24 快讯（em_news 数据线的独立备用源2）。
+    """新浪财经 7×24 快讯（em_news 数据线的主源，2026-12-27 起优先）。
 
     接口 zhibo.sina.com.cn/api/zhibo/feed（zhibo_id=152 财经）：
     result.data.feed.list[] → {rich_text, create_time, docurl}；
@@ -2809,7 +2828,7 @@ def _panorama_int(val):
 
 
 def _sina_index_rows(codes=None):
-    """新浪 hq.sinajs 指数快照（sina_index 数据线的独立备用源2）。
+    """新浪 hq.sinajs 指数快照（sina_index 数据线主源，2026-12-27 起优先）。
 
     返回 ({6位代码: 行情行}, 报价时间字符串|None)；行结构与 _fetch_panorama_indices 一致，
     但新浪不提供涨跌家数（up/down/flat=None）。取不到返回 ({}, None)。
@@ -2852,37 +2871,41 @@ def _sina_index_rows(codes=None):
     return out, (max(stamps) if stamps else None)
 
 
+# 上一次宽基指数取数实际供数口径（fetch_market_panorama 写进结果供结果栏标注来源）。
+_LAST_PANORAMA_INDEX_SOURCE = ""
+
+
 def _fetch_panorama_indices():
     """一次请求拉取全部宽基指数行情；返回 (按 PANORAMA_INDEX_SPECS 排序的指数列表,
-    {代码: 行情}, 报价时间字符串|None)。"""
+    {代码: 行情}, 报价时间字符串|None)。
+
+    数据源优先新浪（2026-12-27 按用户要求）：价格 / 涨跌幅 / 成交额先取新浪 hq
+    （sina_index 主源）；东财 ulist 降为备用，只补新浪缺失的代码与新浪不提供的
+    涨跌家数（f104/f105/f106）。新浪完全不可用才整表用东财（备用源1/2，
+    登记 BACKUP_EVENTS），两路皆空才返回空表——绝不编造。
+    """
+    global _LAST_PANORAMA_INDEX_SOURCE
     params = {
         "fltt": "2", "invt": "2",
         "secids": ",".join(secid for secid, _ in PANORAMA_INDEX_SPECS),
         "fields": "f2,f3,f4,f6,f12,f14,f15,f16,f17,f18,f104,f105,f106,f124",
     }
-    # 数据线 sina_index：主源 push2 ulist.np → 备用源1 82.push2（同格式）→ 备用源2 新浪 hq（独立解析）
+    # 主源：新浪 hq（独立解析）
+    sina_rows, sina_time = _sina_index_rows()
+    # 备用：东财 ulist 同格式链（push2 → 82.push2）
     urls = _backup.urls("sina_index")
     data, success_url, _ = safe_request_with_fallback(
         urls, params=params, timeout=12, line="sina_index",
         validate=lambda d: bool(((d or {}).get("data") or {}).get("diff")))
     rows = ((data or {}).get("data") or {}).get("diff") or []
-    if not rows:
-        sina_rows, sina_time = _sina_index_rows()
-        if sina_rows:
-            print("  ✅ 备用源2（新浪财经 hq）顶上：A股宽基指数快照（不含涨跌家数）")
-            _note_backup_served("sina_index", _backup.candidates("sina_index")[2][1])
-            indices = [dict(sina_rows[secid.split(".", 1)[1]], name=label)
-                       for secid, label in PANORAMA_INDEX_SPECS
-                       if secid.split(".", 1)[1] in sina_rows]
-            return indices, sina_rows, sina_time
-    by_code, quote_ts = {}, []
+    em_by_code, quote_ts = {}, []
     for it in rows:
         code = str(it.get("f12") or "")
         price = _panorama_float(it.get("f2"))
         chg_pct = _panorama_float(it.get("f3"))
         if not code or price is None or chg_pct is None:
             continue
-        by_code[code] = {
+        em_by_code[code] = {
             "code": code,
             "name": str(it.get("f14") or "").strip() or code,
             "price": price, "chg_pct": chg_pct,
@@ -2896,14 +2919,41 @@ def _fetch_panorama_indices():
         ts = _panorama_int(it.get("f124"))
         if ts:
             quote_ts.append(ts)
+    if em_by_code:
+        _note_backup_served("sina_index", success_url)
+    if sina_rows and em_by_code:
+        _LAST_PANORAMA_INDEX_SOURCE = "新浪财经 hq（主源价格）＋东方财富（备用补涨跌家数）"
+        print("  ✅ A股宽基指数：新浪 hq 价格为主源，东财补涨跌家数")
+    elif sina_rows:
+        _LAST_PANORAMA_INDEX_SOURCE = "新浪财经 hq（主源）"
+        print("  ✅ A股宽基指数：新浪 hq（主源）供数（涨跌家数暂缺）")
+    elif em_by_code:
+        _LAST_PANORAMA_INDEX_SOURCE = f"东方财富 push2（{_served_label('sina_index', success_url) or '备用源'}）"
+        print("  ✅ A股宽基指数：新浪不可用，东财备用源顶上")
+    else:
+        _LAST_PANORAMA_INDEX_SOURCE = ""
+        return [], {}, None
+    # 合并：新浪行覆盖价格类字段；涨跌家数新浪为 None 时保留东财值
+    by_code = {code: dict(row) for code, row in em_by_code.items()}
+    for code, sina_row in sina_rows.items():
+        base = by_code.get(code) or {}
+        merged = dict(base)
+        merged.update(sina_row)
+        for key in ("up", "down", "flat"):
+            if merged.get(key) is None and base.get(key) is not None:
+                merged[key] = base[key]
+        by_code[code] = merged
     indices = []
     for secid, label in PANORAMA_INDEX_SPECS:
         row = by_code.get(secid.split(".", 1)[1])
         if row:
             row["name"] = label  # 统一正式中文名，规避行情源简称差异
             indices.append(row)
-    quote_time = (datetime.fromtimestamp(max(quote_ts), CST).strftime("%Y-%m-%d %H:%M:%S")
-                  if quote_ts else None)
+    if sina_rows and sina_time:
+        quote_time = sina_time
+    else:
+        quote_time = (datetime.fromtimestamp(max(quote_ts), CST).strftime("%Y-%m-%d %H:%M:%S")
+                      if quote_ts else None)
     return indices, by_code, quote_time
 
 
@@ -3151,7 +3201,8 @@ def fetch_market_panorama():
         return _source_result("东方财富·A股全景", "unavailable",
                               indices=[], breadth=None, turnover=None,
                               north=north, sectors=sectors, quote_time=quote_time,
-                              error="；".join(errors[:3]) or "push2 接口未返回有效数据")
+                              index_source=_LAST_PANORAMA_INDEX_SOURCE or None,
+                              error="；".join(errors[:3]) or "指数接口未返回有效数据")
 
     content_date = (quote_time or "")[:10] or _today_display()
     is_today = content_date == _today_display()
@@ -3165,6 +3216,7 @@ def fetch_market_panorama():
                           is_today=is_today, content_date=content_date,
                           indices=indices, breadth=breadth, turnover=turnover,
                           north=north, sectors=sectors, quote_time=quote_time,
+                          index_source=_LAST_PANORAMA_INDEX_SOURCE or None,
                           error="；".join(errors[:3]) or None,
                           partial=bool(errors or (breadth or {}).get("partial")))
 
@@ -8670,16 +8722,19 @@ def _weekly_merged_meta(kit, weekly_src, hk7_src, quant_src=None):
     return " · ".join(b for b in badges if b), caption
 
 
-# 【舆情】资讯跟踪整栏版面预算（2026-12-27 按用户要求「整体内容10万内」）：
-# _trend_clues_block 渲染后 HTML 字符数硬上限（精简档 / 全量档）。超限时只从尾部
-# 整行收起样本行，栏头 / 覆盖面 / 分组头等结构行永不撤，收起条数在栏尾如实披露。
+# 【舆情】资讯跟踪版面预算（2026-12-27 起只留结果后本栏仅一张结果表，
+# 渲染长度天然在上限内；上限常量保留供整体内容预算核对与既有调用引用）。
 TREND_SECTION_BUDGET_LITE = 12000
 TREND_SECTION_BUDGET_FULL = 30000
 
 
 def _trend_clue_item_row(item, pick_no, base, color, kit, title_limit=235,
                          detail_limit=210):
-    """单条平台样本行（链接 + 元信息），非法链接 / 空标题整体剔除。"""
+    """单条平台样本行（链接 + 元信息），非法链接 / 空标题整体剔除。
+
+    2026-12-27 起资讯跟踪只留结果、本函数不再被正文调用（保留休眠，
+    同既有下线栏目的底层 helper 保留口径）。
+    """
     url = _public_url(item.get("url"), base)
     title = _public_text(item.get("title"), title_limit)
     if not (url and title):
@@ -8690,208 +8745,185 @@ def _trend_clue_item_row(item, pick_no, base, color, kit, title_limit=235,
                         _esc(_concise_detail(_public_text(item.get("detail"), detail_limit))))
 
 
-def _trend_clues_block(data, kit):
-    """两主题共用：趋势跟踪——① 全网 36 个新闻源头 · 港股信息挖掘 + 分析；
-    ② 多平台信息员（Reddit / StockTwits / TradingView / Bogleheads）社区样本。
+def _trend_clues_block(data, kit, *, ai_result=None, policy=None, quant=None,
+                       weekly=None, market=None, pan=None, rotation_result=None,
+                       sina_res=None):
+    """【舆情】资讯跟踪 · 结果栏（两主题共用，2026-12-27 按用户要求改造）。
 
-    无数据的源头 / 平台不进正文；缺失来源只在总结的「数据覆盖」里点名。Reddit 按 10 个
-    板块分组（每板块至多 5 条），其余平台按各自榜单 / 板块分组。
+    只出结果，不出新闻列表：多空结论（策略信号＋量化/七日方向＋多空词计数）→
+    利好板块（政策受益＋行情领涨＋轮动靠前）→ 利空板块（政策承压＋行情领跌＋
+    轮动靠后）→ 指数（恒指/恒科/美股＋A股宽基）。原正文的源头编号标题行、
+    内地媒体覆盖行与多平台样本行整体隐藏（标题、来源名、条数、链接均不出）；
+    新闻/平台数据线照常采集，计数仍由 _trend_section_stats / 标题词表在后台
+    算出（同既有「只删栏目不删数据线」口径），数字与正文其它栏目同一批实参。
 
-    精简模式（默认）：每个源头只列 1 条、社区每组只留 2 条样本、标题收到 80 字——
-    **覆盖面一个字不少**（36 家源头的名字、条数、更新时间全在），砍掉的只是重复展开的
-    样本正文；每个源头 / 分组行都写明「共 N 条」，读者知道折叠了多少。
+    方向只给文字定调（偏多/偏空/中性），不显示涨跌概率（沿用 2026-10-23
+    今日预判口径）。A股指数价格优先新浪 hq：pan 的 index_source 标明实际
+    供数口径（新浪主源 / 东财备用补涨跌家数），结果行据实标注。
 
-    版面预算（2026-12-27）：整栏渲染后 HTML 超过 TREND_SECTION_BUDGET_* 时，
-    从尾部整行收起样本行（结构行永不撤），栏尾写明收起条数——不静默截断。
+    无任何结果输入（无策略结论、无多空计数、无政策/行情/轮动、无指数）返回 ""，
+    整栏缺席，不用旧值或合成数字顶替。独立调用缺省 kwargs 时从 data 字典
+    回退取实时行情 / A股全景 / 板块轮动 / 新浪 MCP 结果。
     """
-    color = GZ_KLEIN if _is_guizang_like(kit) else C_CYAN
-    per_source = LITE("news_per_source")
-    news_total = LITE("news_total")
-    site_posts = LITE("site_posts")
-    title_limit = 80 if LITE_ENABLED else 235
-    detail_limit = 70 if LITE_ENABLED else 210
-    entries = []
+    data = data or {}
+    if market is None:
+        market = data.get("实时行情") or {}
+    if pan is None:
+        pan = data.get("A股大盘全景") or {}
+    if rotation_result is None:
+        _rs = data.get(SECTOR_ROTATION_SOURCE_NAME) or {}
+        rotation_result = (_rs.get("result") or {}) if isinstance(_rs, dict) else {}
+    if sina_res is None:
+        _ss = data.get(SINA_MCP_SOURCE_NAME) or {}
+        sina_res = (_ss.get("result") or {}) if isinstance(_ss, dict) else {}
 
-    def _add(row_html, sample=False):
-        # sample=True 是可收起的样本行；结构行（栏头/覆盖面/分组头）永不撤。
-        if row_html:
-            entries.append({"html": row_html, "sample": bool(sample)})
+    pairs = []
 
-    # ① 全网 36 个新闻源头 · 港股挖掘（结论先行：覆盖度 + 港股相关条数）
-    news = data.get(HK_NEWS_SOURCE_NAME) or {}
-    if news.get("status") == "success":
-        an = news.get("analysis") or {}
-        records = [r for r in (news.get("sources") or []) if isinstance(r, dict)]
-        total = int(an.get("total") or len(records) or len(HK_NEWS_SOURCES))
-        latest = _public_text(news.get("content_date") or "", 30)
-        if PLAIN():
-            # 入门版：抓取过程（几家有更新 / 扫描多少条）不交代，只报港股相关条数。
-            heading = (f'<b>全网新闻源头 ×{total}</b> · 港股相关 {int(an.get("hk_n") or 0)} 条'
-                       f' {kit.source_badge(news)}')
-        else:
-            heading = (f'<b>全网新闻源头 ×{total}</b> · {int(an.get("ok_n") or 0)} 家窗口内有更新'
-                       f' · 扫描 {int(an.get("scanned") or 0)} 条 · 港股相关 {int(an.get("hk_n") or 0)} 条'
-                       f' {kit.source_badge(news)}')
-        _add(kit.item_row("", heading, _esc(latest)))
-        if LITE_ENABLED and not PLAIN():
-            # 精简模式：36 家源头不再一家一行（光覆盖名单就占半屏），压成一行「覆盖面」
-            # ——**名字与港股相关条数一个不删**（按抓取顺序，含因条数预算未列条目的源头），
-            # 条目照常带链接逐条列出。
-            cover = [f'{str(rec.get("name") or "")} '
-                     f'{int(rec.get("hk_n") or len([it for it in (rec.get("items") or [])]))}'
-                     for rec in records
-                     if any(isinstance(it, dict) for it in (rec.get("items") or []))]
-            if cover:
-                _add(kit.item_row("▤", "<b>覆盖面</b>（源头 · 港股相关条数）",
-                                         _esc(" · ".join(cover))))
-        shown = 0
-        for rec in records:
-            if shown >= news_total:
+    # ---- ① 多空结论：策略信号 → 量化下一交易日 → 七日方向 → 多空词计数 ----
+    bits = []
+    ai = ai_result if isinstance(ai_result, dict) else {}
+    if ai.get("available"):
+        score = ai.get("score")
+        try:
+            score_i = int(score)
+        except (TypeError, ValueError):
+            score_i = None
+        arrow = "▲" if (score_i or 0) > 8 else ("▼" if (score_i or 0) < -8 else "■")
+        head = f"<b>{arrow} {_esc(ai.get('sentiment_label') or '中性')}</b>"
+        if score_i is not None:
+            head += f" · 信号 {score_i:+d}"
+        bits.append(head)
+    quant = quant if isinstance(quant, dict) else {}
+    if quant.get("available"):
+        qh = quant.get("headline") or {}
+        if qh.get("available") and qh.get("label"):
+            bits.append(f"量化 {_esc(qh.get('arrow') or '■')} {_esc(qh['label'])}"
+                        f"（{_esc(quant.get('target_label') or '下一交易日')}）")
+    weekly = weekly if isinstance(weekly, dict) else {}
+    if weekly.get("available"):
+        wk_dir = _forecast_dir_text((weekly.get("entry") or {}).get("label"))
+        if wk_dir:
+            bits.append(f"七日 {_esc(wk_dir)}")
+    bull = bear = None
+    stats = _trend_section_stats(data)
+    if stats:
+        bull, bear = int(stats.get("bull") or 0), int(stats.get("bear") or 0)
+    else:
+        # 无平台样本且全网源头无 analysis 时（如仅内地媒体标题池可用）：
+        # 用同一套中英文多空词表对标题计数——只取计数、不展示任何标题。
+        titles = []
+        for key in (HK_NEWS_SOURCE_NAME, MAINLAND_NEWS_SOURCE_NAME):
+            src = data.get(key) or {}
+            if not (isinstance(src, dict) and src.get("status") == "success"):
+                continue
+            for rec in (src.get("sources") or []):
+                if isinstance(rec, dict):
+                    for it in (rec.get("items") or []):
+                        if isinstance(it, dict) and it.get("title"):
+                            titles.append(str(it["title"]))
+        if titles:
+            bull, bear = _zh_title_bull_bear(titles)
+            joined = " ".join(titles)
+            bull += len(_TREND_BULL_RE.findall(joined))
+            bear += len(_TREND_BEAR_RE.findall(joined))
+    if bull is not None and (bull or bear or not bits):
+        _mark, _lbl = _ai_judge_label(_ai_judge_prob(bull, bear))
+        bits.append(f"多空词 {bull} 多 / {bear} 空 · {_lbl}")
+    if bits:
+        pairs.append(("多空结论", " · ".join(bits)))
+
+    # ---- ② 利好 / 利空板块：政策受益/承压 → 行情领涨/领跌 → 板块轮动靠前/靠后 ----
+    def _names(rows, limit=3):
+        out = []
+        for r in (rows or [])[:limit]:
+            nm = r.get("name") if isinstance(r, dict) else r
+            if nm:
+                out.append(str(nm))
+        return out
+
+    good, bad = [], []
+    pol = policy if isinstance(policy, dict) and policy.get("available") else {}
+    for nm in _names(pol.get("winners"), limit=2):
+        good.append(_esc(nm))
+    for nm in _names(pol.get("losers"), limit=2):
+        bad.append(_esc(nm))
+    pan = pan if isinstance(pan, dict) else {}
+    pan_ok = pan.get("status") == "success"
+    sectors = (pan.get("sectors") or {}) if pan_ok else {}
+    for it in (sectors.get("leading") or [])[:3]:
+        if isinstance(it, dict) and it.get("name"):
+            chg = it.get("chg_pct")
+            good.append(f"{_esc(it['name'])}"
+                        + (f" {kit.trend(chg, compact=True)}" if chg is not None else ""))
+    for it in (sectors.get("lagging") or [])[:3]:
+        if isinstance(it, dict) and it.get("name"):
+            chg = it.get("chg_pct")
+            bad.append(f"{_esc(it['name'])}"
+                       + (f" {kit.trend(chg, compact=True)}" if chg is not None else ""))
+    # 板块轮动：按综合分排序取首尾各一，只报名称＋分数＋定调（篮子/五维/三策明细仍在轮动栏）
+    rot_items = [r for r in ((rotation_result or {}).get("items") or [])
+                 if isinstance(r, dict) and r.get("overall_score") is not None]
+    if rot_items:
+        rot_items.sort(key=lambda r: -float(r.get("overall_score") or 0))
+        top = rot_items[0]
+        top_lbl = str(top.get("score_label") or "")
+        if top.get("name") and top_lbl != "偏空":
+            good.append(f"轮动靠前 {_esc(str(top['name']))}"
+                        f"（{float(top['overall_score']):.1f}/100{(' · ' + _esc(top_lbl)) if top_lbl else ''}）")
+        last = rot_items[-1]
+        last_lbl = str(last.get("score_label") or "")
+        last_cons = str((last.get("strategy_summary") or {}).get("consensus") or "")
+        if last is not top and last.get("name") and (
+                last_lbl in ("偏空", "偏弱") or last_cons == "偏空"):
+            bad.append(f"轮动靠后 {_esc(str(last['name']))}"
+                       f"（{float(last['overall_score']):.1f}/100{(' · ' + _esc(last_lbl or last_cons)) if (last_lbl or last_cons) else ''}）")
+    # 同名只出一处：政策名与行情名重复时保留先出现者（带涨跌幅的行情名优先于纯政策名时
+    # 政策行在前，故按出现顺序去重并截断到 6 项保版面）
+    def _dedup_cap(items, cap=6):
+        seen, out = set(), []
+        for it in items:
+            key = re.sub(r"<[^>]+>", "", it).strip()
+            key = re.split(r"[\s（(]", key)[0]
+            if key and key not in seen:
+                seen.add(key)
+                out.append(it)
+            if len(out) >= cap:
                 break
-            items = [it for it in (rec.get("items") or []) if isinstance(it, dict)]
-            if not items:
-                continue
-            hk_n = int(rec.get("hk_n") or len(items))
-            if not LITE_ENABLED:
-                name = str(rec.get("name") or "")
-                home = _news_url(rec.get("url"), rec.get("hosts") or ())
-                name_html = (f'<a href="{_esc(home)}" style="color:{color}">'
-                             f'<b>{_esc(name)}</b></a>' if home else f"<b>{_esc(name)}</b>")
-                _add(kit.item_row(
-                    "▤", f'{_esc(str(rec.get("region") or ""))} · {name_html}',
-                    f"港股相关 {hk_n} 条" + (f" · 列出 {min(len(items), per_source)} 条"
-                                            if hk_n > min(len(items), per_source) else "")))
-            for item in items[:per_source]:
-                if shown >= news_total:
-                    break
-                url = _news_url(item.get("url"), rec.get("hosts") or ())
-                title = _public_text(item.get("title"), title_limit)
-                if not (url and title):
-                    continue
-                link = (f'<a href="{_esc(url)}" style="color:{color}">'
-                        f'{_esc(title)}</a>')
-                detail = _concise_detail(_public_text(item.get("detail"), detail_limit))
-                if PLAIN():
-                    # 入门版没有「覆盖面」清单：每条标题自己带上出处（像普通新闻流一样）
-                    src_name = str(rec.get("name") or "")
-                    detail = " · ".join(x for x in (src_name, detail) if x)
-                _add(kit.item_row(f"{shown + 1:02d}", link, _esc(detail)), sample=True)
-                shown += 1
+        return out
 
-    # ①b 内地财经媒体（18 家，2026-10-12 按用户指定新增）：与「新闻源头」同一展示位，
-    #     只报**源头级覆盖**（每家窗口内条数），标题不在这里重复列出——它们在被引用处
-    #     （新闻情绪证据行 / 政策因子引用行）带媒体名出现，避免跨栏重复展示同一批标题。
-    mainland = data.get(MAINLAND_NEWS_SOURCE_NAME) or {}
-    if mainland.get("status") == "success":
-        m_an = mainland.get("analysis") or {}
-        m_recs = [r for r in (mainland.get("sources") or []) if isinstance(r, dict)]
-        m_items_n = int(m_an.get("items_n") or 0)
-        m_date = _public_text(mainland.get("content_date") or "", 30)
-        if PLAIN():
-            m_head = (f'<b>内地财经媒体 ×{MAINLAND_NEWS_TOTAL}</b> · 标题池 {m_items_n} 条'
-                      f' {kit.source_badge(mainland)}')
-        else:
-            m_head = (f'<b>内地财经媒体 ×{MAINLAND_NEWS_TOTAL}</b>'
-                      f' · {int(m_an.get("ok_n") or 0)} 家窗口内有更新'
-                      f' · 扫描 {int(m_an.get("scanned") or 0)} 条 · 进标题池 {m_items_n} 条'
-                      f' {kit.source_badge(mainland)}')
-        _add(kit.item_row("", m_head, _esc(m_date)))
-        if not PLAIN():
-            m_cover = [f'{str(rec.get("name") or "")} '
-                       f'{len([it for it in (rec.get("items") or []) if isinstance(it, dict)])}'
-                       for rec in m_recs
-                       if any(isinstance(it, dict) for it in (rec.get("items") or []))]
-            if m_cover:
-                _add(kit.item_row("▤", "<b>覆盖面</b>（内地源头 · 窗口内条数）",
-                                         _esc(" · ".join(m_cover))))
-            _add(kit.item_row("▤", "标题去向",
-                                     "标题进同一标题池，供新闻情绪因子与政策因子逐条引用"))
+    good, bad = _dedup_cap(good), _dedup_cap(bad)
+    if good:
+        pairs.append(("利好板块", " · ".join(good)))
+    if bad:
+        pairs.append(("利空板块", " · ".join(bad)))
 
-    # ② 多平台信息员（Reddit / StockTwits / TradingView / Bogleheads）
-    live = []
-    for name in _active_public_site_names():
-        source = data.get(name) or {}
-        if source.get("status") == "success" and source.get("items"):
-            live.append((name, source))
-    if live:
-        _add(kit.item_row("", f'<b>多平台信息员</b> · {_esc(" · ".join(n for n, _ in live))}',
-                                 "" if PLAIN() else
-                                 _esc(f"{len(live)} 个平台公开样本，各自独立采集；缺失平台见总结")))
-    for name, source in live:
-        homepage = _public_url(PUBLIC_SITE_URLS.get(name) or "")
-        anchor_name = f'<a href="{_esc(homepage)}" style="color:{color}"><b>{_esc(name)}</b></a>' if homepage else f"<b>{_esc(name)}</b>"
-        _add(kit.item_row("", f'{anchor_name} {kit.source_badge(source)}',
-                                 _esc(_public_text(source.get("content_date") or "", 30))))
-        # 只统计**能真正渲染出来**的样本（非法链接 / 空标题会被整条剔除）：
-        # 否则「共 N 条」会比实际列出的多，等于在披露里写假数字。
-        site_name = name
-        valid = [it for it in (source.get("items") or [])
-                 if isinstance(it, dict)
-                 and _public_url(it.get("url"), PUBLIC_SITE_URLS.get(site_name) or "")
-                 and _public_text(it.get("title"), 235)]
-        if name == "Reddit":
-            by_board = {}
-            for item in valid:
-                by_board.setdefault(str(item.get("community") or ""), []).append(item)
-            for community, label in _REDDIT_BOARDS:
-                board_all = [it for it in by_board.get(f"r/{community}", [])
-                             if isinstance(it, dict)]
-                board_items = board_all[:site_posts]
-                if not board_items:
-                    continue
-                _add(kit.item_row("▤", f'<b>{_esc(f"r/{community}")}</b> · {_esc(label)}',
-                                         f"热门帖样本 {len(board_items)} 条"
-                                         + (f"（共 {len(board_all)} 条）"
-                                            if len(board_all) > len(board_items) else "")))
-                for pick_no, item in enumerate(board_items, 1):
-                    _add(_trend_clue_item_row(item, pick_no, PUBLIC_SITE_URLS[name],
-                                                     color, kit, title_limit=title_limit, detail_limit=detail_limit), sample=True)
-            continue
-        grouped, order = {}, []
-        for item in valid:
-            community = str(item.get("community") or name)
-            if community not in grouped:
-                grouped[community] = []
-                order.append(community)
-            grouped[community].append(item)
-        for community in order:
-            picks = grouped[community][:site_posts]
-            if not picks:
-                continue
-            _add(kit.item_row("▤", f'<b>{_esc(community)}</b>',
-                                     f"公开样本 {len(picks)} 条"
-                                     + (f"（共 {len(grouped[community])} 条）"
-                                        if len(grouped[community]) > len(picks) else "")))
-            for pick_no, item in enumerate(picks, 1):
-                _add(_trend_clue_item_row(item, pick_no, PUBLIC_SITE_URLS[name],
-                                                 color, kit, title_limit=title_limit, detail_limit=detail_limit), sample=True)
-    entries = [entry for entry in entries if entry["html"]]
-    if not entries:
+    # ---- ③ 指数：港股/美股（实时行情）＋ A股宽基（全景，新浪价格优先） ----
+    idx_bits = []
+    mk = market if isinstance(market, dict) and market.get("status") == "success" else {}
+    if mk:
+        hk_line = _market_brief(mk, [("恒生指数", "恒指"), ("恒生科技", "恒科")], kit)
+        us_line = _market_brief(mk, [("道琼斯指数", "道指"), ("标普500", "标普"),
+                                     ("纳斯达克", "纳指")], kit)
+        idx_bits.extend(x for x in (hk_line, us_line) if x)
+    a_bits = []
+    if pan_ok:
+        for row in (pan.get("indices") or []):
+            if isinstance(row, dict) and row.get("chg_pct") is not None and row.get("name"):
+                a_bits.append(f"{_esc(row['name'])} {kit.trend(row.get('chg_pct'), compact=True)}")
+    if a_bits:
+        a_line = " · ".join(a_bits)
+        index_source = str(pan.get("index_source") or "")
+        if "新浪" in index_source:
+            a_line += "（价格优先新浪 hq）"
+        elif index_source:
+            a_line += "（价格东财备用）"
+        idx_bits.append(a_line)
+    if idx_bits:
+        pairs.append(("指数", "；".join(idx_bits)))
+
+    if not pairs:
         return ""
-    budget = TREND_SECTION_BUDGET_FULL if not LITE_ENABLED else TREND_SECTION_BUDGET_LITE
-
-    def _joined(items):
-        return kit.rows("".join(entry["html"] for entry in items))
-
-    html = _joined(entries)
-    dropped = 0
-    # 预留 320 字给栏尾披露行（kit.item_row 的 guizang 标记约 280 字），
-    # 避免「加了说明又超预算」——硬上限必须严格成立。
-    while len(html) > budget - 320:
-        pos = next((i for i in range(len(entries) - 1, -1, -1)
-                    if entries[i]["sample"]), None)
-        if pos is None:
-            break
-        entries.pop(pos)
-        dropped += 1
-        html = _joined(entries)
-    if dropped:
-        entries.append({"html": kit.item_row(
-            "▤", "<b>版面预算</b>",
-            _esc(f"样本行已按版面预算收起 {dropped} 条（覆盖面、条数与分组结构见上）")),
-            "sample": False})
-        html = _joined(entries)
-    return html
+    return kit.kv(pairs)
 
 
 def _asof_short(date_str):
@@ -11451,15 +11483,22 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
     # ④ 【策略】MACD 趋势（STRATEGY READ）与【策略】多流派研判（UZI TREND）已于 2026-11-10
     #    按用户要求下线：此处不再建块，ai_result 仍保留给「今日预判 / 短线速查卡 / 今日总结」。
 
-    # ⑤ 趋势跟踪：全网 36 个新闻源头（港股挖掘）+ 内地财经媒体 18 家（标题池覆盖）
-    #    + 多平台信息员（Reddit / StockTwits / TradingView / Bogleheads），
-    #    任一来源抓取成功且有内容才渲染；全部缺席则整栏不进正文。
+    # ⑤ 趋势跟踪（结果栏，2026-12-27 按用户要求）：正文只出多空结论 / 利好利空板块 /
+    #    指数结果表，新闻标题与样本行整体隐藏（数据线照常采集供后台计数，见模块说明第 49 条）。
+    #    任一趋势来源抓取成功才渲染（结果表复用 ai/policy/quant/weekly/market/pan/rotation
+    #    同一份实参）；全部缺席或没有任何结果输入则整栏不进正文。
     if ((data.get("Reddit") or {}).get("status") == "success"
             or (data.get(HK_NEWS_SOURCE_NAME) or {}).get("status") == "success"
             or (data.get(MAINLAND_NEWS_SOURCE_NAME) or {}).get("status") == "success"
             or any((data.get(n) or {}).get("status") == "success"
                    for n in _active_public_site_names())):
-        digest = _trend_clues_block(data, kit)
+        digest = _trend_clues_block(
+            data, kit, ai_result=ai_result, policy=policy, quant=quant,
+            weekly=weekly_res, market=market if market_ok else {},
+            pan=pan if pan_ok else {},
+            rotation_result=(rotation_src.get("result") or {})
+            if isinstance(rotation_src, dict) else {},
+            sina_res=sina_res)
         if digest:
             blocks["TREND TRACKING"] = (
                 "TREND TRACKING", SECTION_TITLE_TREND, digest, "", "")
@@ -11596,8 +11635,10 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
         }
 
     for kick, title, content, badge, caption in sections:
-        if kick == "RESEARCH RISK":
-            # 007 原文直搬（verbatim）：不加栏首 AI 结论 / 研判行，免得套话盖过原文
+        if kick in ("RESEARCH RISK", "TREND TRACKING"):
+            # RESEARCH RISK：007 原文直搬（verbatim），不加栏首 AI 结论 / 研判行。
+            # TREND TRACKING（2026-12-27 结果栏）：同样不加——栏首解说与研判行复述的
+            # 正是已隐藏的源头扫描过程数，结果表本身即结论（模块说明第 49 条）。
             decorated.append((kick, title, content, badge, caption))
             continue
         if ren_ctx is not None:

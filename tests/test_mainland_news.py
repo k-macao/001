@@ -354,6 +354,8 @@ class TitlePoolTests(unittest.TestCase):
 # ③b 趋势跟踪栏目里的源头展示行（源头级覆盖，不重复列标题）
 # ======================================================================
 class TrendSectionTests(unittest.TestCase):
+    """2026-12-27 结果栏：只出多空结论计数，源头覆盖行与标题整体隐藏。"""
+
     def _data(self):
         items = [{"title": "国常会部署稳增长举措 央行宣布降准0.5个百分点释放长期资金",
                   "source": "中证网（中国证券报）", "section": pipeline.MAINLAND_NEWS_SECTION,
@@ -370,28 +372,41 @@ class TrendSectionTests(unittest.TestCase):
             content_date="2026-08-02", sources=recs, headlines=items,
             analysis={"scanned": 2, "ok_n": 2, "today_n": 2, "items_n": 2, "merged": 0})}
 
-    def test_trend_block_reports_source_coverage_without_relisting_titles(self):
+    def test_trend_block_result_only_hides_titles_and_sources(self):
         digest = pipeline._trend_clues_block(self._data(), pipeline.GUIZANG_KIT)
-        self.assertIn(f"内地财经媒体 ×{pipeline.MAINLAND_NEWS_TOTAL}", digest)
-        self.assertIn("标题池 2 条", digest)
-        # 标题不在这里重复列出（它们在被引用处出现：新闻情绪证据行 / 政策因子引用行）
+        self.assertIn("多空结论", digest)
+        self.assertIn("多空词", digest)
+        # 图片里的源头行/覆盖行/标题池标签整体隐藏（2026-12-27 按用户要求）
+        self.assertNotIn(f"内地财经媒体 ×{pipeline.MAINLAND_NEWS_TOTAL}", digest)
+        self.assertNotIn("标题池", digest)
+        self.assertNotIn("覆盖面", digest)
+        self.assertNotIn("中证网（中国证券报）", digest)
+        self.assertNotIn("凤凰网财经", digest)
+        # 标题不在这里展示（计数在后台算完只出多空词数字）
         self.assertNotIn("国常会部署稳增长举措", digest)
         self.assertNotIn("半导体设备板块领涨", digest)
 
-    def test_full_mode_lists_coverage_names(self):
+    def test_full_mode_also_result_only(self):
         with patch.object(pipeline, "LITE_ENABLED", True), \
                 patch.object(pipeline, "NOTES_REQUESTED", True):
             digest = pipeline._trend_clues_block(self._data(), pipeline.GUIZANG_KIT)
-        self.assertIn("覆盖面", digest)
-        self.assertIn("中证网（中国证券报） 1", digest)
-        self.assertIn("凤凰网财经 1", digest)
-        self.assertIn("标题去向", digest)
+        self.assertIn("多空结论", digest)
+        self.assertNotIn("覆盖面", digest)
+        self.assertNotIn("标题去向", digest)
+        self.assertNotIn("中证网（中国证券报） 1", digest)
+        self.assertNotIn("凤凰网财经 1", digest)
 
     def test_trend_section_renders_when_only_mainland_source_is_available(self):
         with patch.object(pipeline, "AI_ANALYSIS_ENABLED", False):
             html = pipeline.generate_report(self._data(), "2026年8月2日 · 周日", "20260802")
-        self.assertIn(f"内地财经媒体 ×{pipeline.MAINLAND_NEWS_TOTAL}", html)
         self.assertIn(pipeline.SECTION_TITLE_TREND, html)
+        self.assertIn("多空结论", html)
+        # 趋势跟踪栏本身不再出源头覆盖行（媒体名只可能来自其它栏目如媒体热点）
+        trend_at = html.index(pipeline.SECTION_TITLE_TREND)
+        summary_at = html.index(pipeline.SECTION_TITLE_SUMMARY)
+        trend_body = html[trend_at:summary_at]
+        self.assertNotIn(f"内地财经媒体 ×{pipeline.MAINLAND_NEWS_TOTAL}", trend_body)
+        self.assertNotIn("标题池", trend_body)
 
     def test_trend_block_absent_when_source_unavailable(self):
         data = {pipeline.MAINLAND_NEWS_SOURCE_NAME: pipeline._source_result(
@@ -399,13 +414,14 @@ class TrendSectionTests(unittest.TestCase):
             analysis=None, error="offline")}
         digest = pipeline._trend_clues_block(data, pipeline.GUIZANG_KIT)
         self.assertNotIn("内地财经媒体 ×", digest or "")
+        self.assertFalse(digest)
 
 
 # ======================================================================
 # ③b 资讯跟踪整栏版面预算（2026-12-27 按用户要求「整体内容10万内」）
 # ======================================================================
 class TrendSectionBudgetTests(unittest.TestCase):
-    """TREND TRACKING 渲染后 HTML 硬上限：超限整行收起样本并披露，结构行永不撤。"""
+    """结果栏（2026-12-27）：无样本行可收起、天然在预算内；隐藏内容在两种档位都不出。"""
 
     def _rich_data(self):
         """贴近真实抓取规模：36 家港股源头 + 内地 18 家 + 四平台样本。"""
@@ -421,7 +437,7 @@ class TrendSectionBudgetTests(unittest.TestCase):
         data = {pipeline.HK_NEWS_SOURCE_NAME: pipeline._source_result(
             "港股新闻源头", "success", is_today=True, content_date="2026-12-27",
             sources=sources,
-            analysis={"total": 36, "ok_n": 36, "scanned": 216, "hk_n": 144})}
+            analysis={"total": 36, "ok_n": 36, "scanned": 216, "hk_n": 144, "bull": 21, "bear": 5})}
         boards = [b for b, _label in pipeline._REDDIT_BOARDS]
         reddit_items = [{"title": f"r/{b} 热议帖 {i}：港股后市走势与资金面分析讨论",
                          "url": "https://www.reddit.com/r/x/1",
@@ -441,23 +457,30 @@ class TrendSectionBudgetTests(unittest.TestCase):
                 name, "success", is_today=True, content_date="2026-12-27", items=items)
         return data
 
-    def test_lite_section_within_budget_and_discloses_dropped(self):
+    def _assert_result_only(self, html):
+        self.assertIn("多空结论", html)
+        self.assertIn("多空词", html)
+        # 图片内容整体隐藏：源头名/标题/平台样本行/版面收起披露都不出
+        self.assertNotIn("全网新闻源头", html)
+        self.assertNotIn("内地财经媒体 ×", html)
+        self.assertNotIn("多平台信息员", html)
+        self.assertNotIn("覆盖面", html)
+        self.assertNotIn("版面预算", html)
+        self.assertNotIn("港股资讯标题", html)
+        self.assertNotIn("源头媒体00", html)
+        self.assertNotIn("热议帖", html)
+
+    def test_lite_section_within_budget_and_result_only(self):
         html = pipeline._trend_clues_block(self._rich_data(), pipeline.GUIZANG_KIT)
         self.assertLessEqual(len(html), pipeline.TREND_SECTION_BUDGET_LITE,
-                             "精简档资讯跟踪整栏必须压进版面预算（整体10万内的前提）")
-        self.assertIn("版面预算", html)
-        self.assertIn("样本行已按版面预算收起", html)
-        # 结构行永不撤：覆盖面清单与全部分组头还在，撤的只是尾部样本行
-        self.assertIn("覆盖面", html)
-        self.assertIn("多平台信息员", html)
-        for board, _label in pipeline._REDDIT_BOARDS:
-            self.assertIn(f"r/{board}", html)
+                             "精简档结果栏必须压进版面预算（整体10万内的前提）")
+        self._assert_result_only(html)
 
     def test_full_section_within_full_budget(self):
         with patch.object(pipeline, "LITE_ENABLED", False):
             html = pipeline._trend_clues_block(self._rich_data(), pipeline.GUIZANG_KIT)
         self.assertLessEqual(len(html), pipeline.TREND_SECTION_BUDGET_FULL)
-        self.assertIn("样本行已按版面预算收起", html)
+        self._assert_result_only(html)
 
     def test_small_data_has_no_disclosure_row(self):
         data = {pipeline.MAINLAND_NEWS_SOURCE_NAME: pipeline._source_result(
@@ -467,19 +490,22 @@ class TrendSectionBudgetTests(unittest.TestCase):
             analysis={"scanned": 1, "ok_n": 1, "items_n": 1})}
         html = pipeline._trend_clues_block(data, pipeline.GUIZANG_KIT)
         self.assertTrue(html)
+        self.assertIn("多空结论", html)
         self.assertNotIn("版面预算", html, "没超预算时不许出现误导性的收起披露")
+        self.assertNotIn("标题一条", html)
 
-    def test_platform_detail_respects_lite_limit(self):
-        """精简档平台样本摘要吃 70 字上限（此前写死 210、精简档实际吃满）。"""
+    def test_platform_samples_hidden_in_both_modes(self):
+        """平台样本标题与摘要一律不进结果栏（精简档/全量档都不出，不再谈截断长度）。"""
         data = {"Reddit": pipeline._source_result(
             "Reddit", "success", is_today=True, content_date="2026-12-27",
             items=[{"title": "长摘要帖子标题", "url": "https://www.reddit.com/r/x/1",
                     "detail": "摘" * 300, "community": "r/stocks"}])}
-        html = pipeline._trend_clues_block(data, pipeline.GUIZANG_KIT)
-        self.assertNotIn("摘" * 71, html, "精简档 detail 必须截到 70 字以内")
-        with patch.object(pipeline, "LITE_ENABLED", False):
-            full_html = pipeline._trend_clues_block(data, pipeline.GUIZANG_KIT)
-        self.assertIn("摘" * 71, full_html, "全量档 detail 才放到 210 字")
+        for lite in (True, False):
+            with self.subTest(lite=lite), patch.object(pipeline, "LITE_ENABLED", lite):
+                html = pipeline._trend_clues_block(data, pipeline.GUIZANG_KIT)
+            self.assertNotIn("长摘要帖子标题", html)
+            self.assertNotIn("摘" * 10, html)
+            self.assertNotIn("r/stocks", html)
 
 
 # ======================================================================

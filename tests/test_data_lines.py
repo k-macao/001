@@ -57,7 +57,11 @@ class RegistryTests(unittest.TestCase):
         self.assertGreaterEqual(len(bk.DATA_LINES), 15)
         for lid, line in bk.DATA_LINES.items():
             with self.subTest(line=lid):
-                self.assertEqual(len(line["primary"]), 2)
+                # 主源二元组 (label, url) 为同格式；独立源主源（新浪优先两线）
+                # 用三元组带 same_format=False，candidates() 统一按三元组出口
+                self.assertIn(len(line["primary"]), (2, 3), f"{lid} 主源声明形态不对")
+                if len(line["primary"]) == 3:
+                    self.assertIsInstance(line["primary"][2], bool)
                 self.assertEqual(len(line["backups"]), 2, f"{lid} 必须恰好两个备用源")
                 urls = [line["primary"][1]] + [b[1] for b in line["backups"]]
                 self.assertEqual(len(set(urls)), 3, f"{lid} 主备 URL 不得重复")
@@ -78,6 +82,20 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(bk.label_for("yahoo_chart", cands[1][1], symbol="^HSI"), "备用源1")
         self.assertEqual(bk.label_for("yahoo_chart", cands[2][1], symbol="^HSI"), "备用源2")
         self.assertEqual(bk.label_for("yahoo_chart", cands[0][1], symbol="^HSI"), "主源")
+
+    def test_sina_first_lines_have_sina_as_primary(self):
+        """2026-12-27 按用户要求「数据源优先 sina」：sina_index / em_news 主源为新浪，
+        东财两路为备用；同格式 URL 列表只含东财备用（新浪走适配器）。"""
+        for lid, needle in (("sina_index", "新浪财经 hq"), ("em_news", "新浪财经 7×24")):
+            with self.subTest(line=lid):
+                cands = bk.candidates(lid)
+                self.assertIn(needle, cands[0][0])
+                self.assertFalse(cands[0][2], "新浪主源为独立格式，不进同格式 URL 列表")
+                self.assertEqual(bk.label_for(lid, cands[0][1]), "主源")
+                self.assertEqual(bk.label_for(lid, cands[1][1]), "备用源1")
+                self.assertEqual(bk.label_for(lid, cands[2][1]), "备用源2")
+                self.assertEqual(bk.urls(lid), [c[1] for c in cands[1:]])
+                self.assertTrue(all("eastmoney.com" in u for u in bk.urls(lid)))
 
     def test_same_format_chains_have_three_hosts(self):
         for lid in ("em_ulist", "em_clist", "em_kline", "em_datacenter", "google_news",
@@ -213,18 +231,20 @@ class FallbackChainTests(unittest.TestCase):
         self.assertEqual(len(em_called), len(bk.get_eastmoney_ulist_urls()))
         self.assertNotIn("100.HSI", em_called[0]["secids"])
 
-    def test_panorama_indices_fall_back_to_sina(self):
+    def test_panorama_indices_sina_first_when_eastmoney_empty(self):
+        """新浪优先（2026-12-27）：东财无数据时新浪 hq 整表供数、不记备用源事件，
+        涨跌家数如实为 None（新浪不提供，不编造）。"""
         ulist = bk.urls("sina_index")
         sina = ('var hq_str_sh000001="上证指数,3888.37,3888.37,3823.62,3890,3810,0,0,804013244,'
                 '804013244000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2026-09-28,15:00:00,00,";\n'
                 'var hq_str_sz399001="深证成指,13300,13316.97,12858.75,13320,12800,0,0,1,'
                 '9000000000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2026-09-28,15:00:00,00,";')
+        calls = []
 
         def fake(url, headers=None, params=None, timeout=15, is_json=True):
-            if url == ulist[0]:
+            calls.append(url)
+            if url in ulist:
                 return {"rc": 0, "data": None}
-            if url == ulist[1]:
-                return None
             if "hq.sinajs" in url:
                 self.assertEqual(headers, bk.SINA_HQ_HEADERS)
                 self.assertIn("sh000001", url)
@@ -232,21 +252,72 @@ class FallbackChainTests(unittest.TestCase):
             return None
         with patch.object(pipeline, "safe_request", side_effect=fake):
             indices, by_code, quote_time = pipeline._fetch_panorama_indices()
+        self.assertIn("hq.sinajs", calls[0], "新浪主源必须先于东财备用被尝试")
         self.assertEqual([r["name"] for r in indices], ["上证指数", "深证成指"])
         self.assertAlmostEqual(indices[0]["price"], 3823.62)
         self.assertAlmostEqual(indices[0]["chg_pct"], -1.67, places=2)
         self.assertAlmostEqual(indices[0]["amount"], 804013244000.0)
         self.assertIsNone(by_code["000001"]["up"])            # 新浪没有涨跌家数 → 不编
         self.assertEqual(quote_time, "2026-09-28 15:00:00")
-        self.assertTrue(any(e[0].startswith("A股宽基指数") and e[1] == "备用源2" for e in pipeline.BACKUP_EVENTS))
+        self.assertTrue(pipeline._LAST_PANORAMA_INDEX_SOURCE.startswith("新浪财经 hq（主源）"))
+        self.assertFalse(any(e[0].startswith("A股宽基指数") for e in pipeline.BACKUP_EVENTS),
+                         "新浪为主源供数时不应登记为备用源命中")
         with patch.object(pipeline, "safe_request", side_effect=fake):
             pan = pipeline.fetch_market_panorama()
         self.assertEqual(pan["status"], "success")
         self.assertIsNone(pan["breadth"])
         self.assertTrue(pan["partial"])
         self.assertEqual(pan["content_date"], "2026-09-28")
+        self.assertIn("新浪财经 hq", pan["index_source"])
 
-    def test_eastmoney_news_falls_back_to_sina_live(self):
+    def test_panorama_indices_sina_price_wins_eastmoney_fills_breadth(self):
+        """两路都有数据时价格以新浪为准（优先），东财只补新浪缺失的涨跌家数，
+        并登记东财为备用源1命中。"""
+        sina = ('var hq_str_sh000001="上证指数,3888.37,3888.37,3823.62,3890,3810,0,0,804013244,'
+                '804013244000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2026-09-28,15:00:00,00,";')
+        em_diff = [{"f12": "000001", "f14": "上证指数", "f2": 9999.0, "f3": 9.99, "f6": 1.0,
+                    "f104": 747, "f105": 4846, "f106": 61, "f124": 1790000000}]
+
+        def fake(url, headers=None, params=None, timeout=15, is_json=True):
+            if "hq.sinajs" in url:
+                return sina
+            if "ulist.np" in url:
+                return {"data": {"diff": em_diff}}
+            return None
+        with patch.object(pipeline, "safe_request", side_effect=fake):
+            indices, by_code, quote_time = pipeline._fetch_panorama_indices()
+        self.assertEqual(len(indices), 1)
+        self.assertAlmostEqual(indices[0]["price"], 3823.62, "价格必须取新浪主源，不是东财备用")
+        self.assertEqual(by_code["000001"]["up"], 747)       # 涨跌家数由东财补齐
+        self.assertEqual(by_code["000001"]["down"], 4846)
+        self.assertEqual(quote_time, "2026-09-28 15:00:00")
+        self.assertIn("主源价格", pipeline._LAST_PANORAMA_INDEX_SOURCE)
+        self.assertTrue(any(e[0].startswith("A股宽基指数") and e[1] == "备用源1"
+                            for e in pipeline.BACKUP_EVENTS))
+
+    def test_panorama_indices_fall_back_to_eastmoney_when_sina_down(self):
+        """新浪主源不可用时整表用东财备用1并登记，光有东财也不编造新浪数字。"""
+        em_diff = [{"f12": "000001", "f14": "上证指数", "f2": 3823.62, "f3": -1.67, "f6": 5.0,
+                    "f104": 747, "f105": 4846, "f106": 61, "f124": 1790000000}]
+
+        def fake(url, headers=None, params=None, timeout=15, is_json=True):
+            if "hq.sinajs" in url:
+                return None
+            if "ulist.np" in url:
+                return {"data": {"diff": em_diff}}
+            return None
+        with patch.object(pipeline, "safe_request", side_effect=fake):
+            indices, by_code, quote_time = pipeline._fetch_panorama_indices()
+        self.assertEqual([r["name"] for r in indices], ["上证指数"])
+        self.assertAlmostEqual(indices[0]["price"], 3823.62)
+        self.assertEqual(by_code["000001"]["up"], 747)
+        self.assertIn("东方财富", pipeline._LAST_PANORAMA_INDEX_SOURCE)
+        self.assertTrue(any(e[0].startswith("A股宽基指数") and e[1] == "备用源1"
+                            for e in pipeline.BACKUP_EVENTS))
+
+    def test_eastmoney_news_prefers_sina_live(self):
+        """新浪优先（2026-12-27）：新浪 7×24 有数据时直接供数，东财不再被请求，
+        也不登记备用源事件。"""
         em_hosts = []
 
         def fake(url, headers=None, params=None, timeout=15, is_json=True):
@@ -262,19 +333,41 @@ class FallbackChainTests(unittest.TestCase):
             return None
         with patch.object(pipeline, "safe_request", side_effect=fake):
             res = pipeline.fetch_eastmoney_news()
-        self.assertEqual(em_hosts, ["np-weblist.eastmoney.com", "np-listapi.eastmoney.com"])
+        self.assertEqual(em_hosts, [], "新浪主源有数据时东财备用不应被请求")
         self.assertEqual(res["status"], "success")
-        self.assertIn("新浪财经 7×24", res["source"])
+        self.assertIn("新浪财经 7×24（快讯主源）", res["source"])
         self.assertEqual(res["headlines"][0]["title"], "【央行开展逆回购】央行今日开展2000亿元逆回购操作。")
         self.assertEqual(res["headlines"][1]["url"], "https://finance.sina.com.cn/7x24/")
         self.assertEqual(res["content_date"], "2026-09-29")
-        self.assertTrue(any(e[0] == "东方财富 快讯" and e[1] == "备用源2" for e in pipeline.BACKUP_EVENTS))
+        self.assertFalse(any(e[0].startswith("快讯") for e in pipeline.BACKUP_EVENTS))
+
+    def test_eastmoney_news_falls_back_to_eastmoney_when_sina_down(self):
+        """新浪主源不可用时依次试东财 np-weblist → np-listapi（备用源1），
+        并登记「快讯」线备用源1命中。"""
+        seen = []
+
+        def fake(url, headers=None, params=None, timeout=15, is_json=True):
+            seen.append(url)
+            if "zhibo.sina" in url:
+                return None
+            if "np-weblist" in url:
+                return {"data": {"list": [
+                    {"title": "东财快讯标题", "url": "https://em.example/1",
+                     "showTime": "2026-09-29 09:20:00"}]}}
+            return None
+        with patch.object(pipeline, "safe_request", side_effect=fake):
+            res = pipeline.fetch_eastmoney_news()
+        self.assertEqual(res["status"], "success")
+        self.assertEqual(res["source"], "东方财富")
+        self.assertEqual(res["headlines"][0]["title"], "东财快讯标题")
+        self.assertTrue(any(e[0].startswith("快讯") and e[1] == "备用源1"
+                            for e in pipeline.BACKUP_EVENTS))
 
     def test_eastmoney_news_all_three_fail_is_unavailable(self):
         with patch.object(pipeline, "safe_request", return_value=None):
             res = pipeline.fetch_eastmoney_news()
         self.assertEqual(res["status"], "unavailable")
-        self.assertEqual(res["source"], "东方财富")
+        self.assertEqual(res["source"], "快讯（新浪7×24优先）")
 
     def test_stocktwits_stream_adapter_and_fallback(self):
         stream = {"messages": [
@@ -408,22 +501,22 @@ class FallbackChainTests(unittest.TestCase):
 # ======================================================================
 class VisibilityTests(unittest.TestCase):
     def test_summary_lists_backup_events(self):
-        events = [("东方财富 快讯", "备用源2", "新浪财经 7×24 快讯（独立源）"),
+        events = [("快讯 · 新浪财经 7×24 优先", "备用源1", "东方财富 np-weblist"),
                   ("实时行情 · Yahoo 日线快照", "备用源1", "Yahoo Finance query2（同格式镜像）")]
         pairs = dict(pipeline._summary_pairs(None, None, None, [], 0, 0, backup_events=events))
         self.assertIn("备用源", pairs)
-        self.assertIn("东方财富 快讯→备用源2（新浪财经 7×24 快讯）", pairs["备用源"])
+        self.assertIn("快讯 · 新浪财经 7×24 优先→备用源1（东方财富 np-weblist）", pairs["备用源"])
         self.assertIn("实时行情 · Yahoo 日线快照→备用源1（Yahoo Finance query2）", pairs["备用源"])
         pairs = dict(pipeline._summary_pairs(None, None, None, [], 0, 0, backup_events=[]))
         self.assertNotIn("备用源", pairs)
 
     def test_report_shows_backup_row_in_summary(self):
-        data = {"_backup_info": {"events": [("东方财富 快讯", "备用源2", "新浪财经 7×24 快讯（独立源）")]}}
+        data = {"_backup_info": {"events": [("快讯 · 新浪财经 7×24 优先", "备用源1", "东方财富 np-weblist")]}}
         for theme in ("guizang", "pixel"):
             html = pipeline.generate_report(data, "2026年9月29日 · 周二", "20260929", theme=theme)
             text = _strip(html)
             self.assertIn("备用源", text)
-            self.assertIn("东方财富 快讯→备用源2（新浪财经 7×24 快讯）", text)
+            self.assertIn("快讯 · 新浪财经 7×24 优先→备用源1（东方财富 np-weblist）", text)
 
     def test_collect_all_data_resets_and_exports_events(self):
         stub = pipeline._source_result("x", "unavailable", error="stub")
