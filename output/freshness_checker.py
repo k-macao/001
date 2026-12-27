@@ -33,6 +33,9 @@ FRESHNESS_THRESHOLDS = {
     "板块轮动量化策略": {"max_lag_days": 4, "type": "trading", "desc": "A股概念快照与港股日线/快照；以结果中最近数据日期检查"},
     # 2026-12-07 新增：五地股市联动（同花顺 A股/港股 + Yahoo 美股/韩国/日本），收盘日线，允许周末滞后
     "五地股市联动": {"max_lag_days": 4, "type": "trading", "desc": "五地指数日线（同花顺 A股 · 腾讯港股 · Yahoo 美股/韩国/日本）"},
+    # 2026-12-27 新增：新浪 MCP 市场透视（涨跌分布带日期）+ 同花顺 hithink 扩展端点
+    "新浪财经MCP": {"max_lag_days": 4, "type": "trading", "desc": "新浪财经 MCP（A股涨跌分布/热榜/重大事项/日K）"},
+    "同花顺金融数据": {"max_lag_days": 4, "type": "trading", "desc": "同花顺 hithink 扩展（涨停池/热榜/估值/异动/龙虎榜）"},
     # 2026-10-28 新增：低频小因子（港股快照 + 2 年日线，五因子横截面）；按结果里的最近收盘日检查
     "低频小因子量化策略": {"max_lag_days": 4, "type": "trading", "desc": "港股快照与日线；以结果中最近收盘日检查"},
     "MACD量化策略": {"max_lag_days": 4, "type": "trading", "desc": "MACD 已收盘日线；按有效标的中最早收盘日保守检查"},

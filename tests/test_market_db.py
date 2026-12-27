@@ -1,7 +1,7 @@
 """🗄️ 市场数据库（隐藏功能）回归测试 —— 全部离线，不发任何网络请求。
 
 覆盖五件事：
-  ① 主源 + 备用源契约：Yahoo chart 为主源，其余 5 路（东财快照 / 腾讯 / 新浪 / 通达信 / 东财日K）
+  ① 主源 + 备用源契约：Yahoo chart 为主源，其余 6 路（东财快照 / 腾讯 / 新浪 / 通达信 / 东财日K / 新浪MCP日K（2026-12-27 新增末位，需 SINA_TOKEN））
      作为待命备用源；每路带镜像主机，代码映射正确，单只标的异常不拖垮整路源；
   ② 顺序故障切换（无多源交叉验证）：主源成功时备用源保持 standby 不发请求；主源整路失败或
      漏掉部分标的时，仅对缺失标的按序启用备用源兜底；
@@ -269,7 +269,7 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(m.PRIMARY_SOURCE, "yahoo")
         self.assertEqual(m.MIN_SOURCES, 1)
         self.assertEqual(m.SOURCES["yahoo"]["role"], "primary")
-        self.assertGreaterEqual(len(m.BACKUP_SOURCES), 4)
+        self.assertGreaterEqual(len(m.BACKUP_SOURCES), 5)
         for key in m.BACKUP_SOURCES:
             self.assertEqual(m.SOURCES[key]["role"], "backup")
         for key, spec in m.SOURCES.items():
@@ -372,12 +372,33 @@ class AdapterTests(unittest.TestCase):
             with self.subTest(source=key):
                 # 通达信通道不是 HTTP 源：注入假客户端（真实场景连 mootdx 主站池）
                 extra = {"client": FakeTdxClient()} if key == "tdx" else {}
-                result = fetcher(SYMBOLS, http, **extra)
+                if key == "sina_mcp":
+                    # 新浪 MCP 日K（2026-12-27 新增）：需 SINA_TOKEN + MCP 会话，
+                    # 在 sina_mcp 模块层注入会话与假日K（不走网络）；无 token 的
+                    # 整源降级由 tests/test_sina_ths_sources.py 覆盖。
+                    def _fake_bars(market, symbol, num=140, session=None, token=""):
+                        return [{"day": "2026-09-30", "open": 10.0, "high": 10.5,
+                                 "low": 9.8, "close": 10.2, "volume": 1000.0,
+                                 "amount": 1.0e6},
+                                {"day": "2026-10-01", "open": 10.2, "high": 11.0,
+                                 "low": 10.0, "close": 10.8, "volume": 1200.0,
+                                 "amount": 1.2e6}]
+                    with mock.patch.dict(os.environ, {"SINA_TOKEN": "fixture-token"}), \
+                            mock.patch("sina_mcp.open_session",
+                                       return_value=("sid-fixture", "fixture-token")), \
+                            mock.patch("sina_mcp.fetch_kline_bars",
+                                       side_effect=_fake_bars):
+                        result = fetcher(SYMBOLS, http, **extra)
+                else:
+                    result = fetcher(SYMBOLS, http, **extra)
                 self.assertEqual(result["status"], "ok")
                 self.assertTrue(result["quotes"])
                 self.assertEqual(result["key"], key)
                 if key == "tdx":       # 通达信只有沪深
                     self.assertNotIn("0700.HK", result["quotes"])
+                if key == "sina_mcp":  # MCP 日K只认 A/港个股代码映射
+                    self.assertIn("0700.HK", result["quotes"])
+                    self.assertNotIn("MSFT", result["quotes"])
 
 
 # ======================================================================
@@ -730,11 +751,13 @@ A_PREV = {"600519.SS": 1680.5, "300750.SZ": 399.8, "000001.SS": 3830.3}
 class TdxChannelTests(unittest.TestCase):
     """全部用注入的假客户端验证：不需要 mootdx / pandas / 网络。"""
 
-    def test_registry_has_six_sources_with_tdx_backup(self):
-        self.assertEqual(len(m.SOURCES), 6)
+    def test_registry_has_seven_sources_with_tdx_backup(self):
+        self.assertEqual(len(m.SOURCES), 7)   # 2026-12-27 新增 sina_mcp 末位备用源
         self.assertIn("tdx", m.SOURCES)
         self.assertEqual(m.SOURCES["tdx"]["role"], "backup")
         self.assertIn("通达信", m.SOURCES["tdx"]["label"])
+        self.assertEqual(m.SOURCES["sina_mcp"]["role"], "backup")
+        self.assertIn("新浪财经 MCP", m.SOURCES["sina_mcp"]["label"])
 
     def test_code_mapping_only_a_shares(self):
         self.assertEqual(m.tdx_code("600519.SS"), "sh600519")
@@ -884,7 +907,7 @@ class TdxChannelTests(unittest.TestCase):
                          "--dry-run", "--no-tdx", "--no-enrich"],
                         http=FixtureHttp(prices=A_PRICES, prev=A_PREV), root=root, now=DAY1)
         self.assertEqual(rc, 0)
-        self.assertIn("备用源 4 路待命", buf.getvalue())    # --no-tdx → 备用源只剩 4 路
+        self.assertIn("备用源 5 路待命", buf.getvalue())    # --no-tdx → 备用源剩 5 路（含 sina_mcp）
         self.assertNotIn("通达信", buf.getvalue())
         self.assertEqual(os.listdir(root), [])
 
@@ -1188,7 +1211,7 @@ class TdxPullIntegrationTests(TempRootCase):
         self._pull("0800", DAY1)
         with open(os.path.join(self.root, "20261001.json"), encoding="utf-8") as fh:
             doc = json.load(fh)
-        self.assertEqual(len(doc["slots"]["0800"]["sources"]), 6)
+        self.assertEqual(len(doc["slots"]["0800"]["sources"]), 7)  # 含 2026-12-27 新增 sina_mcp
         self.assertEqual(doc["slots"]["0800"]["sources"]["yahoo"]["status"], "ok")
         self.assertEqual(doc["slots"]["0800"]["sources"]["tdx"]["status"], "standby")
         quote = doc["slots"]["0800"]["quotes"]["600519.SS"]

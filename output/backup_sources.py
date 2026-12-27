@@ -271,7 +271,8 @@ DATA_LINES: Dict[str, Dict[str, Any]] = {
              "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}", True),
         ),
         "note": ("适配器 output/market_linkage.py（fetch_all）；同花顺 Key 只从环境变量读"
-                 "（HITHINK_FINANCE_API_KEY > THS_API_KEY > THS_KEY > API_KEY），没配 Key 时"
+                 "（HITHINK_FINANCE_API_KEY > THS_TOKEN > THS_API_KEY > THS_KEY > ths_token > API_KEY；"
+                 "2026-12-27 起 ths_token 为兼容别名），没配 Key 时"
                  "A股自动落到东财日K；五路全缺该栏整栏缺席，不补零、不用旧值顶替。"),
     },
     "sw_industry_index": {
