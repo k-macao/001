@@ -349,7 +349,9 @@ class SentimentFactorTests(unittest.TestCase):
                 "实时行情": pipeline._source_result("sample quote", "success", quotes={
                     "标普500": {"price": 6123.45, "change_pct": 1.25}})}
 
-    def test_sentiment_section_renders_boards_capped_in_both_themes(self):
+    def test_sentiment_section_renders_result_only_in_both_themes(self):
+        """2026-12-27 结果栏：Reddit 样本行/板块子标题/标题链接整体隐藏，
+        只出多空结论（平台样本在后台计数）；审计口径不变。"""
         data = self._reddit_data()
         with patch.object(pipeline, "AI_ANALYSIS_ENABLED", False):
             for theme in ("guizang", "pixel"):
@@ -358,30 +360,20 @@ class SentimentFactorTests(unittest.TestCase):
                     title_pin = ("TREND TRACKING" if theme == "pixel"
                                  else f"{pipeline.SECTION_TITLE_TREND}</h2>")
                     self.assertIn(title_pin, report)  # 真实栏目标题，不是页面标题
+                    self.assertIn("多空结论", report)  # 结果栏照常出结论行
                     self.assertNotIn("每日量化策略趋势跟踪线索", report)  # 旧栏目名不得回潮
                     self.assertNotIn("每日量化情绪因子", report)
                     self.assertNotIn("每日量化策略投研", report)
-                    # 板块子标题（有数据的板块）
-                    self.assertIn("r/stocks", report)
-                    self.assertIn("个股讨论", report)
-                    self.assertIn("r/wallstreetbets", report)
-                    self.assertIn("散户投机风向", report)
-                    # 无数据的板块不进正文
-                    self.assertNotIn("r/ValueInvesting", report)
-                    # 每板块样本条数上限：全量档 5 条（第 6 / 7 条被裁剪）；
-                    # 精简档（2026-09-30 起默认）每板块 2 条，但分组行必须如实
-                    # 写出「共 5 条」——折叠多少条不许静默。
-                    cap = pipeline.LITE("site_posts")
-                    self.assertIn("Stocks hot %d" % (cap - 1), report)
-                    self.assertNotIn("Stocks hot %d" % cap, report)
-                    self.assertNotIn("Stocks hot 6", report)
-                    if cap < 5:
-                        # r/stocks 有 7 条合法样本（第 8 条 javascript: 链接整体剔除）
-                        self.assertIn("热门帖样本 %d 条（共 7 条）" % cap, report)
-                    # 链接与热度保留
-                    self.assertIn("https://www.reddit.com/r/stocks/comments/s0/t0/", report)
-                    self.assertIn("100 赞", report)
-                    # 非法 URL 条目整体剔除，不注入
+                    # 图片内容隐藏：板块子标题、样本标题/链接/热度都不进正文
+                    self.assertNotIn("r/stocks", report)
+                    self.assertNotIn("个股讨论", report)
+                    self.assertNotIn("r/wallstreetbets", report)
+                    self.assertNotIn("散户投机风向", report)
+                    self.assertNotIn("Stocks hot 0", report)
+                    self.assertNotIn("https://www.reddit.com/r/stocks/comments/s0/t0/", report)
+                    self.assertNotIn("100 赞", report)
+                    self.assertNotIn("热门帖样本", report)
+                    # 非法 URL 条目不得注入（隐藏样本后自然不出现）
                     self.assertNotIn('href="javascript:', report)
                     self.assertNotIn("Unsafe", report)
                     # 审计口径：8 个基础数据源（含港股量化引擎）+ Reddit 趋势线索
@@ -559,10 +551,12 @@ class SentimentFactorTests(unittest.TestCase):
                                                   theme=theme)
                 self.assertIn("TREND TRACKING" if theme == "pixel"
                               else f"{pipeline.SECTION_TITLE_TREND}</h2>", report)
-                self.assertIn("多平台信息员", report)
-                self.assertIn("StockTwits", report)
-                self.assertIn("TradingView", report)
-                self.assertIn("交易员观点", report)
+                # 结果栏：平台名/样本标题/分组名隐藏，只出多空结论与指数
+                self.assertIn("多空结论", report)
+                self.assertNotIn("多平台信息员", report.split("数据覆盖")[0])
+                self.assertNotIn("MU · Micron Technology Inc", report)
+                self.assertNotIn("Nasdaq 100 (NQ) Analysis", report)
+                self.assertNotIn("交易员观点", report)
                 self.assertNotIn("Bogleheads", report.split("数据覆盖")[0])  # 失败平台不进正文
                 self.assertRegex(report, r"暂缺：[^<]*Reddit[^<]*Bogleheads")
                 self.assertEqual(pipeline._report_meta(report)["total_sources"], 12)  # 8 基础 + 4 平台
@@ -898,11 +892,14 @@ class HKNewsSourceTests(unittest.TestCase):
                                                       theme=theme)
                     self.assertIn("TREND TRACKING" if theme == "pixel"
                                   else f"{pipeline.SECTION_TITLE_TREND}</h2>", report)
-                    self.assertIn(f"全网新闻源头 ×{pipeline.HK_NEWS_TOTAL}", report)
-                    self.assertIn("港股相关 6 条", report)      # 汇总行 4+2
-                    self.assertIn("港股反弹，恒指收复25000点", report)
-                    self.assertIn("香港经济日报 HKET·财经", report)
-                    self.assertNotIn("Wall Street slips as yields rise", report)
+                    self.assertIn("多空结论", report)      # 结果行（后台多空计数）
+                    trend_body = report.split("数据覆盖")[0]
+                    # 图片内容隐藏：源头行/汇总行/单条标题/来源名都不进正文
+                    self.assertNotIn(f"全网新闻源头 ×{pipeline.HK_NEWS_TOTAL}", trend_body)
+                    self.assertNotIn("港股相关 6 条", trend_body)
+                    self.assertNotIn("港股反弹，恒指收复25000点", trend_body)
+                    self.assertNotIn("香港经济日报 HKET·财经", trend_body)
+                    self.assertNotIn("Wall Street slips as yields rise", trend_body)
                     # 8 个基础数据源 + 全网新闻源头（无 Reddit 键）
                     self.assertEqual(pipeline._report_meta(report)["total_sources"], 9)
         can_push, reason = pipeline.check_push_eligibility(data)
@@ -918,9 +915,11 @@ class HKNewsSourceTests(unittest.TestCase):
         data = {pipeline.HK_NEWS_SOURCE_NAME: news, "Reddit": reddit}
         with patch.object(pipeline, "AI_ANALYSIS_ENABLED", False):
             report = pipeline.generate_report(data, "2026年9月28日 · 周一", "20260928")
-        self.assertIn(f"全网新闻源头 ×{pipeline.HK_NEWS_TOTAL}", report)
-        self.assertIn("Reddit", report)
-        self.assertIn("r/stocks", report)
+        trend_body = report.split("数据覆盖")[0]
+        self.assertNotIn(f"全网新闻源头 ×{pipeline.HK_NEWS_TOTAL}", trend_body)
+        self.assertNotIn("Stocks hot 0", trend_body)
+        self.assertNotIn("r/stocks", trend_body)
+        self.assertIn("多空结论", report)
         # 8 个基础数据源 + 全网新闻源头 + Reddit
         self.assertEqual(pipeline._report_meta(report)["total_sources"], 10)
         # 审计行标签
