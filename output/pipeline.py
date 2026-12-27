@@ -133,7 +133,8 @@
       （货币/监管/扶持/财政/地产/开放/贸易/宏观数据——宏观数据含 CPI / PPI /
       社融 / 统计局 等经济数据口径），经关键词矩阵映射到行业受益/受损权重，
       汇总为 PolicyShockIndex（行业 PSI 与大盘 PSI，附规则生成的总结），并做量化趋势预判：
-      PSI 归一 50% + 政策新闻量 30% + 维度覆盖 20% 复合分，输出趋势分、政策冲击强度榜、
+      量化复合分 = 方向分（PSI 归一）× 置信度（新闻量/维度覆盖，不确定性折减），
+      另单列政策不确定性计数（经济×政策×不确定三元组）与分维度宽基贡献，输出趋势分、政策冲击强度榜、
       趋势预判信号与风险预算。官方条例、规划、办法等没有方向性触发词时按中性「政策发布」纳入；
       触发词被否定修饰时跳过；窗口内零政策/宏观新闻时栏目缺席。规则合成、非投资建议。
   13. 「A股资讯」（新浪财经滚动新闻）栏目已移除（2026-09-28 按用户要求）：不再抓取、
@@ -632,6 +633,16 @@
       概念逐行紧凑列示港股观察篮子龙头代码 + 龙头个股近 5 交易日量价（涨跌幅 /
       本周均量相对上周均量 / 周量价四象限标签，字段在轮动层 price_metrics 一次算好）；
       前 5 详细榜与后 3 对照保留并存，三十榜只列代码与一周数字、不重复五维与三策明细。
+
+  46. 政策因子逻辑优化（2026-12-27，按用户要求「逻辑合理性数据呈现优化；政治决定经济」）：
+      · 三本账分离：方向账只看归一化 PSI，力度（条数/维度覆盖）只作置信度相乘、
+        不再直接加分（收紧刷屏不再把分数往暖推）；政策不确定性（经济×政策×不确定
+        三元组命中条数，参考 Baker-Bloom-Davis EPU 与 CAPE-ERC/cape-newsindex 口径）
+        单列展示并折减置信度；
+      · 宏观数据维度不再写死偏暖：标题带明确方向词（回升/走高 vs 回落/下滑等）
+        才按对应方向计权，双向或无方向词只计覆盖不计权；
+      · 呈现新增「传导链」行（官方发布 → 主政策工具 → 宽基 PSI → 行业分化）与
+        分维度宽基贡献、每条平均冲击，PSI 原始值口径不变（下游定调引用兼容）。
 
 退出码约定：
   0 = 正常完成（含 --no-push / --dry-run 等有意的跳过，或检验未通过但告警已送达）；
@@ -13923,15 +13934,22 @@ _POLICY_DIMENSIONS = [
      "triggers": ["实体清单", "出口管制", "加征", "关税", "制裁",
                   "断供", "關稅", "斷供", "實體清單"],
      "needs_industry": True, "weight": -2, "broad_weight": -1},
-    # 宏观数据（2026-09-09 增补）：CPI / PPI / 社融 / 统计局等经济数据口径。
-    # 规则启发式：按“数据温和向好”统一计中性偏暖（CPI 回升利多消费与再通胀链、
-    # PPI 涨幅扩大利多上游资源），方向细分留给后续增强；触发词同样受否定修饰保护。
+    # 宏观数据（2026-09-09 增补；2026-12-27 改方向计权）：CPI / PPI / 社融 /
+    # 统计局等经济数据口径。标题带明确方向词才按对应方向计权（回升/走高类偏暖、
+    # 回落/下滑类偏冷）；双向或无方向词只计维度覆盖、不计权（不再写死偏暖）。
+    # 触发词同样受否定修饰保护。
     {"id": "macro", "label": "宏观数据",
      "triggers": ["CPI", "PPI", "PMI", "社融", "M2", "GDP", "新增信贷",
                   "新增人民币贷款", "社会消费品零售总额", "工业增加值",
                   "统计局", "经济数据", "宏观数据", "通胀", "物价", "通脹"],
-     "weights": {"大盘": +1, "消费": +1, "有色金属": +1,
-                 "煤炭能源": +1, "钢铁化工": +1}},
+     "weights_up": {"大盘": +1, "消费": +1, "有色金属": +1,
+                    "煤炭能源": +1, "钢铁化工": +1},
+     "weights_down": {"大盘": -1, "消费": -1, "有色金属": -1,
+                      "煤炭能源": -1, "钢铁化工": -1},
+     "up_words": ["回升", "走高", "增长", "上升", "扩张", "改善", "向好",
+                  "超预期", "涨幅扩大", "增速加快"],
+     "down_words": ["回落", "下滑", "下降", "收缩", "放缓", "转弱", "承压",
+                    "低于预期", "增速放缓", "萎缩"]},
 ]
 
 # 官方列表里的条例、规划、办法等本身就是政策信息，但标题不一定含有「扶持」或
@@ -13997,8 +14015,58 @@ def _match_policy_industries(title):
     return found
 
 
+_POLICY_UNCERTAINTY_GROUPS = (
+    # 经济 × 政策 × 不确定 三元组（参考 Baker-Bloom-Davis EPU 口径与
+    # CAPE-ERC/cape-newsindex 的关键词组方法；本地词表、只数标题）。
+    ("经济", ("经济", "增长", "市场", "企业", "就业", "消费", "投资", "金融", "财政", "货币")),
+    ("政策", ("政策", "国务院", "发改委", "央行", "财政部", "证监会", "银保监", "工信部", "商务部", "调控", "改革")),
+    ("不确定", ("不确定", "uncertainty", "变数", "未定", "待定", "悬念", "尚不明朗", "扑朔迷离", "摇摆")),
+)
+
+
+def _policy_uncertainty_hit(title):
+    """政策不确定性标题：经济、政策、不确定三组词同时命中才计（缺一不计）。"""
+    text = str(title or "")
+    return all(any(word in text for word in group)
+               for _name, group in _POLICY_UNCERTAINTY_GROUPS)
+
+
+def _policy_macro_pairs(dim, title):
+    """宏观数据方向配对：单向方向词 → 对应权重；双向/无方向 → 只计覆盖不计权。"""
+    text = str(title or "")
+    up = [w for w in (dim.get("up_words") or []) if w in text]
+    down = [w for w in (dim.get("down_words") or []) if w in text]
+    if up and not down:
+        return list((dim.get("weights_up") or {}).items())
+    if down and not up:
+        return list((dim.get("weights_down") or {}).items())
+    return []
+
+
+def _policy_chain_text(res):
+    """传导链一行（政治信号 → 政策工具 → 宽基方向 → 行业分化），纯转述同源字段。"""
+    bits = []
+    if res.get("official_n"):
+        bits.append(f"官方发布 {res['official_n']} 条")
+    dims_sorted = sorted((res.get("dim_counts") or {}).items(),
+                         key=lambda kv: (-kv[1], kv[0]))
+    if dims_sorted:
+        bits.append("主工具 " + "、".join(f"{k}×{v}" for k, v in dims_sorted[:2]))
+    bits.append(f"宽基 PSI {res.get('broad_score', 0):+d}（{res.get('broad_label') or '中性'}）")
+    winners = [str(w.get("name") or "") for w in (res.get("winners") or [])[:2] if w.get("name")]
+    losers = [str(w.get("name") or "") for w in (res.get("losers") or [])[:2] if w.get("name")]
+    seg = []
+    if winners:
+        seg.append("受益 " + "、".join(winners))
+    if losers:
+        seg.append("承压 " + "、".join(losers))
+    if seg:
+        bits.append(" · ".join(seg))
+    return " → ".join(bits)
+
+
 def _policy_summary(policy_n, total_n, dim_counts, broad_score, broad_label,
-                    winners, losers, official_n=0):
+                    winners, losers, official_n=0, uncertainty_n=0):
     """规则生成的政策总结（纯数据转述，无伪造）。"""
     if policy_n == 0:
         return "窗口内未检出显著政策新闻。"
@@ -14011,6 +14079,8 @@ def _policy_summary(policy_n, total_n, dim_counts, broad_score, broad_label,
              f"大盘政策冲击指数 PSI {broad_score:+d}（{broad_label}）。"]
     if official_n:
         parts.append(f"其中中国政府网官方发布 {official_n} 条。")
+    if uncertainty_n:
+        parts.append(f"政策不确定性相关 {uncertainty_n} 条单列计数、不混入 PSI 方向。")
     if winners:
         parts.append("受益居前：" + "、".join(
             f'{w["name"]}{w["score"]:+d}（{w["count"]}条）' for w in winners[:3]) + "。")
@@ -14075,8 +14145,9 @@ def build_policy_factor(data, date_str=None, news_corpus=None):
     直接发布的条目带 official=True、官方原文 URL；即使没有方向性触发词也按
     「政策发布」中性维度纳入。窗口内零政策/宏观新闻时 available=False，栏目缺席。
 
-    量化趋势预判（2026-09-29 升级）：在 PSI 基础上做量化复合分：
-    PSI 归一 50% + 政策新闻量 30% + 维度覆盖 20%，输出趋势分、强度榜与预判信号。
+    量化趋势预判（2026-09-29 升级；2026-12-27 三本账分离）：方向分 = PSI 归一
+    （broad/2 截断 ±3），置信度 = 条数与维度覆盖构成（0.4–1.0）× 不确定性折减系数，
+    复合分 = 方向分 × 置信度——力度只决定可信程度，不再直接加分。
     """
     anchor_dt = _factor_anchor_dt(date_str) if date_str else datetime.now(CST)
     anchor_date = anchor_dt.strftime("%Y-%m-%d")
@@ -14098,7 +14169,9 @@ def build_policy_factor(data, date_str=None, news_corpus=None):
     broad_score = 0
     broad_count = 0
     dim_counts = {}
+    dim_broad = {}
     official_n = 0
+    uncertainty_n = 0
     policy_heads = []
     for head in headlines:
         title = head["title"]
@@ -14110,6 +14183,9 @@ def build_policy_factor(data, date_str=None, news_corpus=None):
         if not hit_dims and head.get("official"):
             hit_dims.append(_OFFICIAL_POLICY_DIMENSION)
         if not hit_dims:
+            # 未命中政策维度但标题含政策不确定性三元组：只数不确定性、不进 PSI。
+            if _policy_uncertainty_hit(title):
+                uncertainty_n += 1
             continue
         head_industries = []
         head_net = 0
@@ -14119,6 +14195,8 @@ def build_policy_factor(data, date_str=None, news_corpus=None):
             dim_counts[dim["label"]] = dim_counts.get(dim["label"], 0) + 1
             if "weights" in dim:
                 pairs = list(dim["weights"].items())
+            elif "weights_up" in dim:
+                pairs = _policy_macro_pairs(dim, title)
             else:
                 mentioned = _match_policy_industries(title)
                 if mentioned:
@@ -14130,6 +14208,7 @@ def build_policy_factor(data, date_str=None, news_corpus=None):
                 if ind == "大盘":
                     broad_score += w
                     broad_count += 1
+                    dim_broad[dim["label"]] = dim_broad.get(dim["label"], 0) + w
                 else:
                     slot = industry_scores.setdefault(
                         ind, {"score": 0, "count": 0, "dims": set()})
@@ -14138,6 +14217,9 @@ def build_policy_factor(data, date_str=None, news_corpus=None):
                     slot["dims"].add(dim["label"])
                     if ind not in head_industries:
                         head_industries.append(ind)
+        if _policy_uncertainty_hit(title):
+            # 命中政策维度且含不确定性词：PSI 已计方向，另计不确定性折减置信度。
+            uncertainty_n += 1
         item_date = (head.get("date") or "")[:10]
         is_official = bool(head.get("official"))
         if is_official:
@@ -14164,12 +14246,17 @@ def build_policy_factor(data, date_str=None, news_corpus=None):
                     key=lambda s: (s["score"], s["name"]))[:POLICY_DISPLAY_INDUSTRIES]
     broad_label = "偏暖" if broad_score > 0 else ("偏冷" if broad_score < 0 else "中性")
     summary = _policy_summary(len(policy_heads), len(headlines), dim_counts,
-                              broad_score, broad_label, winners, losers, official_n)
-    # —— 量化趋势预判：PSI归一50% + 新闻量30% + 维度覆盖20% ——
-    psi_z = max(-3, min(3, broad_score / 2.0))
-    news_score = min(2, len(policy_heads) / 3.0)
-    dim_score = min(2, len(dim_counts) / 2.0)
-    quant_composite = round(0.5 * psi_z + 0.3 * news_score + 0.2 * dim_score, 2)
+                              broad_score, broad_label, winners, losers, official_n,
+                              uncertainty_n=uncertainty_n)
+    # —— 量化趋势预判（三本账分离，2026-12-27）：方向分只看 PSI 归一；
+    # 条数/维度覆盖只进置信度相乘，不确定性越高置信度折减越多。——
+    psi_norm = max(-3.0, min(3.0, broad_score / 2.0))
+    broad_per_head = round(broad_score / len(policy_heads), 3) if policy_heads else 0.0
+    uncertainty_ratio = round(uncertainty_n / len(policy_heads), 3) if policy_heads else 0.0
+    confidence = 0.4 + 0.3 * min(1.0, len(policy_heads) / 6.0) \
+        + 0.3 * min(1.0, len(dim_counts) / 4.0)
+    confidence = round(max(0.05, min(1.0, confidence * (1.0 - 0.3 * uncertainty_ratio))), 3)
+    quant_composite = round(psi_norm * confidence, 2)
     if quant_composite > 1.2:
         quant_trend = "强势趋暖"
         quant_signal = "趋势预判·积极布局"
@@ -14191,10 +14278,9 @@ def build_policy_factor(data, date_str=None, news_corpus=None):
         quant_signal += "（量能背离·谨慎）"
     quant_industries = []
     for s in industries:
-        s_psi_z = max(-3, min(3, s["score"] / 2.0))
-        s_news = min(2, s["count"] / 2.0)
-        s_dim = min(2, len(s["dims"]) / 1.5)
-        s_composite = round(0.6 * s_psi_z + 0.3 * s_news + 0.1 * s_dim, 2)
+        s_dir = max(-3.0, min(3.0, s["score"] / 2.0))
+        s_conf = 0.4 + 0.3 * min(1.0, s["count"] / 3.0) + 0.3 * min(1.0, len(s["dims"]) / 2.0)
+        s_composite = round(s_dir * s_conf, 2)
         if s_composite > 1.2:
             s_trend = "强势"
         elif s_composite > 0.5:
@@ -14241,6 +14327,12 @@ def build_policy_factor(data, date_str=None, news_corpus=None):
         "quant_signal": quant_signal,
         "quant_risk": quant_risk,
         "quant_industries": quant_industries,
+        "psi_norm": round(psi_norm, 3),
+        "broad_per_head": broad_per_head,
+        "confidence": confidence,
+        "uncertainty_n": uncertainty_n,
+        "uncertainty_ratio": uncertainty_ratio,
+        "dim_broad": {k: v for k, v in dim_broad.items() if v},
     }
 
 def build_daily_quant_policy(data, date_str=None, news_corpus=None):
@@ -14292,23 +14384,34 @@ def _pixel_policy_block(res):
         f'</td></tr></table>')
     dims_line = " · ".join(f"{k}×{v}" for k, v in sorted(
         res["dim_counts"].items(), key=lambda kv: (-kv[1], kv[0]))) or "—"
+    broad_head = (f'PSI <b style="color:{color};">{res["broad_score"]:+d}</b>'
+                  f'（{res["broad_count"]}次映射 · {res["broad_label"]}）')
+    if res.get("broad_per_head") is not None:
+        broad_head += f'（每条均 {res["broad_per_head"]:+.2f}）'
     head = _mini_table([
         ("政策新闻", f'{res["policy_n"]} 条（占近 {res.get("window_days") or POLICY_WINDOW_DAYS} 日窗口资讯 '
                      f'{res["policy_n"]}/{res["total_headlines"]}）'),
-        ("大盘冲击", f'PSI <b style="color:{color};">{res["broad_score"]:+d}</b>'
-                     f'（{res["broad_count"]}次映射 · {res["broad_label"]}）'),
+        ("大盘冲击", broad_head),
         ("覆盖维度", _esc(dims_line)),
+        ("传导链", _esc(_policy_chain_text(res))),
     ])
     if res.get("official_n"):
         head += _mini_table([("官方来源", f'中国政府网官方发布 {res["official_n"]} 条')])
     quant_composite = res.get("quant_composite")
     if quant_composite is not None:
+        quant_txt = f'<b style="color:{color};">{quant_composite:+.2f}</b> · {_esc(res.get("quant_trend") or "—")}'
+        if res.get("psi_norm") is not None and res.get("confidence") is not None:
+            quant_txt += f'（方向 {res["psi_norm"]:+.2f} × 置信度 {res["confidence"]:.2f}）'
         head += _mini_table([
-            ("量化趋势分", f'<b style="color:{color};">{quant_composite:+.2f}</b> · {_esc(res.get("quant_trend") or "—")}'),
+            ("量化趋势分", quant_txt),
             ("趋势预判信号", f'<b style="color:{color};">{_esc(res.get("quant_signal") or "—")}</b>'),
         ])
         if res.get("quant_risk"):
             head += _mini_table([("风险预算", _esc(res["quant_risk"]))])
+    if res.get("uncertainty_n"):
+        head += _mini_table([("政策不确定性",
+                              f'{res["uncertainty_n"]} 条（占政策条 {res.get("uncertainty_ratio", 0):.0%}，'
+                              f'已折减置信度、不混入 PSI 方向）')])
     board = []
     quant_inds = res.get("quant_industries") or []
     if quant_inds:
@@ -14354,7 +14457,7 @@ def _pixel_policy_block(res):
             f'＋其余 {more} 条已计入指数（仅展示前 {POLICY_DISPLAY_HEADLINES} 条）</div>')
     body = head + (_mini_table(board) if board else "") + "".join(rows)
     note = _note(f"政策因子口径：近 {res.get('window_days') or POLICY_WINDOW_DAYS} 日窗口标题 → 政策维度触发词命中 → "
-                 "关键词矩阵映射行业权重 → 汇总PSI + 量化复合分(PSI50%+新闻量30%+维度20%)；触发词被否定修饰时跳过；"
+                 "关键词矩阵映射行业权重 → 汇总PSI + 量化复合分(方向分PSI归一×置信度,条数/维度只进置信度,不确定性单列折减)；触发词被否定修饰时跳过；"
                  "逐条按日期新→旧排列（同日按净影响强弱） // RULESET v3 // 非投资建议")
     return summary_html + _pixel_panel("QUANT POLICY // 政策因子趋势预判·量化强度", body, color, icon) + note
 
@@ -14369,17 +14472,33 @@ def gz_policy_block(res):
     else:
         dims_line = " · ".join(f"{k}×{v}" for k, v in dims_sorted) or "—"
     window = res.get("window_days") or POLICY_WINDOW_DAYS
+    broad_txt = f'PSI {res["broad_score"]:+d} · {_esc(res["broad_label"])}'
+    if res.get("broad_per_head") is not None:
+        broad_txt += f'（每条均 {res["broad_per_head"]:+.2f}）'
     pairs = [
-        ("大盘冲击", f'PSI {res["broad_score"]:+d} · {_esc(res["broad_label"])}'),
+        ("大盘冲击", broad_txt),
         ("政策新闻", f'{res["policy_n"]} 条（近 {window} 日）'
                      + (f'，其中政府网官方 {res["official_n"]} 条' if res.get("official_n") else "")),
         ("覆盖维度", _esc(dims_line)),
+        ("传导链", _esc(_policy_chain_text(res))),
     ]
+    dim_broad = res.get("dim_broad") or {}
+    if not PLAIN() and dim_broad:
+        contrib = sorted(dim_broad.items(), key=lambda kv: (-abs(kv[1]), kv[0]))
+        pairs.append(("维度贡献（宽基）",
+                      _esc("、".join(f"{k}{v:+d}" for k, v in contrib))))
     if res.get("quant_composite") is not None:
-        pairs.append(("量化趋势分", f'{res["quant_composite"]:+.2f} · {_esc(res.get("quant_trend") or "—")}'))
+        quant_txt = f'{res["quant_composite"]:+.2f} · {_esc(res.get("quant_trend") or "—")}'
+        if res.get("psi_norm") is not None and res.get("confidence") is not None:
+            quant_txt += f'（方向 {res["psi_norm"]:+.2f} × 置信度 {res["confidence"]:.2f}）'
+        pairs.append(("量化趋势分", quant_txt))
         pairs.append(("趋势预判信号", _esc(res.get("quant_signal") or "—")))
         if res.get("quant_risk"):
             pairs.append(("风险预算", _esc(res["quant_risk"])))
+    if res.get("uncertainty_n"):
+        pairs.append(("政策不确定性",
+                      f'{res["uncertainty_n"]} 条（占政策条 {res.get("uncertainty_ratio", 0):.0%}，'
+                      f'已折减置信度、不混入 PSI 方向）'))
     out = [gz_kv_table(pairs)]
     board = []
     quant_inds = res.get("quant_industries") or []

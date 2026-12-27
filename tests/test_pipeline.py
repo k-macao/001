@@ -2550,6 +2550,60 @@ class PolicyFactorTests(unittest.TestCase):
         self.assertIn("有色金属", names)           # PPI 涨幅扩大利多上游资源
         self.assertIn("政策及宏观数据类新闻 1 条", res["summary"])
 
+    def test_macro_direction_down_and_neutral(self):
+        # 宏观维度方向计权：回落/下滑 → 偏冷；无方向词 → 只计覆盖不计权
+        down = pipeline.build_policy_factor(self._minimal_data(
+            ["国家统计局：CPI回落 PPI下降"]), "20260802")
+        self.assertEqual(down["dim_counts"], {"宏观数据": 1})
+        self.assertEqual(down["broad_score"], -1)
+        self.assertEqual(down["dim_broad"], {"宏观数据": -1})
+        neutral = pipeline.build_policy_factor(self._minimal_data(
+            ["统计局公布CPI和PPI数据"]), "20260802")
+        self.assertEqual(neutral["dim_counts"], {"宏观数据": 1})
+        self.assertEqual(neutral["broad_score"], 0)  # 无方向词不再写死偏暖
+        self.assertEqual(neutral["dim_broad"], {})
+
+    def test_three_ledgers_separate_direction_from_volume(self):
+        # 三本账分离：收紧刷屏（多条冷向）不应被新闻量往暖推；
+        # 复合分 = 方向分 × 置信度，方向为负时复合分必为负
+        res = pipeline.build_policy_factor(self._minimal_data([
+            "央行降准0.5个百分点释放长期资金", "美联储释放降息信号",
+            "央行收紧流动性 加息预期升温", "监管收紧 罚单频发 整顿市场秩序",
+            "贸易壁垒加征关税 出口管制升级"]), "20260802")
+        self.assertIn("psi_norm", res)
+        self.assertIn("confidence", res)
+        self.assertIn("broad_per_head", res)
+        self.assertEqual(res["broad_score"], 0)
+        self.assertEqual(res["quant_composite"], 0.0)
+        self.assertEqual(res["psi_norm"], 0.0)
+        self.assertGreater(res["confidence"], 0)
+        self.assertLessEqual(res["confidence"], 1.0)
+        # 单条宽松 → 方向为正、复合分同向
+        warm = pipeline.build_policy_factor(self._minimal_data(
+            ["央行宣布降准0.5个百分点释放长期资金"]), "20260802")
+        self.assertGreater(warm["quant_composite"], 0)
+        self.assertEqual(warm["broad_per_head"], 1.0)
+
+    def test_policy_uncertainty_counted_separately(self):
+        # EPU 式三元组（经济×政策×不确定）：单列计数并折减置信度，不混入 PSI 方向
+        res = pipeline.build_policy_factor(self._minimal_data([
+            "经济政策走向仍不确定 市场观望情绪浓",
+            "央行降息利好证券地产链"]), "20260802")
+        self.assertEqual(res["uncertainty_n"], 1)
+        self.assertEqual(res["policy_n"], 1)  # 不确定性标题未命中维度时不进 PSI
+        self.assertEqual(res["uncertainty_ratio"], 1.0)
+        self.assertIn("不确定性", res["summary"])
+        self.assertTrue(pipeline._policy_uncertainty_hit("经济政策不确定"))
+        self.assertFalse(pipeline._policy_uncertainty_hit("央行降息"))
+        self.assertFalse(pipeline._policy_uncertainty_hit("经济增长向好"))
+
+    def test_policy_chain_text(self):
+        res = pipeline.build_policy_factor(self._policy_data(), "20260802")
+        chain = pipeline._policy_chain_text(res)
+        self.assertIn("宽基 PSI +2", chain)
+        self.assertIn("主工具", chain)
+        self.assertIn("受益", chain)
+
     def test_pixel_renders_policy_in_analysis_group(self):
         html = pipeline.generate_report(
             self._policy_data(), "2026年8月2日 · 周日", "20260802", theme="pixel")
