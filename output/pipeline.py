@@ -688,6 +688,20 @@
       · 本栏不再加栏首「AI帮你提鲜」解说与「⌁ AI 研判」行（两者均复述源头扫描
         过程数），正文只出结果表；_trend_section_stats / 逐栏研判生成器保留休眠。
 
+  50. 前置数据检查（2026-12-27 按用户要求「全部数据检查正确性和完整性；API 先，
+      再抓取，多个免费兜底」）：
+      · collect_all_data 尾部（渲染/推送前）跑独立模块 output/data_quality.py
+        全量质检——完整性（核心八源键在否、status=success、载荷非空）与正确性
+        （价格>0、|涨跌幅|≤60%、成交额/家数非负、数值可解析非 NaN/Inf、日期可
+        解析不来自未来、链接只允许 http/https），新鲜度复用 freshness_checker
+        阈值；结果存 data["_data_quality"]，总结「数据覆盖」旁出一行「数据检查」；
+      · 有错误也不阻塞推送（沿用组级降级永不阻塞口径），但每源问题在采集日志
+        逐源打印；质检自身异常降级为一行警告；OCTOPUS_DATA_QUALITY=0 可关；
+      · 取数顺序总则（backup_sources 注册表守护）：API / RSS-Atom 等结构化源
+        （feed/api 两类）优先、页面抓取（scrape）垫底，每条数据线 1 主源 +
+        2 个免费备用源，顺序与分类由 backup_sources.candidate_kinds() 标注、
+        tests.test_data_quality 守护。
+
 退出码约定：
   0 = 正常完成（含 --no-push / --dry-run 等有意的跳过，或检验未通过但告警已送达）；
   1 = 应当推送却失败，或用法错误。
@@ -765,6 +779,7 @@ import octopus_lexicon as _lex  # noqa: E402  # 🦐 活鲜词库（AI帮你提�
 import hk_seven_day as _hk7  # noqa: E402
 import jev_bridge as _jev  # noqa: E402
 import freshness_checker as _freshness  # noqa: E402
+import data_quality as _quality  # noqa: E402  # 🧪 前置数据检查（正确性+完整性，渲染/推送前）
 import backup_sources as _backup  # noqa: E402
 import dedup as _dedup  # noqa: E402
 import shiquan_poem as _shiquan  # noqa: E402  # 📜 诗泉（palemoky/chinese-poetry-api）卷首随机一首古诗词
@@ -6737,6 +6752,27 @@ def collect_all_data():
         print(f"  ⚠️ 新鲜度检查失败: {exc}")
         data["_freshness"] = {"error": str(exc), "total": 0, "fresh": 0, "stale": 0, "unavailable": 0, "summary": f"检查失败: {exc}"}
 
+    # 🧪 前置数据检查（2026-12-27 按用户要求）：渲染/推送前全量核对全部数据源的
+    # 正确性（值域/日期/链接）与完整性（核心源在否、success、载荷非空）。
+    # 只报告、不阻塞推送（组级降级口径）；质检本身异常降级为一行警告。
+    # OCTOPUS_DATA_QUALITY=0 关闭（关闭时不写入 _data_quality，总结「数据检查」行自动跳过）。
+    if str(os.environ.get("OCTOPUS_DATA_QUALITY", "1")).strip().lower() not in ("0", "false", "no"):
+        print("\n🧪 正在检查全部数据正确性与完整性...")
+        try:
+            data["_data_quality"] = _quality.check_all(data)
+            print("  " + data["_data_quality"]["summary"])
+            for _d in sorted(data["_data_quality"]["details"], key=lambda x: x["source"]):
+                _bad = [i for i in _d["issues"] if i["level"] == "error"]
+                _warns = [i for i in _d["issues"] if i["level"] != "error"]
+                if _bad:
+                    print(f"     ❌ {_d['source']}：{len(_bad)} 项错误，"
+                          + "；".join(i["detail"] for i in _bad[:3]))
+                elif _warns:
+                    print(f"     ⚠️ {_d['source']}：{len(_warns)} 项警告，"
+                          + "；".join(i["detail"] for i in _warns[:3]))
+        except Exception as _exc:  # pragma: no cover - 质检异常不得拖垮日报
+            print(f"  ⚠️ 前置数据检查异常（已跳过，不影响推送）：{type(_exc).__name__}")
+
     # === 新增：跨栏目 70% 相似度去重合并 ===
     print("\n🔍 正在执行跨栏目去重合并（相似度阈值 70%）...")
     try:
@@ -9250,7 +9286,8 @@ def _ths_dragon_tail(kit, ths_res):
 
 
 def _summary_pairs(ai_result, pan, policy, source_items, today_n, total, quant=None,
-                   backup_events=None, media_risk=None, sina_events=None):
+                   backup_events=None, media_risk=None, sina_events=None,
+                   quality_summary=None):
     """前置盘点：结论回顾 → 模型校准与预测追踪 → 明日关注 → 风险 → 数据覆盖。"""
     pairs = []
     if quant and quant.get("available"):
@@ -9340,6 +9377,14 @@ def _summary_pairs(ai_result, pan, policy, source_items, today_n, total, quant=N
     # 2026-12-01「【推演】七日走势」整栏删除：原栏内 AI 七日港股（hk7）的 Jev 端点名点
     # 随数据线停止接入而移除（hk7 不再进 source_items，数据覆盖不再点名这一路）。
     pairs.append(("数据覆盖", _esc(cover)))
+    # 🧪 前置数据检查一行（2026-12-27，用户要求「全部数据检查正确性和完整性」）：
+    # 完整性=核心源在否/载荷非空，正确性=价格·涨跌幅·成交额家数值域+日期+链接 scheme；
+    # 质检关闭（OCTOPUS_DATA_QUALITY=0）时 quality_summary 为空 → 不出此行。
+    if quality_summary:
+        _qs = str(quality_summary)
+        if _qs.startswith("数据检查"):
+            _qs = _qs[len("数据检查"):].lstrip("：: ")
+        pairs.append(("数据检查", _esc(_qs)))
     # 每条数据线 1 主源 + 2 备用源：本次哪几路由备用源顶上，读者需要知道数据来自哪一路。
     # 入门版也保留：只在备用源真被启用时出现一行，属于「数据从哪来」的底线披露，不算过程文字。
     if backup_events:
@@ -11559,7 +11604,8 @@ def _collect_report_parts(data, kit, sentiment_history=None, date_str=None,
     summary = _summary_pairs(ai_result, pan, policy, source_items, today_n, total,
                              quant=quant, media_risk=None,
                              backup_events=(data.get("_backup_info") or {}).get("events"),
-                             sina_events=((sina_res.get("groups") or {}).get("events") or {}).get("items"))
+                             sina_events=((sina_res.get("groups") or {}).get("events") or {}).get("items"),
+                             quality_summary=(data.get("_data_quality") or {}).get("summary"))
     blocks["SUMMARY"] = ("SUMMARY", SECTION_TITLE_SUMMARY, kit.kv(summary), "", "")
 
     # 栏目顺序固定为：（速查卡在下方插到风浪预警之后）→ ①发生了什么 → ②传播得怎么样 → ③可能会怎样 → ④我们该怎么办 → 总结；
