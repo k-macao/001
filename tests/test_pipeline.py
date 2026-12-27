@@ -2733,10 +2733,12 @@ class SectionReadingOrderTests(unittest.TestCase):
                     "items": [
                         {"name": "人工智能", "overall_score": 74.2,
                          "vp": {"label": "趋势上行", "vol_ratio": 1.0, "leader": {
-                             "code": "00992", "name": "联想集团", "vp_tag": "平稳"}}},
+                             "code": "00992", "name": "联想集团", "vp_tag": "平稳",
+                             "ret_5": 2.6, "vol5_ratio": 1.2, "vp_week_tag": "上涨"}}},
                         {"name": "半导体", "overall_score": 56.4,
                          "vp": {"label": "趋势上行", "vol_ratio": 1.0, "leader": {
-                             "code": "01347", "name": "华虹半导体", "vp_tag": "平稳"}}},
+                             "code": "01347", "name": "华虹半导体", "vp_tag": "平稳",
+                             "ret_5": 1.4, "vol5_ratio": 0.9, "vp_week_tag": "缩量横盘"}}},
                     ]})
         return data
 
