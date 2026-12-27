@@ -440,6 +440,110 @@ class VolumePriceStructureTests(unittest.TestCase):
         self.assertEqual(rotation._sector_vp_structure([])["leader"], None)
         self.assertIsNone(rotation._sector_vp_structure([])["label"])
 
+    def _bars_week(self, *, growth, last5_vol, prev5_vol, n=130):
+        bars = _bars(n)
+        price = 100.0
+        for i, bar in enumerate(bars):
+            bar["close"] = price
+            if i >= n - 5:
+                bar["volume"] = last5_vol
+            elif i >= n - 10:
+                bar["volume"] = prev5_vol
+            else:
+                bar["volume"] = 1000.0
+            price *= (1 + growth)
+        return bars
+
+    def test_week_metrics_volume_up_week(self):
+        m = rotation.price_metrics(self._bars_week(growth=0.01, last5_vol=2000.0, prev5_vol=1000.0))
+        self.assertAlmostEqual(m["ret_5"], 5.10, places=1)
+        self.assertEqual(m["vol5_ratio"], 2.0)
+        self.assertEqual(m["vp_week_tag"], "放量上涨")
+
+    def test_week_metrics_shrink_down_week(self):
+        m = rotation.price_metrics(self._bars_week(growth=-0.01, last5_vol=500.0, prev5_vol=1000.0))
+        self.assertLess(m["ret_5"], -2.0)
+        self.assertEqual(m["vol5_ratio"], 0.5)
+        self.assertEqual(m["vp_week_tag"], "缩量回调")
+
+    def test_week_metrics_missing_volume_is_unknown(self):
+        bars = self._bars_week(growth=0.01, last5_vol=2000.0, prev5_vol=1000.0)
+        for bar in bars:
+            bar["volume"] = None
+        m = rotation.price_metrics(bars)
+        self.assertIsNone(m["vol5_ratio"])
+        self.assertIsNone(m["vp_week_tag"], "无成交量时周量价必须缺席，不拿日线标签冒充")
+
+    def test_leader_carries_week_fields(self):
+        strong = rotation.price_metrics(
+            self._bars_week(growth=0.008, last5_vol=2600.0, prev5_vol=1000.0))
+        strong.update({"code": "00700", "name": "腾讯控股"})
+        vp = rotation._sector_vp_structure([strong])
+        leader = vp["leader"]
+        self.assertEqual(leader["code"], "00700")
+        self.assertIsNotNone(leader["ret_5"])
+        self.assertEqual(leader["vol5_ratio"], 2.6)
+        self.assertEqual(leader["vp_week_tag"], "放量上涨")
+
+
+class SectorLeaderWeekTableTests(unittest.TestCase):
+    """板块轮动栏「三十龙头 · 一周量价」：前30截断、周字段列示、缺数据如实标注。"""
+
+    def _item(self, i, leader_code=None):
+        leader = None
+        if leader_code is not False:
+            leader = {"code": leader_code or f"{700 + i:05d}", "name": f"龙头股{i}",
+                      "vp_tag": "放量上涨", "ret_5": round(i - 17.34, 1),
+                      "vol5_ratio": 1.8, "vp_week_tag": "放量上涨" if i <= 15 else "缩量回调"}
+        return {"name": f"概念{i:02d}", "overall_score": round(100.0 - i, 1), "rank": i,
+                "score_label": "强势", "mapped_stocks": [{"code": "00700", "name": "腾讯控股"}],
+                "vp": {"label": "放量上攻", "vol_ratio": 2.8, "leader": leader}}
+
+    def _source(self, items):
+        return pipeline._source_result(
+            pipeline.SECTOR_ROTATION_SOURCE_NAME, "success", is_today=True,
+            content_date="2026-12-27",
+            result={"concept_total": 68, "mapped_total": 41, "unmapped_total": 27,
+                    "scored_total": len(items), "items": items})
+
+    def test_top30_table_lists_30_and_cuts_31st(self):
+        items = [self._item(i) for i in range(1, 36)]
+        with patch.object(pipeline, "NOTES_REQUESTED", True):
+            html = pipeline._render_sector_rotation(self._source(items), pipeline.GUIZANG_KIT)
+        self.assertIn("三十龙头 · 一周量价", html)
+        self.assertIn("00730", html)          # 第 30 名龙头在榜
+        self.assertNotIn("00731", html)       # 第 31 名不许进榜
+        self.assertIn("量能×1.8", html)
+        self.assertIn("放量上涨", html)
+        # 前 5 详细榜保留并存（综合分靠前 + 篮子名单）
+        self.assertIn("综合分靠前", html)
+        self.assertIn("港股观察篮子", html)
+        # 口径说明如实写明三十榜与前5详细榜的分工
+        self.assertIn("列综合分前 30", html)
+
+    def test_fewer_than_30_lists_all_scored(self):
+        items = [self._item(i) for i in range(1, 4)]
+        with patch.object(pipeline, "NOTES_REQUESTED", True):
+            html = pipeline._render_sector_rotation(self._source(items), pipeline.GUIZANG_KIT)
+        self.assertIn("00701", html)
+        self.assertIn("00703", html)
+        self.assertIn("不足 30 个则全列", html)
+
+    def test_missing_leader_and_missing_week_data_are_labeled(self):
+        items = [self._item(1, leader_code=False),
+                 self._item(2)]
+        items[1]["vp"]["leader"].update({"ret_5": None, "vol5_ratio": None, "vp_week_tag": None})
+        html = pipeline._render_sector_rotation(self._source(items), pipeline.GUIZANG_KIT)
+        self.assertIn("篮子龙头数据不足", html)
+        self.assertIn("一周数据不足", html)
+
+    def test_table_present_in_plain_mode(self):
+        items = [self._item(i) for i in range(1, 6)]
+        with patch.object(pipeline, "NOTES_REQUESTED", False):
+            html = pipeline._render_sector_rotation(self._source(items), pipeline.GUIZANG_KIT)
+        self.assertIn("三十龙头 · 一周量价", html)
+        self.assertIn("00705", html)
+
 
 if __name__ == "__main__":
     unittest.main()

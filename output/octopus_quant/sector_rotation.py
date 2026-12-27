@@ -14,6 +14,7 @@
 - 量价结构：Stock-Fund/XCrawler README 的量比口径（量比＝当日量÷前 5 日均量；
   ≥2.5 明显放量、5–10 剧烈放量；放量 >1.5× 基准、缩量 <0.7× 基准；量价背离定义）；
   仅作概念/阈值参考，分类与龙头选取为本地确定性实现（2026-12-26）。
+  2026-12-27 新增一周量价（ret_5 / 本周均量÷上周均量 / 周四象限标签）供「三十龙头」榜列示。
 """
 from __future__ import annotations
 
@@ -42,6 +43,9 @@ EVENT_WINDOW_HOURS = 72
 VP_VOL_UP = 1.5        # 量比 ≥1.5 视为放量
 VP_VOL_DOWN = 0.7      # 量比 ≤0.7 视为缩量
 VP_RET_EPS = 0.5       # |当日涨跌| ≤0.5% 视为横盘/滞涨
+VP_WEEK_RET_EPS = 2.0      # 一周涨跌阈值：|ret_5| ≤2% 视为横盘（周尺度放宽于单日 0.5%）
+VP_WEEK_VOL_UP = 1.3       # 本周均量 ≥1.3×上周均量视为放量
+VP_WEEK_VOL_DOWN = 0.8     # ≤0.8×视为缩量
 VP_TAG_BONUS = {       # 龙头评分的量价结构加成（加在个股技术分上）
     "放量上涨": 10.0, "缩量上涨": 4.0, "上涨": 3.0, "平稳": 0.0,
     "缩量横盘": 0.0, "下跌": -3.0, "缩量回调": -2.0, "放量滞涨": -6.0, "放量下跌": -10.0,
@@ -267,6 +271,29 @@ def _vp_tag(ret_1, vol_ratio):
     return "平稳"
 
 
+def _vp_week_tag(ret_5, vol5_ratio):
+    """一周量价四象限：近 5 交易日涨跌（ret_5）× 本周均量/上周均量。任一缺失 → None。"""
+    if ret_5 is None or vol5_ratio is None:
+        return None
+    if vol5_ratio >= VP_WEEK_VOL_UP:
+        if ret_5 > VP_WEEK_RET_EPS:
+            return "放量上涨"
+        if ret_5 < -VP_WEEK_RET_EPS:
+            return "放量下跌"
+        return "放量滞涨"
+    if vol5_ratio <= VP_WEEK_VOL_DOWN:
+        if ret_5 > VP_WEEK_RET_EPS:
+            return "缩量上涨"
+        if ret_5 < -VP_WEEK_RET_EPS:
+            return "缩量回调"
+        return "缩量横盘"
+    if ret_5 > VP_WEEK_RET_EPS:
+        return "上涨"
+    if ret_5 < -VP_WEEK_RET_EPS:
+        return "下跌"
+    return "平稳"
+
+
 def _sector_vp_structure(stock_metrics):
     """板块量价结构解构 + 篮子龙头选取（纯计算；缺数据如实缺席）。
 
@@ -330,6 +357,9 @@ def _sector_vp_structure(stock_metrics):
             "name": str(r.get("name") or r["code"]),
             "vol_ratio": r.get("vol_ratio"),
             "vp_tag": r.get("vp_tag"),
+            "ret_5": r.get("ret_5"),
+            "vol5_ratio": r.get("vol5_ratio"),
+            "vp_week_tag": r.get("vp_week_tag"),
             "technical_score": r.get("technical_score"),
             "ret_20": r.get("ret_20"),
             "ret_1": r.get("ret_1"),
@@ -374,6 +404,18 @@ def price_metrics(bars):
             if _base and _base > 0:
                 result["vol_ratio"] = round(vols[-1] / _base, 2)
     result["vp_tag"] = _vp_tag(result["ret_1"], result["vol_ratio"])
+
+    # 一周量价（2026-12-27）：近 5 交易日涨跌 + 本周均量相对上周均量（各需 ≥3 个有效量样本）。
+    result["ret_5"] = ((closes[-1] / closes[-6] - 1.0) * 100.0
+                       if len(closes) > 5 and closes[-6] else None)
+    _last5 = [v for v in vols[-5:] if v is not None]
+    _prev5 = [v for v in vols[-10:-5] if v is not None]
+    result["vol5_ratio"] = None
+    if len(_last5) >= 3 and len(_prev5) >= 3:
+        _prev_mean = mean(_prev5)
+        if _prev_mean and _prev_mean > 0:
+            result["vol5_ratio"] = round(mean(_last5) / _prev_mean, 2)
+    result["vp_week_tag"] = _vp_week_tag(result["ret_5"], result["vol5_ratio"])
 
     ret20, ret60 = result["ret_20"], result["ret_60"]
     if ret20 is not None and ret60 is not None and ma20 is not None and ma60 is not None:
@@ -738,6 +780,9 @@ def build_rotation(concepts, stock_data=None, benchmark_bars=None, headlines=Non
                 "ret_1": metrics.get("ret_1"),
                 "vol_ratio": metrics.get("vol_ratio"),
                 "vp_tag": metrics.get("vp_tag"),
+                "ret_5": metrics.get("ret_5"),
+                "vol5_ratio": metrics.get("vol5_ratio"),
+                "vp_week_tag": metrics.get("vp_week_tag"),
                 "flow_pct": round(flow_pct, 2) if flow_pct is not None else None,
                 "pe_ttm": _num(record.get("pe_ttm")),
                 "pb": _num(record.get("pb")),

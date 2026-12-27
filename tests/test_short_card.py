@@ -438,10 +438,12 @@ def pipeline_report_data(pipeline):
                 "items": [
                     {"name": "AI / 大模型", "overall_score": 88.0,
                      "vp": {"label": "放量上攻", "vol_ratio": 2.8, "leader": {
-                         "code": "00700", "name": "腾讯控股", "vp_tag": "放量上涨"}}},
+                         "code": "00700", "name": "腾讯控股", "vp_tag": "放量上涨",
+                         "ret_5": 6.4, "vol5_ratio": 1.8, "vp_week_tag": "放量上涨"}}},
                     {"name": "银行", "overall_score": 70.0,
                      "vp": {"label": "横盘整理", "vol_ratio": 1.1, "leader": {
-                         "code": "03988", "name": "中国银行", "vp_tag": "平稳"}}},
+                         "code": "03988", "name": "中国银行", "vp_tag": "平稳",
+                         "ret_5": 0.8, "vol5_ratio": 1.0, "vp_week_tag": "平稳"}}},
                 ]})
     return data
 

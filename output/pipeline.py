@@ -628,6 +628,11 @@
         绝不静默截断——整篇日报因此在默认推送口径下稳住 100,000 字符上限以内；
       · 平台样本摘要同步吃精简档 detail 上限（此前写死 210 字，精简档实际吃满）。
 
+  45. 板块轮动栏新增「三十龙头 · 一周量价」（2026-12-27 按用户要求）：综合分前 30 个
+      概念逐行紧凑列示港股观察篮子龙头代码 + 龙头个股近 5 交易日量价（涨跌幅 /
+      本周均量相对上周均量 / 周量价四象限标签，字段在轮动层 price_metrics 一次算好）；
+      前 5 详细榜与后 3 对照保留并存，三十榜只列代码与一周数字、不重复五维与三策明细。
+
 退出码约定：
   0 = 正常完成（含 --no-push / --dry-run 等有意的跳过，或检验未通过但告警已送达）；
   1 = 应当推送却失败，或用法错误。
@@ -10480,6 +10485,41 @@ def _short_card_section(card_ctx, kit, today_n, total, tips=None, tips_in_card=T
 
 
 
+def _sector_leader_week_row(item, kit, index):
+    """三十龙头榜单行：板块名 · 龙头代码简称 · 一周量价（龙头个股近 5 交易日）。
+
+    龙头与一周字段全部取轮动层 vp.leader（技术分 + 量价加成确定性选取；
+    ret_5 / vol5_ratio / vp_week_tag 在 price_metrics 一次算好）。一周数据不足时
+    如实写明，不拿单日量价标签冒充周量价。
+    """
+    esc = kit.esc
+    name = esc(str(item.get("name") or "未命名概念"))
+    leader = (item.get("vp") or {}).get("leader") or {}
+    code = str(leader.get("code") or "").strip()
+    head = [f"<b>{name}</b>"]
+    if code:
+        head.append(f"{esc(code)} {esc(str(leader.get('name') or ''))}".strip())
+        bits = []
+        ret5 = leader.get("ret_5")
+        try:
+            bits.append(f"一周 {float(ret5):+.1f}%" if ret5 is not None else "一周数据不足")
+        except (TypeError, ValueError):
+            bits.append("一周数据不足")
+        vol5 = leader.get("vol5_ratio")
+        try:
+            if vol5 is not None:
+                bits.append(f"量能×{float(vol5):.1f}")
+        except (TypeError, ValueError):
+            pass
+        tag = str(leader.get("vp_week_tag") or "").strip()
+        if tag:
+            bits.append(_esc(tag))
+        detail = _esc(" · ".join(bits))
+    else:
+        detail = _esc("篮子龙头数据不足")
+    return kit.item_row(f"{index:02d}", " · ".join(head), detail)
+
+
 def _sector_rotation_rows(item, kit, rank_label=None, plain=None, basket_seen=None):
     """一条映射概念的窄屏渲染行：名称、可用总分、港股观察股、五维和三票。
 
@@ -10608,7 +10648,7 @@ def _render_sector_rotation(source, kit):
             leaders = scored[:5]
             laggards = scored[-3:]
         hidden_n = max(0, len(scored) - len(leaders) - len(laggards))
-        out.append(kit.sub("综合分靠前" + (f"（另 {hidden_n} 个未列）" if hidden_n and plain else "")))
+        out.append(kit.sub("综合分靠前" + (f"（详细榜另 {hidden_n} 个，三十龙头榜含之）" if hidden_n and plain else "")))
         for index, item in enumerate(leaders, 1):
             out.append(_sector_rotation_rows(item, kit, rank_label=item.get("rank") or index,
                                              basket_seen=basket_seen))
@@ -10618,7 +10658,15 @@ def _render_sector_rotation(source, kit):
                 out.append(_sector_rotation_rows(item, kit, rank_label=item.get("rank"),
                                                  basket_seen=basket_seen))
         out.append(kit.note(_esc(
-            f"共有 {scored_total} 个概念满足总分门槛；版面展示前 5 与后 3（若候选不超过 8 个则全部列出）。")))
+            f"共有 {scored_total} 个概念满足总分门槛；详细榜展示前 5 与后 3，"
+            f"「三十龙头 · 一周量价」列综合分前 30（不足 30 个则全列）。")))
+        out.append(kit.sub("三十龙头 · 一周量价"))
+        for index, item in enumerate(scored[:30], 1):
+            out.append(_sector_leader_week_row(item, kit, index))
+        out.append(kit.note(_esc(
+            "龙头为各概念港股观察篮子龙头（技术分 + 量价加成选取）；"
+            "一周量价取龙头个股近 5 个交易日：涨跌幅、本周均量相对上周均量、周量价四象限标签。"
+            + ("" if plain else "板块口径仍是本地关键词映射的观察篮子，不是官方成分。"))))
     else:
         out.append(kit.item_row("!", "没有概念满足综合评分门槛",
                                 "" if plain else "保留板块行情与单项可用分；不会用缺失维度补 0 或 50 分。"))
