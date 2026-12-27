@@ -10,6 +10,12 @@
     · 同格式镜像（same_format=True）：换主机 / 换路径，返回结构与主源完全一致，直接复用主源解析器；
     · 独立数据源（same_format=False）：其它供应商的公开接口，由 pipeline / providers 里对应的
       适配器（adapter）解析成与主源相同的内部结构；
+- 取数顺序（2026-12-27 按用户要求「API 先，再抓取，多个免费兜底」）：候选按
+  结构化程度排序——API / RSS-Atom Feed（feed/api 两类，机器可读、稳定）优先，
+  页面抓取（scrape）垫底；每条线 1 主源 + 2 个免费备用源依次兜底。
+  分类由 candidate_kind() 按 URL 结构判定（feed：/rss、/feed、videos.xml、
+  format=rss；api：/api/、.json、hq.sinajs、zhibo、datacenter；其余 HTML
+  页面为 scrape），candidate_kinds() 标注每条线的顺序，tests 守护不回退；
 - 只在主源失败或返回无效内容时才依次尝试备用源；启用了哪一路在日志与「数据覆盖」里写明；
 - ``used_by`` 写的是**日报栏目标题**，栏目改名时同步（2026-09-29 第二批改名：全球头条→
   【事实】全球头条、趋势跟踪→【舆情】资讯跟踪、政策因子→【事实】政策因子、
@@ -486,6 +492,61 @@ def urls(line_id: str, **fmt) -> List[str]:
     return list(dict.fromkeys(u for _l, u, same in candidates(line_id, **fmt) if same))
 
 
+# ------------------------------------------------------------------
+# 取数顺序分类（2026-12-27）：API / Feed 优先，页面抓取垫底
+# ------------------------------------------------------------------
+# 优先级：结构化源（api/feed）= 0，页面抓取（scrape）= 1；
+# 每条数据线内候选优先级必须非递减（不允许 scrape 排在 api/feed 之前）。
+KIND_PRIORITY = {"api": 0, "feed": 0, "scrape": 1}
+KIND_LABEL = {"api": "API", "feed": "Feed", "scrape": "抓取"}
+
+_FEED_HINTS = ("/rss", ".rss", "/feed", "/feeds/", "videos.xml", ".atom",
+               "format=rss", "feed.phtml")
+_API_HINTS = ("/api/", "api.", ".json", "/json", "query1.", "query2.",
+              "hq.sinajs", "zhibo", "datacenter", "getnewsbycolumns", "/kline",
+              "ifzq.gtimg.cn")          # 腾讯公开行情 JSON 接口（hkfqkline）
+
+
+def candidate_kind(url: str, label: str = "") -> str:
+    """按 URL 结构判定候选类别：``api`` / ``feed`` / ``scrape``。
+
+    - feed：RSS/Atom 订阅端点（/rss、/feed、videos.xml、format=rss …）；
+    - api：JSON 接口（/api/、*.json、hq.sinajs、zhibo、datacenter …）；
+    - scrape：HTML 页面抓取（其余，垫底）。
+    判定只看 URL 结构不联网；feed 与 api 同级（同为结构化源），
+    顺序在同级内由注册表给定的主备次序决定。
+    """
+    u = str(url or "").lower()
+    if any(h in u for h in _FEED_HINTS):
+        return "feed"
+    if any(h in u for h in _API_HINTS):
+        return "api"
+    # 非绝对 URL 的注册表模板（如 "{feed}" 官方订阅占位）：按标签语义归类，
+    # 避免「各媒体官方 RSS / Atom」这类结构化主源被误标成页面抓取。
+    if not u.startswith("http"):
+        lab = str(label or "")
+        if "RSS" in lab or "Atom" in lab:
+            return "feed"
+        if "API" in lab:
+            return "api"
+    return "scrape"
+
+
+def candidate_kinds(line_id: str, **fmt) -> List[Tuple[str, str, bool, str]]:
+    """[(label, url, same_format, kind)]：候选在尝试顺序内的类别标注。
+
+    供 --sources 展示与 tests 守护「API/Feed 不排在抓取之后」。
+    """
+    return [(label, url, same, candidate_kind(url, label))
+            for label, url, same in candidates(line_id, **fmt)]
+
+
+def fetch_order_ok(line_id: str, **fmt) -> bool:
+    """该线候选是否符合「结构化源优先、抓取垫底」（优先级非递减）。"""
+    prios = [KIND_PRIORITY[k] for _l, _u, _s, k in candidate_kinds(line_id, **fmt)]
+    return prios == sorted(prios)
+
+
 def label_for(line_id: str, url: str, **fmt) -> str:
     """URL → 「主源」/「备用源1」/「备用源2」（供日志与数据覆盖标注）。"""
     for i, (_label, u, _same) in enumerate(candidates(line_id, **fmt)):
@@ -499,10 +560,11 @@ def describe() -> str:
     lines = ["🔄 数据线主备总览（每条 1 主源 + 2 备用源）："]
     for lid, line in DATA_LINES.items():
         lines.append(f"· {line['name']} [{lid}] —— 用于 {'、'.join(line['used_by'])}")
-        lines.append(f"    主源   {line['primary'][0]}：{line['primary'][1]}")
+        _kinds = candidate_kinds(lid)
+        lines.append(f"    主源   [{KIND_LABEL[_kinds[0][3]]}] {line['primary'][0]}：{line['primary'][1]}")
         for i, (label, url, same) in enumerate(line["backups"], 1):
             kind = "" if "（" in label else ("（同格式）" if same else "（独立源）")
-            lines.append(f"    备用{i} {label}{kind}：{url}")
+            lines.append(f"    备用{i} [{KIND_LABEL[_kinds[i][3]]}] {label}{kind}：{url}")
         if line.get("note"):
             lines.append(f"    说明   {line['note']}")
     return "\n".join(lines)
