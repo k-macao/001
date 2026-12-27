@@ -14,7 +14,8 @@
 - 量价结构：Stock-Fund/XCrawler README 的量比口径（量比＝当日量÷前 5 日均量；
   ≥2.5 明显放量、5–10 剧烈放量；放量 >1.5× 基准、缩量 <0.7× 基准；量价背离定义）；
   仅作概念/阈值参考，分类与龙头选取为本地确定性实现（2026-12-26）。
-  2026-12-27 新增一周量价（ret_5 / 本周均量÷上周均量 / 周四象限标签）供「三十龙头」榜列示。
+  2026-12-27 新增一周量价（ret_5 / 本周均量÷上周均量 / 周四象限标签）供「三十龙头」榜列示；
+  同日按用户要求「龙头每个字符图拎出来」新增 week_arrows（近 5 交易日收盘涨跌箭头 ▲▼－）。
 """
 from __future__ import annotations
 
@@ -294,6 +295,25 @@ def _vp_week_tag(ret_5, vol5_ratio):
     return "平稳"
 
 
+def _week_arrows(closes):
+    """近 5 交易日收盘字符图：每日收盘对前收（▲涨 / ▼跌 / －平），左旧右新。
+
+    需 ≥6 根收盘才能画满 5 个方向（本周 5 日 + 基准前收 1 日）；不足 → None，
+    渲染层如实写「样本不足」不出图，绝不补箭头。只表方向、不表幅度。
+    """
+    if len(closes) < 6:
+        return None
+    chars = []
+    for prev, cur in zip(closes[-6:-1], closes[-5:]):
+        if cur > prev:
+            chars.append("▲")
+        elif cur < prev:
+            chars.append("▼")
+        else:
+            chars.append("－")
+    return "".join(chars)
+
+
 def _sector_vp_structure(stock_metrics):
     """板块量价结构解构 + 篮子龙头选取（纯计算；缺数据如实缺席）。
 
@@ -360,6 +380,7 @@ def _sector_vp_structure(stock_metrics):
             "ret_5": r.get("ret_5"),
             "vol5_ratio": r.get("vol5_ratio"),
             "vp_week_tag": r.get("vp_week_tag"),
+            "week_arrows": r.get("week_arrows"),
             "technical_score": r.get("technical_score"),
             "ret_20": r.get("ret_20"),
             "ret_1": r.get("ret_1"),
@@ -416,6 +437,8 @@ def price_metrics(bars):
         if _prev_mean and _prev_mean > 0:
             result["vol5_ratio"] = round(mean(_last5) / _prev_mean, 2)
     result["vp_week_tag"] = _vp_week_tag(result["ret_5"], result["vol5_ratio"])
+    # 一周收盘字符图箭头（2026-12-27 龙头字符图拎出用）：需 ≥6 根收盘
+    result["week_arrows"] = _week_arrows(closes)
 
     ret20, ret60 = result["ret_20"], result["ret_60"]
     if ret20 is not None and ret60 is not None and ma20 is not None and ma60 is not None:

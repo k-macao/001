@@ -474,6 +474,19 @@ class VolumePriceStructureTests(unittest.TestCase):
         self.assertIsNone(m["vol5_ratio"])
         self.assertIsNone(m["vp_week_tag"], "无成交量时周量价必须缺席，不拿日线标签冒充")
 
+    def test_week_arrows_direction_flat_and_short_history(self):
+        # 近 6 根收盘 10→11▲ · 11→11－ · 11→9▼ · 9→12▲ · 12→12－（左旧右新，只表方向）
+        bars = [{"date": f"2026-12-{d:02d}", "close": c, "volume": 1000.0}
+                for d, c in [(14, 10.0), (15, 11.0), (16, 11.0),
+                             (17, 9.0), (18, 12.0), (21, 12.0)]]
+        m = rotation.price_metrics(bars)
+        self.assertEqual(m["week_arrows"], "▲－▼▲－")
+        # 单调上涨一周全是 ▲（_bars_week growth>0）
+        up = rotation.price_metrics(self._bars_week(growth=0.01, last5_vol=2000.0, prev5_vol=1000.0))
+        self.assertEqual(up["week_arrows"], "▲▲▲▲▲")
+        # 不足 6 根收盘画不出 5 个方向 → None（渲染层如实标注，不补箭头）
+        self.assertIsNone(rotation.price_metrics(bars[:3])["week_arrows"])
+
     def test_leader_carries_week_fields(self):
         strong = rotation.price_metrics(
             self._bars_week(growth=0.008, last5_vol=2600.0, prev5_vol=1000.0))
@@ -484,6 +497,7 @@ class VolumePriceStructureTests(unittest.TestCase):
         self.assertIsNotNone(leader["ret_5"])
         self.assertEqual(leader["vol5_ratio"], 2.6)
         self.assertEqual(leader["vp_week_tag"], "放量上涨")
+        self.assertEqual(leader["week_arrows"], "▲▲▲▲▲")   # 单调上涨篮子龙头的字符图
 
 
 class SectorLeaderWeekTableTests(unittest.TestCase):
@@ -494,7 +508,8 @@ class SectorLeaderWeekTableTests(unittest.TestCase):
         if leader_code is not False:
             leader = {"code": leader_code or f"{700 + i:05d}", "name": f"龙头股{i}",
                       "vp_tag": "放量上涨", "ret_5": round(i - 17.34, 1),
-                      "vol5_ratio": 1.8, "vp_week_tag": "放量上涨" if i <= 15 else "缩量回调"}
+                      "vol5_ratio": 1.8, "vp_week_tag": "放量上涨" if i <= 15 else "缩量回调",
+                      "week_arrows": "▲▲▼▲－" if i <= 15 else "▼▼▲▼▼"}
         return {"name": f"概念{i:02d}", "overall_score": round(100.0 - i, 1), "rank": i,
                 "score_label": "强势", "mapped_stocks": [{"code": "00700", "name": "腾讯控股"}],
                 "vp": {"label": "放量上攻", "vol_ratio": 2.8, "leader": leader}}
@@ -520,6 +535,11 @@ class SectorLeaderWeekTableTests(unittest.TestCase):
         self.assertIn("港股观察篮子", html)
         # 口径说明如实写明三十榜与前5详细榜的分工
         self.assertIn("列综合分前 30", html)
+        # 龙头一周字符图子块：30 只逐只拎出、同一批前 30（第 31 名不进字符图块）
+        self.assertIn("龙头一周字符图", html)
+        self.assertIn("▲▲▼▲－", html)
+        self.assertIn("▼▼▲▼▼", html)
+        self.assertEqual(html.count("龙头一周字符图"), 1)
 
     def test_fewer_than_30_lists_all_scored(self):
         items = [self._item(i) for i in range(1, 4)]
@@ -532,10 +552,13 @@ class SectorLeaderWeekTableTests(unittest.TestCase):
     def test_missing_leader_and_missing_week_data_are_labeled(self):
         items = [self._item(1, leader_code=False),
                  self._item(2)]
-        items[1]["vp"]["leader"].update({"ret_5": None, "vol5_ratio": None, "vp_week_tag": None})
+        items[1]["vp"]["leader"].update({"ret_5": None, "vol5_ratio": None,
+                                         "vp_week_tag": None, "week_arrows": None})
         html = pipeline._render_sector_rotation(self._source(items), pipeline.GUIZANG_KIT)
         self.assertIn("篮子龙头数据不足", html)
         self.assertIn("一周数据不足", html)
+        # 字符图块同样如实标注：无箭头不出假图
+        self.assertIn("收盘样本不足（需至少 6 根收盘），字符图不出", html)
 
     def test_table_present_in_plain_mode(self):
         items = [self._item(i) for i in range(1, 6)]
