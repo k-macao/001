@@ -343,11 +343,11 @@
      "score": 0.1176
     },
     "20261228": {
-     "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "pos": 2,
+     "neu": 8,
+     "neg": 2,
+     "total": 12,
+     "score": 0.0
     }
    }
   },
@@ -698,6 +698,13 @@
      "neg": 0,
      "total": 0,
      "score": null
+    },
+    "20261228": {
+     "pos": 0,
+     "neu": 1,
+     "neg": 0,
+     "total": 1,
+     "score": 0.0
     }
    }
   },
@@ -1022,11 +1029,11 @@
      "score": null
     },
     "20261228": {
-     "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "pos": 1,
+     "neu": 3,
+     "neg": 4,
+     "total": 8,
+     "score": -0.375
     }
    }
   },
@@ -1638,11 +1645,11 @@
      "score": 0.0769
     },
     "20261228": {
-     "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "pos": 1,
+     "neu": 7,
+     "neg": 2,
+     "total": 10,
+     "score": -0.1
     }
    }
   },
@@ -1955,9 +1962,9 @@
     "20261228": {
      "pos": 0,
      "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neg": 1,
+     "total": 1,
+     "score": -1.0
     }
    }
   },
@@ -2284,9 +2291,9 @@
     "20261228": {
      "pos": 0,
      "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neg": 1,
+     "total": 1,
+     "score": -1.0
     }
    }
   },
@@ -2613,9 +2620,9 @@
     "20261228": {
      "pos": 0,
      "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neg": 3,
+     "total": 3,
+     "score": -1.0
     }
    }
   },
@@ -2940,11 +2947,11 @@
      "score": 0.0
     },
     "20261228": {
-     "pos": 0,
+     "pos": 1,
      "neu": 0,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 1,
+     "score": 1.0
     }
    }
   },
@@ -3269,11 +3276,11 @@
      "score": 0.0667
     },
     "20261228": {
-     "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "pos": 2,
+     "neu": 8,
+     "neg": 2,
+     "total": 12,
+     "score": 0.0
     }
    }
   },
@@ -3479,11 +3486,11 @@
      "score": null
     },
     "20261228": {
-     "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "pos": 1,
+     "neu": 3,
+     "neg": 4,
+     "total": 8,
+     "score": -0.375
     }
    }
   },
@@ -3925,6 +3932,13 @@
      "neg": 0,
      "total": 0,
      "score": null
+    },
+    "20261228": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 1,
+     "total": 1,
+     "score": -1.0
     }
    }
   },
@@ -5349,10 +5363,10 @@
     },
     "20261228": {
      "pos": 0,
-     "neu": 0,
+     "neu": 2,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 2,
+     "score": 0.0
     }
    }
   },
@@ -5766,6 +5780,13 @@
      "neg": 0,
      "total": 0,
      "score": null
+    },
+    "20261228": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
     }
    }
   },
@@ -5826,5 +5847,5 @@
    }
   }
  },
- "updated_cst": "2026-12-28 16:24:49"
+ "updated_cst": "2026-12-28 20:34:50"
 }
