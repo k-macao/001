@@ -344,10 +344,10 @@
     },
     "20261230": {
      "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neu": 3,
+     "neg": 1,
+     "total": 4,
+     "score": -0.25
     }
    }
   },
@@ -715,10 +715,10 @@
     },
     "20261230": {
      "pos": 0,
-     "neu": 0,
+     "neu": 2,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 2,
+     "score": 0.0
     }
    }
   },
@@ -1043,11 +1043,11 @@
      "score": 0.8182
     },
     "20261230": {
-     "pos": 0,
+     "pos": 2,
      "neu": 0,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 2,
+     "score": 1.0
     }
    }
   },
@@ -1331,10 +1331,10 @@
     },
     "20261230": {
      "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neu": 3,
+     "neg": 1,
+     "total": 4,
+     "score": -0.25
     }
    }
   },
@@ -1660,10 +1660,10 @@
     },
     "20261230": {
      "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neu": 3,
+     "neg": 1,
+     "total": 4,
+     "score": -0.25
     }
    }
   },
@@ -2632,11 +2632,11 @@
      "score": 1.0
     },
     "20261230": {
-     "pos": 0,
+     "pos": 1,
      "neu": 0,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 1,
+     "score": 1.0
     }
    }
   },
@@ -2961,11 +2961,11 @@
      "score": 0.2
     },
     "20261230": {
-     "pos": 0,
-     "neu": 0,
+     "pos": 1,
+     "neu": 2,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 3,
+     "score": 0.3333
     }
    }
   },
@@ -3290,11 +3290,11 @@
      "score": 0.0
     },
     "20261230": {
-     "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "pos": 1,
+     "neu": 5,
+     "neg": 1,
+     "total": 7,
+     "score": 0.0
     }
    }
   },
@@ -3514,11 +3514,11 @@
      "score": 0.8182
     },
     "20261230": {
-     "pos": 0,
+     "pos": 2,
      "neu": 0,
      "neg": 0,
-     "total": 0,
-     "score": null
+     "total": 2,
+     "score": 1.0
     }
    }
   },
@@ -5059,6 +5059,13 @@
      "neg": 0,
      "total": 0,
      "score": null
+    },
+    "20261230": {
+     "pos": 1,
+     "neu": 2,
+     "neg": 0,
+     "total": 3,
+     "score": 0.3333
     }
    }
   },
@@ -5859,7 +5866,21 @@
      "score": null
     }
    }
+  },
+  "A股:002212": {
+   "market": "A股",
+   "code": "002212",
+   "name": "天融信",
+   "days": {
+    "20261230": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
+    }
+   }
   }
  },
- "updated_cst": "2026-12-30 04:48:59"
+ "updated_cst": "2026-12-30 16:03:28"
 }
