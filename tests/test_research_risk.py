@@ -199,7 +199,7 @@ class ResearchRiskModuleTests(unittest.TestCase):
         log_text = (
             "2026-11-09T19:21:55.1234567Z \ufeff📝 生成的内容：\n"
             "2026-11-09T19:21:55.1234567Z " + ("-" * 60) + "\n"
-            "2026-11-09T19:21:55.1234567Z # 章鱼 AI.券商研报 007\n\n"
+            "2026-11-09T19:21:55.1234567Z # 八爪 AI.券商研报 007\n\n"
             "2026-11-09T19:21:55.1234567Z ## ⚠️ 研报 AI 风险点提示\n\n"
             "2026-11-09T19:21:55.1234567Z ### 1. 估值与利率错配\n"
             "2026-11-09T19:21:55.1234567Z - **高盛提示估值承压**：美债长端上行限制估值扩张\n"
@@ -288,7 +288,7 @@ class ResearchRiskModuleTests(unittest.TestCase):
             "assert os.environ.get('DEEPSEEK_API_KEY') == 'ds_test_key'\n"
             "print('📝 生成的内容：')\n"
             "print('-' * 60)\n"
-            "print('# 章鱼 AI.券商研报 007')\n"
+            "print('# 八爪 AI.券商研报 007')\n"
             "print('## ⚠️ 研报 AI 风险点提示\\n')\n"
             "print('### 1. 流动性警示\\n- **摩根士丹利下调**：风险偏好短期收敛')\n"
             "print('---\\n## 🏛 国外研报\\n- 明细')\n"

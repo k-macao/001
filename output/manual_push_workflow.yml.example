@@ -1,4 +1,4 @@
-name: 🐙 章鱼AI · 手动抓取推送
+name: 🐙 八爪AI · 手动抓取推送
 
 on:
   workflow_dispatch:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-🐙 章鱼 AI · 上水日报 ——「每日上水，新鲜活泼」· 全网多模型协同 · 每日财经日报流水线
+🐙 八爪 AI · 上水日报 ——「每日上水，新鲜活泼」· 全网多模型协同 · 每日财经日报流水线
 每次运行都重新抓取全网最新数据 → 分析 → 生成 → 当天检验 → 推送
 
 核心规则（2026-08-02 新版，当天修订）：
@@ -75,7 +75,7 @@
      token 失效、内容违规」等重试无意义的错误不重试、立即失败。日报多次推送仍失败时
      会再发一条纯文本「推送失败」告警（含 PushPlus 返回的 code/msg 与处理建议），
      让微信侧也能感知原因，而不是只看到 Actions 变红。
-  7. 推送标题固定为「[OCTOPUS] 章鱼 AI · 上水日报 - 08/01 18:30」：前缀是过滤关键词，
+  7. 推送标题固定为「[OCTOPUS] 八爪 AI · 上水日报 - 08/01 18:30」：前缀是过滤关键词，
      末尾带当日时分（北京时间），同一天多次手动推送不会因标题完全重复
      触发反垃圾/去重拦截，也便于区分每一次推送（2026-10-13 起，见 28）。
   7.1 页面风格：复古像素游戏（RETRO PIXEL MARKET QUEST v3）——
@@ -372,12 +372,12 @@
       标题只在被引用处出现，避免跨栏重复展示）；② 新闻情绪证据行 / 政策因子引用行
       （标题 + 媒体名 + 原文链接）；③ 总结「数据覆盖」行（缺失时按 18 家点名）。
   28. 微信推送标题改版（2026-10-13 按用户要求，只改标题文字，推送内容 / 分条 / 门禁不动）：
-      · 新格式：`[OCTOPUS] 章鱼 AI · 上水日报 - MM/DD HH:MM`（强制推送为
+      · 新格式：`[OCTOPUS] 八爪 AI · 上水日报 - MM/DD HH:MM`（强制推送为
         `...(强制) - MM/DD HH:MM`，状态报告为 `...(状态) - ...`，超长分条仍追加 ` (i/N)`）；
       · 前缀由 emoji「🐙」换成方括号关键词「[OCTOPUS]」：emoji 在部分微信客户端与转发链路
         会被裁掉，关键词既能在消息列表里一眼认出、也能直接用作消息过滤规则；
       · 只影响 PushPlus 的 title 字段：刊头、页面 `<title>`、正文与归档文件名仍用
-        REPORT_TITLE「章鱼 AI · 上水日报」，不加 [OCTOPUS]；
+        REPORT_TITLE「八爪 AI · 上水日报」，不加 [OCTOPUS]；
       · 集中定义在 PUSH_TITLE_PREFIX / PUSH_TITLE_TIME_FMT，--push-only / 常规 / 强制 /
         状态四条推送路径统一走 build_push_title()，标题不会各写各的
         （回归测试 tests/test_push_split.py::PushTitleTests 按源码数调用点，漏改会红）；
@@ -594,7 +594,7 @@
       · **栏目顺序**：今日预判 → 短线速查卡 → 行情复盘 → 五地联动 → 政策 / 美联储 / 地缘
         → 时间节点 → 媒体热点 → 新闻情绪 → 社区情绪 → 资讯跟踪 → 资金流动性
         → AI 风浪预警信号提示（原卷首子块独立成栏）→ 板块轮动 → 今日总结；
-      · **推送标题缩短**：``[OCTOPUS] 章鱼AI日报 MM/DD HH:MM (i/N)``——旧长标题在
+      · **推送标题缩短**：``[OCTOPUS] 八爪AI日报 MM/DD HH:MM (i/N)``——旧长标题在
         PushPlus 页头会把日期拦腰折行（截图）；
       · 不引入新依赖或开源推送模板：PushPlus html 模板能干净嵌片段，内联样式与表格
         都保留，病灶是我方把完整文档当片段发送（诊断见
@@ -7009,7 +7009,7 @@ GZ_WARN_INK = GZ_WARN
 GZ_PRIMARY = GZ_KLEIN
 GZ_PRIMARY_HOVER = GZ_KLEIN_DEEP
 GZ_PRIMARY_LIGHT = GZ_KLEIN_WASH
-REPORT_TITLE = "章鱼 AI · 上水日报"
+REPORT_TITLE = "八爪 AI · 上水日报"
 # 版面宽度（2026-10-28 按用户要求「最大化宽度」）：推送页不再居中限宽 980px，
 # 改为铺满容器——手机本来就是 100% 视口宽，宽屏（微信读书 / 平板 / 桌面浏览器）
 # 不再两侧留白。五个主题的外层容器与推送精简版共用这一条，避免各主题各写一份。
@@ -7020,15 +7020,15 @@ REPORT_TAGLINE = "每日上水，新鲜活泼"
 # 原为「🐙 + 刊头」。只用于 PushPlus 的 title 字段；页面刊头 / <title> / 归档文件名
 # 仍是不带前缀的 REPORT_TITLE（emoji 在部分微信客户端与转发链路会被裁掉，方括号关键词
 # 既能在消息列表里一眼认出、也能直接用作消息过滤规则）。
-# 2026-12-22 按微信截图缩短（模块说明第 41 条）：带全名「章鱼 AI · 上水日报」时，
+# 2026-12-22 按微信截图缩短（模块说明第 41 条）：带全名「八爪 AI · 上水日报」时，
 # PushPlus 页头大标题会把「12/22」拦腰折行（…日报 - 1 / 2/22 15:42 (1/2)）。
-PUSH_TITLE_PREFIX = "[OCTOPUS] 章鱼AI日报"
+PUSH_TITLE_PREFIX = "[OCTOPUS] 八爪AI日报"
 # 推送标题的时间戳格式：排在「- 」之后、分条 (i/N) 之前，同一天多次推送靠它区分
 PUSH_TITLE_TIME_FMT = "%m/%d %H:%M"
 
 
 def build_push_title(mode="", when=None):
-    """拼装微信推送标题：``[OCTOPUS] 章鱼AI日报(模式) MM/DD HH:MM``。
+    """拼装微信推送标题：``[OCTOPUS] 八爪AI日报(模式) MM/DD HH:MM``。
 
     - mode 留空是常规日报；「(强制)」「(状态)」这类标记紧跟刊头，不与日期时间黏在一起，
       微信窄列表里先看到栏目名、后看到推送时刻；
@@ -16994,7 +16994,7 @@ def _compact_html_for_push(html):
         '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         '<meta name="color-scheme" content="light only">'
-        '<title>章鱼 AI · 上水日报（精简版）</title></head>'
+        '<title>八爪 AI · 上水日报（精简版）</title></head>'
         '<body bgcolor="#FFFFFF" style="margin:0;padding:8px 6px;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;'
         'font-size:15px;line-height:1.7;color:#111;background:#FFFFFF;color-scheme:light;">'
         '<div style="' + REPORT_WIDTH_STYLE + 'font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;'
@@ -17003,7 +17003,7 @@ def _compact_html_for_push(html):
         'style="width:100%!important;border-collapse:collapse;background:#FFFFFF;color:#111;">'
         '<tr><td style="border-bottom:2px solid #111;">'
         '<h1 style="font-size:22px;line-height:1.4;margin:0;color:#111;background:#FFFFFF;">'
-        '章鱼 AI · 上水日报</h1></td></tr></table>'
+        '八爪 AI · 上水日报</h1></td></tr></table>'
         f'<table width="100%" cellpadding="5" cellspacing="0" bgcolor="#FFFFFF" '
         f'style="width:100%!important;border-collapse:collapse;background:#FFFFFF;color:{GZ_DARK_GRAY};'
         f'font-size:12px;line-height:1.6;">'
@@ -17429,7 +17429,7 @@ def _html_fragment_for_push(html):
 
     2026-12-22 按微信截图整改（模块说明第 41 条）：PushPlus 详情页把 content 当
     片段嵌进自己的页面（v-html），把整份 doctype/head/title 发过去时，文档头被
-    宿主当正文渲染——截图里那段「章鱼 AI · 上水日报（第 1/2 条）」大字与中间
+    宿主当正文渲染——截图里那段「八爪 AI · 上水日报（第 1/2 条）」大字与中间
     大片黑空正是如此（分条改过的 <title> 被渲染了出来）。磁盘日报文件保持完整
     文档不变，本函数只在推送边界收口：
       · 去掉 DOCTYPE / html / head / body 壳与残余 meta、title；
@@ -17916,7 +17916,7 @@ def build_push_failure_alert_text(reason, data=None, report_path=None):
         "并更新仓库 Settings → Secrets → PUSHPLUS_TOKEN；",
         "· 若日报被拆成多条推送（标题带 1/N、2/N…）：任意一条失败就会停止后续条，"
         "微信里只有前几条；重跑一次即可重新完整推送（Actions 手动运行或 manual_push.sh）；",
-        "· 手动重新推送：Actions → 🐙 章鱼AI · 手动抓取推送 → Run workflow，"
+        "· 手动重新推送：Actions → 🐙 八爪AI · 手动抓取推送 → Run workflow，"
         "或本地 ./output/manual_push.sh --force。",
         f"报告文件：{os.path.basename(report_path) if report_path else '—'}",
     ]
@@ -18137,7 +18137,7 @@ def check_push_eligibility(data):
 def quant_only_report(*, enable_stocks=True):
     """只跑港股量化引擎并打印结果（研究 / 排障用，不生成日报、不推送）。"""
     print("🐙 " + "=" * 48)
-    print("   章鱼 AI · 港股量化引擎（研究模式）")
+    print("   八爪 AI · 港股量化引擎（研究模式）")
     print("🐙 " + "=" * 48)
     res = _quant.run_quant(
         safe_request,
@@ -18204,7 +18204,7 @@ def quant_only_report(*, enable_stocks=True):
 def weekly_only_report():
     """只跑【推演】七日走势并打印结果（研究 / 排障用，不生成日报、不推送）。"""
     print("🐙 " + "=" * 48)
-    print("   章鱼 AI · 量化走势预测（未来 7 个交易日 · 研究模式）")
+    print("   八爪 AI · 量化走势预测（未来 7 个交易日 · 研究模式）")
     print("🐙 " + "=" * 48)
     res = fetch_weekly_forecast()
     if res.get("status") != "success":
@@ -18270,7 +18270,7 @@ def weekly_only_report():
 def hk7_only_report():
     """只跑 AI 七日港股走势分析概率并打印结果（研究 / 排障用，不生成日报、不推送）。"""
     print("🐙 " + "=" * 48)
-    print("   章鱼 AI · AI 七日港股走势分析概率（研究模式）")
+    print("   八爪 AI · AI 七日港股走势分析概率（研究模式）")
     print("🐙 " + "=" * 48)
     res = fetch_hk_seven_day({})
     if res is None:
@@ -18333,7 +18333,7 @@ def llm_check_report():
       · 逐个候选模型发一次真实 JSON 请求，看鉴权、模型名、JSON 合同三层是否都通。
     """
     print("🐙 " + "=" * 48)
-    print("   章鱼 AI · 大模型 API 探活（不生成日报、不推送）")
+    print("   八爪 AI · 大模型 API 探活（不生成日报、不推送）")
     print("🐙 " + "=" * 48)
     probe = _hk7.llm_probe()
     view = probe.get("config") or {}
@@ -18388,7 +18388,7 @@ def calendar_only_report(days=None):
     不必跑完整条采集链路。
     """
     print("🐙 " + "=" * 48)
-    print("   章鱼 AI · 时间节点（未来影响经济时间点 · 研究模式）")
+    print("   八爪 AI · 时间节点（未来影响经济时间点 · 研究模式）")
     print("🐙 " + "=" * 48)
     res = fetch_econ_calendar(days=days)
     if res.get("status") != "success":
@@ -18412,7 +18412,7 @@ def calendar_only_report(days=None):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="🐙 章鱼 AI · 上水日报 ——「每日上水，新鲜活泼」· 每日财经日报流水线（当天检验后推送）",
+        description="🐙 八爪 AI · 上水日报 ——「每日上水，新鲜活泼」· 每日财经日报流水线（当天检验后推送）",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 示例:

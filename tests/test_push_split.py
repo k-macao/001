@@ -555,8 +555,8 @@ class WechatFragmentTests(unittest.TestCase):
 
     def test_fragment_strips_shell_title_h1_and_seconds(self):
         html = ('<!DOCTYPE html><html><head><meta charset="UTF-8">'
-                '<meta name="octopus-theme" content="lime"><title>章鱼 AI · 上水日报</title></head>'
-                '<body><div style="background:#fff"><h1>章鱼 AI · 上水日报</h1>'
+                '<meta name="octopus-theme" content="lime"><title>八爪 AI · 上水日报</title></head>'
+                '<body><div style="background:#fff"><h1>八爪 AI · 上水日报</h1>'
                 '<div>每日上水 · 更新于 2026-12-22 15:42:21</div>'
                 '<table data-octopus-section-ai-conclusion="1">'
                 '<tr><td>█▓▒░ AI帮你提鲜 · 本栏 AI 结论 · 先结论后证据</td></tr>'
@@ -614,7 +614,7 @@ class WechatFragmentTests(unittest.TestCase):
 class PushTitleTests(unittest.TestCase):
     """微信推送标题（2026-10-13 改版，2026-12-22 缩短）：[OCTOPUS] 前缀 + 缩写刊名 + 日期时间。
 
-    2026-12-22 缩短原因：全名「章鱼 AI · 上水日报 - MM/DD HH:MM (i/N)」在 PushPlus
+    2026-12-22 缩短原因：全名「八爪 AI · 上水日报 - MM/DD HH:MM (i/N)」在 PushPlus
     页头大标题里拦腰折行（截图：日报 - 1 / 2/22 15:42）；缩写后一行放得下。
 
     标题是用户在微信消息列表里唯一能看到的字段，格式必须稳定：
@@ -627,7 +627,7 @@ class PushTitleTests(unittest.TestCase):
     STAMP = datetime(2026, 10, 13, 23, 42, tzinfo=pipeline.CST)
 
     def test_prefix_is_the_octopus_keyword(self):
-        self.assertEqual(pipeline.PUSH_TITLE_PREFIX, "[OCTOPUS] 章鱼AI日报")
+        self.assertEqual(pipeline.PUSH_TITLE_PREFIX, "[OCTOPUS] 八爪AI日报")
         self.assertNotIn("🐙", pipeline.PUSH_TITLE_PREFIX)
 
     def test_time_format_constant_is_the_one_used(self):
@@ -635,12 +635,12 @@ class PushTitleTests(unittest.TestCase):
 
     def test_title_layout(self):
         self.assertEqual(pipeline.build_push_title(when=self.STAMP),
-                         "[OCTOPUS] 章鱼AI日报 10/13 23:42")
+                         "[OCTOPUS] 八爪AI日报 10/13 23:42")
 
     def test_mode_marker_sits_before_the_timestamp(self):
         for mode in ("(强制)", "(状态)"):
             title = pipeline.build_push_title(mode, when=self.STAMP)
-            self.assertEqual(title, f"[OCTOPUS] 章鱼AI日报{mode} 10/13 23:42")
+            self.assertEqual(title, f"[OCTOPUS] 八爪AI日报{mode} 10/13 23:42")
             self.assertTrue(title.endswith(" 10/13 23:42"), title)
 
     def test_default_when_uses_beijing_now(self):
@@ -650,7 +650,7 @@ class PushTitleTests(unittest.TestCase):
 
     def test_page_title_keeps_the_plain_name(self):
         """只改推送标题：刊头与页面 <title> 用的 REPORT_TITLE 不带 [OCTOPUS]。"""
-        self.assertEqual(pipeline.REPORT_TITLE, "章鱼 AI · 上水日报")
+        self.assertEqual(pipeline.REPORT_TITLE, "八爪 AI · 上水日报")
         self.assertNotIn("[OCTOPUS]", pipeline.REPORT_TITLE)
 
     def test_all_push_paths_share_one_builder(self):

@@ -59,7 +59,7 @@
 | 序号 | 事项 | 怎么做 |
 |---:|---|---|
 | 01 | **充值或换 Key**（唯一剩下的卡点） | 到 DeepSeek 控制台给这把 Key 所属账户充值；或把有额度的 Key 更新到仓库 Secret `DEEPSEEK_API_KEY`。 |
-| 02 | 充值后点一次探活 | Actions → **🐙 章鱼AI · 每日自动推送** → **Run workflow** → 勾上 **只探活大模型 API（llm_check）**。看到 `✅ 结论：就绪：模型 deepseek-flash 返回合法 JSON` 就说明这一栏下一轮会自动出内容。 |
+| 02 | 充值后点一次探活 | Actions → **🐙 八爪AI · 每日自动推送** → **Run workflow** → 勾上 **只探活大模型 API（llm_check）**。看到 `✅ 结论：就绪：模型 deepseek-flash 返回合法 JSON` 就说明这一栏下一轮会自动出内容。 |
 
 | 序号 | 维度 / 条目 | 详细内容与说明 |
 |---:|---|---|

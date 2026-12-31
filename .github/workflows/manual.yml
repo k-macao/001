@@ -1,4 +1,4 @@
-name: 🐙 章鱼AI · 手动抓取推送
+name: 🐙 八爪AI · 手动抓取推送
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ on:
         default: false
         required: false
 
-# 与「🐙 章鱼AI · 每日自动推送」共用一把锁（详见 octopus-daily.yml 的同名注释）：
+# 与「🐙 八爪AI · 每日自动推送」共用一把锁（详见 octopus-daily.yml 的同名注释）：
 # 两个作业生成同一批文件、推同一个分支，并行跑必然有一方推送被拒。
 concurrency:
   group: octopus-report

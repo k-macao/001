@@ -470,8 +470,8 @@ def main() -> None:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<meta name="description" content="章鱼 AI 内容分类整理：多行多列表格排版，数据源、量化、页面推送与问题诊断">
-<title>章鱼 AI · 内容分类整理（多行多列表格版）</title>
+<meta name="description" content="八爪 AI 内容分类整理：多行多列表格排版，数据源、量化、页面推送与问题诊断">
+<title>八爪 AI · 内容分类整理（多行多列表格版）</title>
 <style>{CSS}</style>
 </head>
 <body>
@@ -491,7 +491,7 @@ def main() -> None:
           <tr>
             <td class="cell-index"><span class="record-no">01</span></td>
             <td class="cell cell-key">文档标题</td>
-            <td class="cell"><h1>章鱼 AI · 内容分类整理</h1></td>
+            <td class="cell"><h1>八爪 AI · 内容分类整理</h1></td>
             <td class="cell"><span class="eyebrow">OCTOPUS AI · FIELD GUIDE</span></td>
           </tr>
           <tr>

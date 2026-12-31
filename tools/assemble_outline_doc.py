@@ -16,7 +16,7 @@ DEFAULT_HTML = os.path.join(ROOT, "output", "latest.html")
 DEFAULT_OUT = os.path.join(ROOT, "大纲-栏目重复率核对.md")
 TMP_MD = "/tmp/outline_doc_generated.md"
 
-HEADER = """# 章鱼 AI·上水日报 · 栏目大纲与跨栏重复率核对
+HEADER = """# 八爪 AI·上水日报 · 栏目大纲与跨栏重复率核对
 
 | 核对维度 | 口径与说明 |
 |---|---|

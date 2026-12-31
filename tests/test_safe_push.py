@@ -357,7 +357,7 @@ class SafePushFixture(unittest.TestCase):
         seed = self.root / f"{name}-seed"
         self.git(self.root, "clone", "-q", str(bare), str(seed))
         default = {
-            "README.md": "# 章鱼AI\n",
+            "README.md": "# 八爪AI\n",
             "output/latest.html": "<html>seed</html>\n",
             "output/news_history.json": json.dumps(
                 {"version": 1,
@@ -402,7 +402,7 @@ class SafePushFixture(unittest.TestCase):
         mine = self.clone(bare, "mine")          # 工作流检出
         theirs = self.clone(bare, "theirs")      # PR 合并 / 另一个工作流
 
-        self.write(theirs, "README.md", "# 章鱼AI\n\n新增章节（PR #117）\n")
+        self.write(theirs, "README.md", "# 八爪AI\n\n新增章节（PR #117）\n")
         self.write(theirs, "docs/new.md", "PR 带来的新文件\n")
         self.commit(theirs, "docs: add visual tables (#117)")
         self.git(theirs, "push", "-q", "origin", "HEAD:refs/heads/main")
@@ -563,7 +563,7 @@ class SafePushFixture(unittest.TestCase):
         bare = self.seed_remote(files={"output/daily_report_20260101.html": "<html>旧</html>\n"})
         mine = self.clone(bare, "mine")
         theirs = self.clone(bare, "theirs")
-        self.write(theirs, "README.md", "# 章鱼AI\n\n别人的改动\n")
+        self.write(theirs, "README.md", "# 八爪AI\n\n别人的改动\n")
         self.commit(theirs, "docs: 别人的改动")
         self.git(theirs, "push", "-q", "origin", "HEAD:refs/heads/main")
 
@@ -600,7 +600,7 @@ class SafePushFixture(unittest.TestCase):
         bare = self.seed_remote()
         mine = self.clone(bare, "mine")
         theirs = self.clone(bare, "theirs")
-        self.write(theirs, "README.md", "# 章鱼AI\n\n别人的改动\n")
+        self.write(theirs, "README.md", "# 八爪AI\n\n别人的改动\n")
         theirs_sha = self.commit(theirs, "docs: 别人的改动")
         self.git(theirs, "push", "-q", "origin", "HEAD:refs/heads/main")
 
