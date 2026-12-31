@@ -344,10 +344,10 @@
     },
     "20261231": {
      "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neu": 2,
+     "neg": 1,
+     "total": 3,
+     "score": -0.3333
     }
    }
   },
@@ -1043,11 +1043,11 @@
      "score": 0.8
     },
     "20261231": {
-     "pos": 0,
+     "pos": 1,
      "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neg": 2,
+     "total": 3,
+     "score": -0.3333
     }
    }
   },
@@ -1331,10 +1331,10 @@
     },
     "20261231": {
      "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neu": 2,
+     "neg": 1,
+     "total": 3,
+     "score": -0.3333
     }
    }
   },
@@ -1660,10 +1660,10 @@
     },
     "20261231": {
      "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neu": 2,
+     "neg": 1,
+     "total": 3,
+     "score": -0.3333
     }
    }
   },
@@ -3291,10 +3291,10 @@
     },
     "20261231": {
      "pos": 0,
-     "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neu": 3,
+     "neg": 1,
+     "total": 4,
+     "score": -0.25
     }
    }
   },
@@ -3521,11 +3521,11 @@
      "score": 0.8
     },
     "20261231": {
-     "pos": 0,
+     "pos": 1,
      "neu": 0,
-     "neg": 0,
-     "total": 0,
-     "score": null
+     "neg": 2,
+     "total": 3,
+     "score": -0.3333
     }
    }
   },
@@ -5115,6 +5115,13 @@
      "neg": 0,
      "total": 0,
      "score": null
+    },
+    "20261231": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
     }
    }
   },
@@ -5880,7 +5887,21 @@
      "score": null
     }
    }
+  },
+  "A股:002439": {
+   "market": "A股",
+   "code": "002439",
+   "name": "启明星辰",
+   "days": {
+    "20261231": {
+     "pos": 0,
+     "neu": 0,
+     "neg": 0,
+     "total": 0,
+     "score": null
+    }
+   }
   }
  },
- "updated_cst": "2026-12-31 04:16:22"
+ "updated_cst": "2026-12-31 16:03:01"
 }
