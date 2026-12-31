@@ -1,4 +1,4 @@
-name: 🐙 章鱼AI · 晚间自动推送
+name: 🐙 八爪AI · 晚间自动推送
 
 on:
   schedule:
@@ -34,7 +34,7 @@ on:
         default: false
         required: false
 
-# 与「🐙 章鱼AI · 每日自动推送」「🐙 章鱼AI · 手动抓取推送」共用同一把锁：
+# 与「🐙 八爪AI · 每日自动推送」「🐙 八爪AI · 手动抓取推送」共用同一把锁：
 # 排队而不取消，防止打断已推微信后的留痕与推送状态提交。
 concurrency:
   group: octopus-report
@@ -66,7 +66,7 @@ jobs:
           python -m pip install --upgrade pip --quiet
           python -m pip install --quiet -r requirements.txt
 
-      - name: 🐙 运行章鱼AI流水线
+      - name: 🐙 运行八爪AI流水线
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           PUSHPLUS_TOPIC: ${{ secrets.PUSHPLUS_TOPIC || 'oai.1' }}

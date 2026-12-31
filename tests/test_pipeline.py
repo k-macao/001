@@ -567,7 +567,7 @@ class RetroPixelVisualTests(unittest.TestCase):
         html = pipeline.generate_report(data, "2026年8月2日 · 周日", "20260802", theme="pixel")
 
         self.assertIn("OCTOPUS_OS v3.0", html)
-        self.assertIn("aria-label=\"章鱼像素图标\"", html)
+        self.assertIn("aria-label=\"八爪像素图标\"", html)
         self.assertNotIn("STRATEGY READ", kickers)
         self.assertNotIn("STRATEGY READ", html)
         self.assertIn(marker("MARKET REVIEW"), html)
@@ -4946,7 +4946,7 @@ class SectionCategoryRenameTests(unittest.TestCase):
         """Q1=A：生物名退出主标题（kicker / 数据源键名照旧，不影响本断言）。"""
         creatures = ("帝王蟹", "金枪鱼", "秋刀鱼", "安康鱼", "蓝鲸", "鱿鱼", "巨鲸", "龙虾",
                      "鲨鱼", "花蛤", "爆炸豚", "飞鱼", "剑鱼", "翻车鱼", "旗鱼", "小丑鱼",
-                     "水母", "章鱼", "石斑鱼")
+                     "水母", "八爪", "石斑鱼")
         titles = [getattr(pipeline, name) for name in dir(pipeline)
                   if name.startswith("SECTION_TITLE_")]
         self.assertTrue(titles)

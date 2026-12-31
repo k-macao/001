@@ -755,7 +755,7 @@ def run_007_latest_code(timeout=None):
             os.path.join(src_dir, "pushplus_deepseek.py"),
             "--template", "feedscan",
             "--topic", brief_topic,
-            "--title", "章鱼 AI.券商研报 007",
+            "--title", "八爪 AI.券商研报 007",
             "--channel", "console",
             "--ai-provider", ai_provider,
             "--theme", "dos",
@@ -1192,7 +1192,7 @@ def selftest():
           extract_section_md(retitled + "\n\n## 🏛 国外研报\n- 明细条目\n") == retitled)
     ai_log = ("2026-11-09T19:21:55.1234567Z 📝 生成的内容：\n"
               "2026-11-09T19:21:55.1234567Z ------------------------------------------------------------\n"
-              "2026-11-09T19:21:55.1234567Z # 章鱼 AI.券商研报 007\n\n"
+              "2026-11-09T19:21:55.1234567Z # 八爪 AI.券商研报 007\n\n"
               "2026-11-09T19:21:55.1234567Z ## ⚠️ 研报 AI 风险点提示\n\n"
               "2026-11-09T19:21:55.1234567Z ### 1. 宏观暗礁\n"
               "2026-11-09T19:21:55.1234567Z - **高盛提示利率粘性**：美债长端收益率承压\n\n---\n\n"

@@ -1,7 +1,7 @@
 {
   "schema": "octopus-stock-memes/1",
   "updated_at": "2026-10-02",
-  "description": "章鱼 AI · 短线速查卡【新手三句话】百句股票梗句库（读取库文件，按盘面与种子随时配对使用）",
+  "description": "八爪 AI · 短线速查卡【新手三句话】百句股票梗句库（读取库文件，按盘面与种子随时配对使用）",
   "total": 100,
   "slots": {
     "direction": "① 看方向",

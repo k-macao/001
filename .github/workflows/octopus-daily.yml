@@ -1,4 +1,4 @@
-name: 🐙 章鱼AI · 每日自动推送
+name: 🐙 八爪AI · 每日自动推送
 
 on:
   schedule:
@@ -33,7 +33,7 @@ on:
         default: false
         required: false
 
-# 与「🐙 章鱼AI · 晚间自动推送」「🐙 章鱼AI · 手动抓取推送」共用一把锁：三个作业
+# 与「🐙 八爪AI · 晚间自动推送」「🐙 八爪AI · 手动抓取推送」共用一把锁：三个作业
 # 生成同一批文件、推同一个分支，并行跑必然有一方 `git push` 被拒。
 # 排队而不取消：取消会打断「已经推到微信、还没提交留痕与推送状态」的那一轮。
 concurrency:
@@ -67,7 +67,7 @@ jobs:
           python -m pip install --upgrade pip --quiet
           python -m pip install --quiet -r requirements.txt
 
-      - name: 🐙 运行章鱼AI流水线
+      - name: 🐙 运行八爪AI流水线
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           # 一对多群组推送（2026-10-23 起默认）：群组编码优先取 Secret PUSHPLUS_TOPIC；
