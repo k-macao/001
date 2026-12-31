@@ -81,7 +81,7 @@
   7.1 页面风格：复古像素游戏（RETRO PIXEL MARKET QUEST v3）——
      暗色街机终端底、霓虹青 / 电光蓝 / 像素黄 / 品红，纯直角像素块 + 3px 硬描边 + 实色阴影；
      等宽字体栈（Courier New / Lucida Console / monospace，回退苹方/雅黑）。刊头含纯 HTML 8-bit
-     章鱼图标；每个 LVL 关卡配独立 44px 大图标砖。涨跌用高对比底色 + ▲涨 / ▼跌 / ■平三重
+     八爪图标；每个 LVL 关卡配独立 44px 大图标砖。涨跌用高对比底色 + ▲涨 / ▼跌 / ■平三重
      编码，并覆盖行情等板块。策略研判栏目使用 QUANT CORE 主控卡、方向 / 信号分 /
      置信度计分板和大字号「AI 主结论」，板块 / 技术 / 风险 / 关注各自成独立像素面板；窗口标题栏
      升级为 OCTOPUS_OS v3。成交量榜单不再单独成栏，只保留 策略研判结果。
@@ -6922,7 +6922,7 @@ def collect_all_data():
 #  · 暗色街机终端底 + 霓虹青 / 品红 / 电光蓝 / 像素黄
 #  · 纯直角像素风：0 圆角、3px 硬描边 + 实色阴影，像 8-bit 卡带界面
 #  · 等宽像素字体栈，中文回退苹方/雅黑；不依赖外部字体、图片或 SVG
-#  · 纯 HTML 像素章鱼 + 每栏独立 44px 图标砖，图标始终先于文字建立层级
+#  · 纯 HTML 像素八爪 + 每栏独立 44px 图标砖，图标始终先于文字建立层级
 #  · 涨跌 = 高对比颜色底块 + ▲/▼/■ + 涨/跌/平，兼顾色觉差异
 #  · AI = 主控卡 + 关键指标计分板 + 大字号主结论 + 四个独立面板
 # 硬约束：仍全部内联样式 + 表格布局，兼容微信/PushPlus
@@ -7135,7 +7135,7 @@ def _signal_meter(value, maximum, color=C_CYAN, cells=5):
 
 
 def _pixel_octopus(pixel=4):
-    """纯 HTML 8-bit 章鱼图标；无需图片资源，PushPlus/微信可直接渲染。"""
+    """纯 HTML 8-bit 八爪图标；无需图片资源，PushPlus/微信可直接渲染。"""
     pattern = (
         "00111100",
         "01111110",
@@ -7155,7 +7155,7 @@ def _pixel_octopus(pixel=4):
             bg_attr = f' bgcolor="{bg}"' if bg else ""
             tds.append(f'<td width="{pixel}" height="{pixel}"{bg_attr}>&nbsp;</td>')
         cells.append("<tr>" + "".join(tds) + "</tr>")
-    return (f'<table role="img" aria-label="章鱼像素图标" cellpadding="0" cellspacing="0" '
+    return (f'<table role="img" aria-label="八爪像素图标" cellpadding="0" cellspacing="0" '
             f'style="border-collapse:collapse;margin:0 auto;font-size:0;line-height:0;">'
             f'{"".join(cells)}</table>')
 
@@ -16691,7 +16691,7 @@ def generate_report_pixel(data, date_display, date_str, sentiment_history=None,
 
 <div style="padding:14px 10px 16px;">
 
-<!-- 刊头 masthead：纯 HTML 像素章鱼 + 游戏卡带标题 -->
+<!-- 刊头 masthead：纯 HTML 像素八爪 + 游戏卡带标题 -->
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
 <tr>
 <td width="56" valign="middle" style="padding-right:10px;">
